@@ -231,56 +231,92 @@ cur=ISL.park;
  add(40,s)}
 trees([[13.3,13.2],[21.8,13.4],[16.9,21.9],[21.9,21.8]]);
 
-/* ---------- cars: one loops each island's ring road ---------- */
+/* ---------- layouts: islands on a grid with a gap, joined by bridges ---------- */
+const GAP=7,STEP=S+GAP;
+const LAY={
+  wide:{loop:true,cells:{cons:[0,0,0],shop:[STEP,0,0],park:[STEP,STEP,0],books:[0,STEP,0]},
+    path:[['cons','+y','+x'],['shop','-x','+y'],['park','-y','-x'],['books','+x','-y']]},
+  tall:{loop:false,cells:{cons:[0,0,0],books:[STEP,0,-3.5],shop:[STEP,STEP,-7],park:[2*STEP,STEP,-10.5]},
+    path:[['cons',null,'+x'],['books','-x','+y'],['shop','-y','+x'],['park','-x',null]]}
+};
+const OPP={'+x':'-x','-x':'+x','+y':'-y','-y':'+y'},CYC=['-y','+x','+y','-x'];
+const lane=([cx,cy],s,o=.6)=>s==='+x'?[cx+S-o,cy+S/2]:s==='-x'?[cx+o,cy+S/2]:s==='+y'?[cx+S/2,cy+S-o]:[cx+S/2,cy+o];
+const edge=(c,s)=>lane(c,s,0);
+const corner=([cx,cy],a,b)=>{const xs=a[1]==='x'?a:b,ys=a[1]==='y'?a:b;return [xs==='+x'?cx+S-.6:cx+.6,ys==='+y'?cy+S-.6:cy+.6]};
+const ring=(c,s)=>{const i=CYC.indexOf(s),q=k=>CYC[(i+k)%4];return [lane(c,s),corner(c,q(0),q(1)),corner(c,q(1),q(2)),corner(c,q(2),q(3)),corner(c,q(3),q(0)),lane(c,s)]};
+
 const carSVG=(c,alongX)=>{const [w,d]=alongX?[1.5,.75]:[.75,1.5];return `<ellipse cx="0" cy="3" rx="20" ry="8" fill="#000" opacity=".15"/>`+box(-w/2,-d/2,.05,w,d,.38,c)+box(alongX?-.35:-.3,alongX?-.3:-.35,.43,alongX?.75:.6,alongX?.6:.75,.32,'#e8f6ff',{t:c})};
+const CARCOL=['#ffcc00','#2f80ed','#ff3b30','#27ae60','#8e5cff'];
+
+/* a bridge along one axis from coordinate a0 (height z0) to a1 (height z1), centred on m */
+const bridge=(ax,a0,a1,m,z0,z1)=>{const w=1.7,th=.5,h=.55,X=(a,o,z)=>ax==='x'?P(a,m+o,z):P(m+o,a,z);const zz=a=>z0+(z1-z0)*(a-a0)/(a1-a0);
+  let base=poly([X(a0,-w/2,z0),X(a1,-w/2,z1),X(a1,w/2,z1),X(a0,w/2,z0)],'#596173');
+  base+=poly([X(a0,w/2,z0),X(a1,w/2,z1),X(a1,w/2,z1-th),X(a0,w/2,z0-th)],'#ffb703');
+  base+=poly([X(a0,w/2,z0-th),X(a1,w/2,z1-th),X(a1,w/2,z1-th-.18),X(a0,w/2,z0-th-.18)],'#e08e00');
+  for(let a=a0+.5;a<a1-.6;a+=1.2)base+=poly([X(a,-.05,zz(a)),X(a+.6,-.05,zz(a+.6)),X(a+.6,.05,zz(a+.6)),X(a,.05,zz(a))],'#fff');
+  const rail=o=>{let r='';for(let a=a0+.3;a<=a1-.2;a+=.9){const p=X(a,o,zz(a)),q=X(a,o,zz(a)+h);r+=`<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"/>`}
+    const p=X(a0,o,z0+h),q=X(a1,o,z1+h);return `<g stroke="#ff5fa2" stroke-width="2.5" stroke-linecap="round">${r}<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke-width="3.5"/></g>`};
+  base+=rail(-w/2+.08);
+  const near=rail(w/2-.08);
+  return {base,near,dStart:a0+m+S/2-S/2-.9,dEnd:a1+m+.9}};
 
 /* ---------- render ---------- */
 const NS='http://www.w3.org/2000/svg';
 const svg=document.getElementById('town');
-svg.innerHTML=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".7"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs>`;
-const cars=[];
-for(const I of Object.values(ISL)){
-  I.O.sort((a,b)=>a.d-b.d);
-  const g=document.createElementNS(NS,'g');
-  g.innerHTML=`<g>${I.G}</g><g class="objs">${I.O.map(o=>`<g data-d="${o.d}">${o.s}</g>`).join('')}</g>`;
-  svg.appendChild(g);I.el=g;I.c=P(I.X+S/2,I.Y+S/2);
-  const objs=g.querySelector('.objs'),statics=[...objs.children];
-  const el=document.createElementNS(NS,'g');el.innerHTML=`<g>${carSVG(I.car,true)}</g><g>${carSVG(I.car,false)}</g>`;objs.appendChild(el);
-  cars.push({I,el,objs,statics,s:(Object.keys(ISL).indexOf(I.id)*11)%43});
-}
-const L=S-1.2,PER=4*L;
-const place=car=>{const {X,Y}=car.I,o=.6;let s=((car.s%PER)+PER)%PER,x,y,ax;
-  if(s<L){x=X+o+s;y=Y+o;ax=true}else if(s<2*L){x=X+o+L;y=Y+o+s-L;ax=false}else if(s<3*L){x=X+o+L-(s-2*L);y=Y+o+L;ax=true}else{x=X+o;y=Y+o+L-(s-3*L);ax=false}
-  const [sx,sy]=P(x,y);car.el.setAttribute('transform',`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
+svg.innerHTML=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".7"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs><g id="objs"></g>`;
+const objs=document.getElementById('objs');
+let statics=[],cars=[],path=[],RL=0;
+
+const build=m=>{const L=LAY[m];const items=[];
+  for(const I of Object.values(ISL)){const [cx,cy,cz]=L.cells[I.id];I.cell=[cx,cy,cz];I.o=[cx-I.X,cy-I.Y,cz];
+    const [tx,ty]=P(...I.o),tr=`transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)})"`,dd=I.o[0]+I.o[1];
+    items.push({d:cx+cy-.5,s:`<g ${tr}>${I.G}</g>`});
+    for(const o of I.O)items.push({d:o.d+dd,s:`<g ${tr}>${o.s}</g>`})}
+  const pairs=L.path.map((p,i)=>[p,L.path[(i+1)%L.path.length]]).filter((_,i)=>L.loop||i<L.path.length-1);
+  for(const [[a,,out],[b]] of pairs){const A=ISL[a].cell,B=ISL[b].cell,ax=out[1];
+    let e1=edge(A,out),e2=edge(B,OPP[out]),z1=A[2],z2=B[2];if(out[0]==='-'){[e1,e2]=[e2,e1];[z1,z2]=[z2,z1]}
+    const k=ax==='x'?0:1,m=ax==='x'?e1[1]:e1[0];const br=bridge(ax,e1[k],e2[k],m,z1,z2);
+    items.push({d:e1[0]+e1[1]-.9,s:br.base});items.push({d:e2[0]+e2[1]+.9,s:br.near})}
+  items.sort((a,b)=>a.d-b.d);
+  objs.innerHTML=items.map(o=>`<g data-d="${o.d}">${o.s}</g>`).join('');
+  statics=[...objs.children];
+  /* the cars' route */
+  const pts=[];
+  L.path.forEach(([id,inS,outS],i)=>{const c=ISL[id].cell,z=c[2],at=p=>pts.push([p[0],p[1],z]);
+    if(!inS)ring(c,outS).forEach(at);else at(lane(c,inS));
+    if(!outS){ring(c,inS).slice(1).forEach(at);return}
+    if(inS)at(corner(c,inS,outS));at(lane(c,outS));at(edge(c,outS));
+    const n=ISL[L.path[(i+1)%L.path.length][0]].cell;pts.push([...edge(n,OPP[outS]),n[2]])});
+  path=(L.loop?[...pts,pts[0]]:[...pts,...pts.slice(0,-1).reverse()]).map(p=>p.slice(0,3));
+  path.forEach((p,i)=>{p[3]=i?path[i-1][3]+Math.hypot(p[0]-path[i-1][0],p[1]-path[i-1][1]):0});RL=path[path.length-1][3];
+  cars=CARCOL.slice(0,m==='wide'?5:4).map((c,i,a)=>{const el=document.createElementNS(NS,'g');el.innerHTML=`<g>${carSVG(c,true)}</g><g>${carSVG(c,false)}</g>`;objs.appendChild(el);return {el,s:RL*i/a.length}});
+  cars.forEach(place)};
+
+const place=car=>{const s=((car.s%RL)+RL)%RL;let i=1;while(i<path.length-1&&path[i][3]<s)i++;
+  const a=path[i-1],b=path[i],len=b[3]-a[3]||1,t=Math.min(1,Math.max(0,(s-a[3])/len));
+  const dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len,x=a[0]+(b[0]-a[0])*t+dy*.32,y=a[1]+(b[1]-a[1])*t-dx*.32,z=a[2]+(b[2]-a[2])*t;
+  const ax=Math.abs(dx)>=Math.abs(dy),[sx,sy]=P(x,y,z);
+  car.el.setAttribute('transform',`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
   car.el.firstChild.style.display=ax?'':'none';car.el.lastChild.style.display=ax?'none':'';
-  const d=x+y;let nxt=null;for(const t of car.statics){if(+t.dataset.d>d){nxt=t;break}}
-  if(car.el.nextSibling!==nxt)car.objs.insertBefore(car.el,nxt)};
-cars.forEach(place);
+  const d=x+y;let nxt=null;for(const t of statics){if(+t.dataset.d>d){nxt=t;break}}
+  if(car.el.nextSibling!==nxt)objs.insertBefore(car.el,nxt)};
 const rm=matchMedia('(prefers-reduced-motion: reduce)');
-let last=0;const tick=ts=>{const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;if(!rm.matches&&!document.hidden)cars.forEach(c=>{c.s+=dt*1.7;place(c)});requestAnimationFrame(tick)};
+let last=0;const tick=ts=>{const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;if(!rm.matches&&!document.hidden)cars.forEach(c=>{c.s+=dt*2.2;place(c)});requestAnimationFrame(tick)};
 requestAnimationFrame(tick);
 
-/* ---------- layout: diamond on wide screens, zigzag column on tall ones ---------- */
-const LAY={
-  wide:{cons:[0,0],books:[-275,175],shop:[275,175],park:[0,350]},
-  tall:{cons:[-62,0],books:[62,245],shop:[-62,490],park:[62,735]}
-};
 const tagBox=document.getElementById('tags');
 for(const p of [...PLACES,SOON]){const a=document.createElement(p.k?'a':'span');a.className='tag'+(p.k?'':' soon');
   if(p.k){a.dataset.k=p.k;a.href=p.href;if(!p.inside){a.target='_blank';a.rel='noopener'}a.style.setProperty('--c',p.c);a.innerHTML=`<i></i>${p.name}${p.inside?'':' ↗'}`}else a.textContent=p.name;
   p.tag=a;tagBox.appendChild(a)}
-let mode='';
+let mode='',VBOX=[0,0,1,1];
 const layout=()=>{const W=innerWidth,H=innerHeight;const m=W/H<.85?'tall':'wide';
-  if(m!==mode){mode=m;const pos=LAY[m];
-    for(const I of Object.values(ISL)){const [tx,ty]=pos[I.id];I.tx=tx;I.ty=ty;I.el.setAttribute('transform',`translate(${tx-I.c[0]} ${ty-I.c[1]})`)}
-    Object.values(ISL).sort((a,b)=>a.ty-b.ty).forEach(I=>svg.appendChild(I.el));
-    const xs=Object.values(ISL),x0=Math.min(...xs.map(I=>I.tx))-262,x1=Math.max(...xs.map(I=>I.tx))+262;
-    const y0=Math.min(...xs.map(I=>I.ty+I.top)),y1=Math.max(...xs.map(I=>I.ty))+205;
-    svg.dataset.vb=[x0,y0,x1-x0,y1-y0].join(' ')}
-  const [x,y,w,h]=svg.dataset.vb.split(' ').map(Number);
-  const head=64,sc=Math.min(W/w,(H-head-8)/h);
+  if(m!==mode){mode=m;build(m);const xs=[],ys=[];
+    for(const I of Object.values(ISL)){const [cx,cy,cz]=I.cell,c=P(cx+S/2,cy+S/2,cz);xs.push(c[0]-262,c[0]+262);ys.push(c[1]+I.top,c[1]+205)}
+    VBOX=[Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)]}
+  const [x,y,w,h]=VBOX,head=64,sc=Math.min(W/w,(H-head-8)/h);
   const vw=W/sc,vh=H/sc;svg.setAttribute('viewBox',`${x-(vw-w)/2} ${y-head/sc-((H-head)/sc-h)/2} ${vw} ${vh}`);
-  for(const p of [...PLACES,SOON]){const I=ISL[p.isl],[px,py]=P(...p.at);const pt=new DOMPoint(px,py).matrixTransform(I.el.getScreenCTM());p.tag.style.left=pt.x+'px';p.tag.style.top=pt.y+'px'}};
+  const M=svg.getScreenCTM();
+  for(const p of [...PLACES,SOON]){const o=ISL[p.isl].o,[px,py]=P(p.at[0]+o[0],p.at[1]+o[1],p.at[2]+o[2]);const pt=new DOMPoint(px,py).matrixTransform(M);p.tag.style.left=pt.x+'px';p.tag.style.top=pt.y+'px'}};
 let rq=0;addEventListener('resize',()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(layout)});
 layout();
 
