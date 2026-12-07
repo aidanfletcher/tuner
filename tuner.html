@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a160f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Songbook Tuner</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a working tool, glanceable at arm's length
+   IDEA a pedal tuner: big note name, needle over a cents scale, string row under it
+   PICTURE the needle and scale, large, green when in tune
+   COLOUR rosewood ground, cream ink, pickguard red off pitch, green in tune
+   TYPE Barlow Condensed for the note and figures, Barlow for text
+   LAYOUT one screen: tuning picker, note + needle, six strings, start button */
+:root{--bg:#22130e;--bg2:#3a2018;--ink:#f6ece4;--mute:#bba69a;--red:#ff5b3f;--ok:#5fd08e;--line:#4c3027}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,var(--bg2),var(--bg));color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.wrap{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px;flex:1}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:700 32px/1 "Barlow Condensed",sans-serif;margin:0}
+select,button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#2e1a13;padding:0 14px}
+button{cursor:pointer;font-weight:600}
+button:focus-visible,select:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.meter{flex:1;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.note{font:700 clamp(110px,30vw,190px)/.9 "Barlow Condensed",sans-serif;color:var(--ink);transition:color .15s}
+.note sub{font-size:.3em;vertical-align:baseline;color:var(--mute);margin-left:4px}
+.ok .note{color:var(--ok)}
+.read{font-size:18px;color:var(--mute);min-height:27px}
+.ok .read{color:var(--ok)}
+.scale{position:relative;width:100%;height:84px;margin-top:10px}
+.scale svg{position:absolute;inset:0;width:100%;height:100%}
+.needle{transition:transform .08s linear}
+@media(prefers-reduced-motion:reduce){.needle,.note{transition:none}}
+.strs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.str{min-height:72px;display:grid;place-content:center;text-align:center;background:#2e1a13}
+.str b{font:700 28px/1 "Barlow Condensed",sans-serif}
+.str span{font-size:13px;color:var(--mute);font-weight:400}
+.str.near{border-color:var(--red)}
+.str.done{border-color:var(--ok);color:var(--ok)}
+.str[aria-pressed=true]{background:var(--ink);color:var(--bg)}.str[aria-pressed=true] span{color:var(--bg)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-size:18px;min-width:12em}
+.hint{font-size:14px;color:var(--mute);text-align:center;margin:0}
+.custom{display:none;gap:8px}
+.custom.on{display:flex}
+.custom input{flex:1;font:16px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#2e1a13;color:var(--ink);padding:0 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Tuner</h1>
+    <select id="tun" aria-label="Tuning"></select>
+  </header>
+  <div class="custom" id="custom"><input id="cNotes" aria-label="Custom tuning, low to high" placeholder="Low to high, e.g. C G D G B D"><button id="cSet" type="button">Use</button></div>
+  <div class="meter" id="meter">
+    <div class="note" id="note">–</div>
+    <div class="read" id="read">Press Start and play a string</div>
+    <div class="scale" id="scale"><svg></svg></div>
+  </div>
+  <div class="strs" id="strs"></div>
+  <p class="hint" id="mode">Auto: finds the nearest string. Tap a string to lock to it; tap again for auto.</p>
+  <div class="row"><button class="go" id="go" type="button">Start listening</button><button id="ref" type="button">Play reference</button></div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const T={'Standard':'E A D G B E','Drop D':'D A D G B E','Half step down':'Eb Ab Db Gb Bb Eb','Whole step down':'D G C F A D','Drop C':'C G C F A D','Open G':'D G D G B D','Open D':'D A D F# A D','Open E':'E B E G# B E','Open C':'C G C G C E','DADGAD':'D A D G A D','Custom':''};
+const SH=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],FL=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'],STD=[40,45,50,55,59,64];
+const pc=n=>{const m=/^([A-Ga-g])([#b]?)/.exec(n||'');if(!m)return null;let v=SH.indexOf(m[1].toUpperCase());if(m[2]==='#')v++;if(m[2]==='b')v--;return(v+12)%12};
+const midis=ns=>ns.map((n,i)=>{const p=pc(n);if(p==null)return STD[i];let best=STD[i],bd=99;for(let m=STD[i]-11;m<=STD[i]+11;m++){if(m%12!==p)continue;const d=Math.abs(m-STD[i])+(m>STD[i]?.5:0);if(d<bd){bd=d;best=m}}return best});
+const hz=m=>440*2**((m-69)/12);
+let names=[],targets=[],lock=null,cur=0,flat=false;
+
+// tuning from ?t=Name or ?t=D+A+D+G+B+E, else last used
+const qp=new URLSearchParams(location.search).get('t');
+let saved=null;try{saved=JSON.parse(localStorage.getItem('tuner.t'))}catch(e){}
+let tName='Standard',tNotes=T.Standard;
+if(qp){if(T[qp])tName=qp,tNotes=T[qp];else if(qp.trim().split(/[\s,]+/).length===6)tName='Custom',tNotes=qp.trim().split(/[\s,]+/).join(' ')}
+else if(saved&&saved.notes)tName=saved.name,tNotes=saved.notes;
+$('#tun').innerHTML=Object.keys(T).map(k=>`<option>${k}</option>`).join('');
+function setTuning(name,notes){
+  tName=name;tNotes=notes;$('#tun').value=T[name]!==undefined?name:'Custom';
+  $('#custom').classList.toggle('on',$('#tun').value==='Custom');if($('#tun').value==='Custom')$('#cNotes').value=notes;
+  names=notes.split(/\s+/);targets=midis(names);flat=names.some(n=>/b/.test(n));lock=null;
+  try{localStorage.setItem('tuner.t',JSON.stringify({name,notes}))}catch(e){}
+  $('#strs').innerHTML=names.map((n,i)=>`<button type="button" class="str" data-i="${i}" aria-pressed="false"><b></b><span>${6-i} · ${hz(targets[i]).toFixed(1)}</span></button>`).join('');
+  document.querySelectorAll('.str b').forEach((b,i)=>b.textContent=names[i]);
+  updateMode();
+}
+$('#tun').onchange=e=>{const v=e.target.value;if(v==='Custom'){$('#custom').classList.add('on');$('#cNotes').focus()}else setTuning(v,T[v])};
+$('#cSet').onclick=()=>{const ns=$('#cNotes').value.trim().split(/[\s,]+/);if(ns.length===6&&ns.every(n=>pc(n)!=null))setTuning('Custom',ns.join(' '));else $('#read').textContent='Enter six notes, low string first'};
+$('#strs').onclick=e=>{const b=e.target.closest('.str');if(!b)return;const i=+b.dataset.i;lock=lock===i?null:i;updateMode();if(lock!=null)beep(targets[i])};
+function updateMode(){document.querySelectorAll('.str').forEach((b,i)=>b.setAttribute('aria-pressed',lock===i));$('#mode').textContent=lock==null?'Auto: finds the nearest string. Tap a string to lock to it; tap again for auto.':`Locked to string ${6-lock} (${names[lock]}). Tap it again for auto.`}
+
+// scale drawing
+const sv=$('#scale svg');let W=0,H=0;
+function drawScale(){W=sv.clientWidth;H=sv.clientHeight;if(!W)return;let o='';
+  for(let c=-50;c<=50;c+=5){const x=W/2+c/50*(W/2-14),big=c%25===0;o+=`<line x1="${x}" x2="${x}" y1="${big?8:18}" y2="${H-26}" stroke="${c===0?'#5fd08e':'#7a5a4d'}" stroke-width="${c===0?3:big?2:1}"/>`;if(big)o+=`<text x="${x}" y="${H-6}" fill="#bba69a" font-size="13" text-anchor="middle">${c>0?'+'+c:c}</text>`}
+  o+=`<rect x="${W/2-(W/2-14)*.06}" y="4" width="${(W/2-14)*.12}" height="${H-30}" fill="#5fd08e" opacity=".14" rx="4"/>`;
+  o+=`<g class="needle" id="ndl" style="transform:translateX(0px)"><polygon points="${W/2-7},2 ${W/2+7},2 ${W/2},${H-24}" fill="var(--ink)"/></g>`;
+  sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=o}
+const ro=new ResizeObserver(drawScale);ro.observe($('#scale'));
+
+// YIN pitch detection
+function yin(buf,sr){
+  let rms=0;for(let i=0;i<buf.length;i++)rms+=buf[i]*buf[i];rms=Math.sqrt(rms/buf.length);if(rms<.008)return-1;
+  const maxT=Math.min(Math.floor(sr/60),buf.length>>1),minT=Math.floor(sr/1100),N=buf.length-maxT,d=new Float32Array(maxT+1);
+  for(let t=1;t<=maxT;t++){let s=0;for(let j=0;j<N;j++){const x=buf[j]-buf[j+t];s+=x*x}d[t]=s}
+  const raw=d.slice();let run=0,tau=-1;d[0]=1;
+  for(let t=1;t<=maxT;t++){run+=d[t];d[t]=d[t]*t/(run||1)}
+  for(let t=minT;t<maxT;t++){if(d[t]<.12){while(t+1<maxT&&d[t+1]<d[t])t++;tau=t;break}}
+  if(tau<0||tau+1>maxT)return-1;
+  const a=raw[tau-1],b=raw[tau],c=raw[tau+1],den=a+c-2*b,sh=den?(a-c)/(2*den):0;
+  return sr/(tau+sh);
+}
+
+let ac=null,an=null,buf=null,stream=null,run=false,hist=[],okSince=0,done=new Set();
+async function start(){
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    ac=ac||new AudioContext();await ac.resume();
+    const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=4096;src.connect(an);buf=new Float32Array(an.fftSize);
+    run=true;$('#go').textContent='Stop';$('#read').textContent='Listening… play one string';loop();
+  }catch(e){$('#read').textContent=location.protocol==='https:'||location.hostname==='localhost'?'Microphone blocked. Allow it in your browser settings and try again.':'The microphone only works when this page is opened from an https:// address.'}
+}
+function stop(){run=false;stream&&stream.getTracks().forEach(t=>t.stop());$('#go').textContent='Start listening';show(null)}
+$('#go').onclick=()=>run?stop():start();
+
+let frame=0;
+function loop(){if(!run)return;requestAnimationFrame(loop);if(frame++%2)return;
+  an.getFloatTimeDomainData(buf);const f=yin(buf,ac.sampleRate);
+  if(f<0){hist=[];if(performance.now()-(loop.last||0)>1200)show(null);return}
+  loop.last=performance.now();hist.push(f);if(hist.length>5)hist.shift();
+  const fs=[...hist].sort((a,b)=>a-b);show(fs[fs.length>>1]);
+}
+function show(f){
+  const m=$('#meter'),nd=$('#ndl');
+  document.querySelectorAll('.str').forEach(b=>b.classList.remove('near'));
+  if(f==null){m.classList.remove('ok');$('#note').textContent='–';if(run)$('#read').textContent='Listening… play one string';if(nd)nd.style.transform='translateX(0px)';return}
+  const midi=69+12*Math.log2(f/440);
+  let i=lock;if(i==null){let bd=1e9;targets.forEach((t,k)=>{const d=Math.abs(midi-t);if(d<bd){bd=d;i=k}})}
+  const cents=Math.round((midi-targets[i])*100),cl=Math.max(-50,Math.min(50,cents));
+  const near=Math.round(midi);$('#note').innerHTML='';$('#note').append((flat?FL:SH)[((near%12)+12)%12]);
+  const sub=document.createElement('sub');sub.textContent=Math.floor(near/12)-1;$('#note').append(sub);
+  if(nd)nd.style.transform=`translateX(${cl/50*(W/2-14)}px)`;
+  const inTune=Math.abs(cents)<=3;m.classList.toggle('ok',inTune);
+  const s=document.querySelectorAll('.str')[i];s&&s.classList.add('near');
+  if(inTune){if(!okSince)okSince=performance.now();if(performance.now()-okSince>600){done.add(i);s&&s.classList.add('done')}}else okSince=0;
+  $('#read').textContent=Math.abs(cents)>300?`${f.toFixed(1)} Hz · far from string ${6-i} (${names[i]})`:inTune?`String ${6-i} ${names[i]} · in tune`:`String ${6-i} ${names[i]} · ${Math.abs(cents)} cents ${cents<0?'flat, tune up':'sharp, tune down'}`;
+}
+
+function beep(m){try{ac=ac||new AudioContext();ac.resume();const sr=ac.sampleRate,n=Math.round(sr/hz(m)),len=sr*2|0,b=ac.createBuffer(1,len,sr),d=b.getChannelData(0),r=new Float32Array(n);for(let i=0;i<n;i++)r[i]=Math.random()*2-1;for(let i=0;i<len;i++){const j=i%n;d[i]=r[j];r[j]=.996*.5*(r[j]+r[(j+1)%n])}const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()}catch(e){}}
+$('#ref').onclick=()=>{if(lock!=null)beep(targets[lock]);else targets.forEach((t,i)=>setTimeout(()=>beep(t),i*450))};
+
+setTuning(tName,tNotes);
+window.__yin=yin;
+}
+</script>
+</body>
+</html>
