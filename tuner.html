@@ -3,53 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2a160f">
+<meta name="theme-color" content="#08121a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Songbook Tuner</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Cabin:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE a working tool, glanceable at arm's length
-   IDEA a pedal tuner: big note name, needle over a cents scale, string row under it
-   PICTURE the needle and scale, large, green when in tune
-   COLOUR rosewood ground, cream ink, pickguard red off pitch, green in tune
-   TYPE Barlow Condensed for the note and figures, Barlow for text
-   LAYOUT one screen: tuning picker, note + needle, six strings, start button */
-:root{--bg:#22130e;--bg2:#3a2018;--ink:#f6ece4;--mute:#bba69a;--red:#ff5b3f;--ok:#5fd08e;--line:#4c3027}
+/* VOICE a working tool, glanceable at arm's length, at the campfire
+   IDEA a pedal tuner under the night sky: big note name, needle over a cents scale, string row under it
+   PICTURE the needle and scale, large; the fire behind the treeline flares up when a string is in tune
+   COLOUR night sky #08121a to #15110e, cream ink, ember orange accent, soft green in tune
+   TYPE Fraunces for the title and the note, Cabin for text and figures, as in the songbook
+   LAYOUT one screen: tuning picker, note + needle, six strings, start button; treeline along the bottom */
+:root{color-scheme:dark;--bg:#0b1117;--ink:#f4e8d8;--mute:#b5a28e;--red:#e3561c;--ember:#ffb15e;--ok:#7fcf95;--line:#35281e;--glass:rgb(18 13 10/.6)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
-body{background:radial-gradient(120% 80% at 50% 0%,var(--bg2),var(--bg));color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-.wrap{width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px;flex:1}
+body{background:linear-gradient(#070e18,#0a1220 45%,#15110e);background-attachment:fixed;color:var(--ink);font:16px/1.45 Cabin,system-ui,sans-serif;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));position:relative;overflow-x:clip}
+.sky,.camp{position:fixed;left:0;right:0;pointer-events:none;z-index:0}
+.sky{inset:0;background:radial-gradient(1px 1px at 8% 12%,#fff9 50%,transparent),radial-gradient(1px 1px at 22% 30%,#fff6 50%,transparent),radial-gradient(1.5px 1.5px at 37% 8%,#fff8 50%,transparent),radial-gradient(1px 1px at 51% 22%,#fff5 50%,transparent),radial-gradient(1px 1px at 64% 6%,#fff9 50%,transparent),radial-gradient(1.5px 1.5px at 78% 26%,#fff6 50%,transparent),radial-gradient(1px 1px at 91% 14%,#fff8 50%,transparent),radial-gradient(1px 1px at 14% 48%,#fff4 50%,transparent),radial-gradient(1px 1px at 86% 44%,#fff5 50%,transparent),radial-gradient(1px 1px at 45% 40%,#fff4 50%,transparent)}
+.camp{bottom:0;height:min(240px,32vh)}
+.camp .glow{position:absolute;inset:0;background:radial-gradient(60% 90% at 50% 110%,rgb(255 120 40/.34),rgb(255 110 40/.08) 55%,transparent 75%);transition:opacity .4s,transform .4s;transform-origin:50% 100%}
+body:has(.meter.ok) .camp .glow{opacity:1;transform:scaleY(1.35);background:radial-gradient(60% 90% at 50% 110%,rgb(255 150 50/.55),rgb(255 120 40/.14) 55%,transparent 75%)}
+.camp svg{position:absolute;left:0;bottom:0;width:100%;height:90px}
+.wrap{position:relative;z-index:1;width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px;flex:1}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-h1{font:700 32px/1 "Barlow Condensed",sans-serif;margin:0}
-select,button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#2e1a13;padding:0 14px}
+h1{font:700 36px/1 Fraunces,Georgia,serif;margin:0;font-variation-settings:"opsz" 72}
+select,button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--glass);padding:0 14px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+select option{background:#15100c}
 button{cursor:pointer;font-weight:600}
-button:focus-visible,select:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+button:hover{border-color:#5a4434}
+button:focus-visible,select:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 .meter{flex:1;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
-.note{font:700 clamp(110px,30vw,190px)/.9 "Barlow Condensed",sans-serif;color:var(--ink);transition:color .15s}
-.note sub{font-size:.3em;vertical-align:baseline;color:var(--mute);margin-left:4px}
-.ok .note{color:var(--ok)}
+.note{font:700 clamp(110px,30vw,190px)/.9 Fraunces,Georgia,serif;font-variation-settings:"opsz" 144;color:var(--ink);transition:color .15s,text-shadow .3s;text-shadow:0 2px 24px rgb(0 0 0/.5)}
+.note sub{font:400 .26em Cabin,sans-serif;vertical-align:baseline;color:var(--mute);margin-left:4px}
+.ok .note{color:var(--ok);text-shadow:0 0 30px rgb(127 207 149/.45)}
 .read{font-size:18px;color:var(--mute);min-height:27px}
 .ok .read{color:var(--ok)}
 .scale{position:relative;width:100%;height:84px;margin-top:10px}
 .scale svg{position:absolute;inset:0;width:100%;height:100%}
 .needle{transition:transform .08s linear}
-@media(prefers-reduced-motion:reduce){.needle,.note{transition:none}}
+@media(prefers-reduced-motion:reduce){.needle,.note,.camp .glow{transition:none}}
 .strs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
-.str{min-height:72px;display:grid;place-content:center;text-align:center;background:#2e1a13}
-.str b{font:700 28px/1 "Barlow Condensed",sans-serif}
+.str{min-height:72px;display:grid;place-content:center;text-align:center;background:var(--glass)}
+.str b{font:700 28px/1 Fraunces,Georgia,serif}
 .str span{font-size:13px;color:var(--mute);font-weight:400}
-.str.near{border-color:var(--red)}
+.str.near{border-color:var(--ember);box-shadow:0 0 14px rgb(255 140 50/.25)}
 .str.done{border-color:var(--ok);color:var(--ok)}
-.str[aria-pressed=true]{background:var(--ink);color:var(--bg)}.str[aria-pressed=true] span{color:var(--bg)}
+.str[aria-pressed=true]{background:var(--ink);color:#15100c;border-color:var(--ink)}.str[aria-pressed=true] span{color:#15100c}
 .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .go{background:var(--red);border-color:var(--red);color:#fff;font-size:18px;min-width:12em}
+.go:hover{filter:brightness(1.1);border-color:var(--red)}
 .hint{font-size:14px;color:var(--mute);text-align:center;margin:0}
 .custom{display:none;gap:8px}
 .custom.on{display:flex}
-.custom input{flex:1;font:16px Barlow,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#2e1a13;color:var(--ink);padding:0 12px}
+.custom input{flex:1;font:16px Cabin,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:var(--ink);padding:0 12px}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"></div>
+<div class="camp" aria-hidden="true"><div class="glow"></div><svg id="trees" viewBox="0 0 1000 90" preserveAspectRatio="none"></svg></div>
 <div class="wrap">
   <header>
     <h1>Tuner</h1>
@@ -99,9 +110,9 @@ function updateMode(){document.querySelectorAll('.str').forEach((b,i)=>b.setAttr
 // scale drawing
 const sv=$('#scale svg');let W=0,H=0;
 function drawScale(){W=sv.clientWidth;H=sv.clientHeight;if(!W)return;let o='';
-  for(let c=-50;c<=50;c+=5){const x=W/2+c/50*(W/2-14),big=c%25===0;o+=`<line x1="${x}" x2="${x}" y1="${big?8:18}" y2="${H-26}" stroke="${c===0?'#5fd08e':'#7a5a4d'}" stroke-width="${c===0?3:big?2:1}"/>`;if(big)o+=`<text x="${x}" y="${H-6}" fill="#bba69a" font-size="13" text-anchor="middle">${c>0?'+'+c:c}</text>`}
-  o+=`<rect x="${W/2-(W/2-14)*.06}" y="4" width="${(W/2-14)*.12}" height="${H-30}" fill="#5fd08e" opacity=".14" rx="4"/>`;
-  o+=`<g class="needle" id="ndl" style="transform:translateX(0px)"><polygon points="${W/2-7},2 ${W/2+7},2 ${W/2},${H-24}" fill="var(--ink)"/></g>`;
+  for(let c=-50;c<=50;c+=5){const x=W/2+c/50*(W/2-14),big=c%25===0;o+=`<line x1="${x}" x2="${x}" y1="${big?8:18}" y2="${H-26}" stroke="${c===0?'#7fcf95':big?'#8a7666':'#5a4a3e'}" stroke-width="${c===0?3:big?2:1}"/>`;if(big)o+=`<text x="${x}" y="${H-6}" fill="#b5a28e" font-size="13" text-anchor="middle">${c>0?'+'+c:c}</text>`}
+  o+=`<rect x="${W/2-(W/2-14)*.06}" y="4" width="${(W/2-14)*.12}" height="${H-30}" fill="#7fcf95" opacity=".14" rx="4"/>`;
+  o+=`<g class="needle" id="ndl" style="transform:translateX(0px)"><polygon points="${W/2-7},2 ${W/2+7},2 ${W/2},${H-24}" fill="var(--ink)" stroke="#15100c" stroke-width="1"/></g>`;
   sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=o}
 const ro=new ResizeObserver(drawScale);ro.observe($('#scale'));
 
@@ -157,6 +168,7 @@ function beep(m){try{ac=ac||new AudioContext();ac.resume();const sr=ac.sampleRat
 $('#ref').onclick=()=>{if(lock!=null)beep(targets[lock]);else targets.forEach((t,i)=>setTimeout(()=>beep(t),i*450))};
 
 setTuning(tName,tNotes);
+{let s=11,o='M0 90';const r=()=>(s=s*16807%2147483647)/2147483647;for(let x=-10;x<1010;x+=14+r()*22){const h=30+r()*55,w=h*.38;o+=`L${(x-w).toFixed(0)} 90L${(x-w*.7).toFixed(0)} ${(90-h*.35).toFixed(0)}L${(x-w*.85).toFixed(0)} ${(90-h*.35).toFixed(0)}L${(x-w*.45).toFixed(0)} ${(90-h*.7).toFixed(0)}L${(x-w*.6).toFixed(0)} ${(90-h*.7).toFixed(0)}L${x.toFixed(0)} ${(90-h).toFixed(0)}L${(x+w*.6).toFixed(0)} ${(90-h*.7).toFixed(0)}L${(x+w*.45).toFixed(0)} ${(90-h*.7).toFixed(0)}L${(x+w*.85).toFixed(0)} ${(90-h*.35).toFixed(0)}L${(x+w*.7).toFixed(0)} ${(90-h*.35).toFixed(0)}L${(x+w).toFixed(0)} 90`}$('#trees').innerHTML=`<path d="${o}L1000 90Z" fill="#05080a"/>`}
 window.__yin=yin;
 }
 </script>
