@@ -249,8 +249,18 @@ const cyl=(cx,cy,r,z0,z1,c,top)=>{const Q=Math.PI/4;return poly([...arc(cx,cy,r,
 const scene=()=>{seed=7;
 for(const [id,I] of Object.entries(ISL)){
   cur=I;I.id=id;I.O=[];I.seats=[];I.cw={};I.lot=PAL[I.kind];const {X,Y}=I;let g='';
-  g+=box(X-M,Y-M,-1.4,S+2*M,S+2*M,1.4,'#596173',{t:'#596173',l:'#d79a5b',r:'#b47640'});
-  for(let a=0;a<S+2*M-.3;a+=1.2)g+=poly([P(X-M+a,Y+S+M,-1.4),P(X-M+a+.6,Y+S+M,-1.4),P(X-M+a+.3,Y+S+M,-2.3)],'#c8884c')+poly([P(X+S+M,Y-M+a,-1.4),P(X+S+M,Y-M+a+.6,-1.4),P(X+S+M,Y-M+a+.3,-2.3)],'#a3672f');
+  /* the underside: a soil band under the road, then rock stepping down to a point, with roots (or icicles) hanging off the lip */
+  {const E=S+2*M,x0=X-M,y0=Y-M,R=()=>(rnd()-.5)*1.1,tiers=[];let zt=-1.4;
+   for(const [ins,zb,c] of [[.7,-3.2,'#b08561'],[1.7,-5.2,'#957056'],[2.8,-7.1,'#7d604b'],[3.9,-8.8,'#674f3f'],[4.9,-10.2,'#55423a']]){
+     const a=ins+R(),b=ins+R(),w=E-a-ins-R(),d=E-b-ins-R();tiers.push([x0+a,y0+b,zb,w,d,zt-zb,c]);zt=zb}
+   for(const [x,y,z,w,d,h,c] of tiers.reverse()){g+=box(x,y,z,w,d,h,c);
+     g+=fy(y+d,x+.15,z+h*.45,w-.3,.09,sh(c,.12))+fx(x+w,y+.15,z+h*.45,d-.3,.09,sh(c,-.1));
+     for(let k=0;k<3;k++){const u=.6+rnd()*(w-1.2),v=.6+rnd()*(d-1.2);g+=fy(y+d,x+u,z+h*(.15+rnd()*.5),.35,.28,sh(c,-.18))+fx(x+w,y+v,z+h*(.15+rnd()*.5),.35,.28,sh(c,-.34))}}}
+  g+=box(X-M,Y-M,-1.4,S+2*M,S+2*M,1.4,'#596173',{t:'#596173',l:'#c98a52',r:'#a96f3c'});
+  g+=fy(Y+S+M,X-M,-1.4,S+2*M,.22,'#8a5a32')+fx(X+S+M,Y-M,-1.4,S+2*M,.22,'#704826');
+  {const hang=(p,len)=>{const [a,b]=p;return W?`<polygon points="${(a-2.2).toFixed(1)},${b.toFixed(1)} ${(a+2.2).toFixed(1)},${b.toFixed(1)} ${a.toFixed(1)},${(b+len*.8).toFixed(1)}" fill="#dff3ff"/>`
+      :`<path d="M${a.toFixed(1)} ${b.toFixed(1)} q3 ${len*.5} -1 ${len}" stroke="${['#4e8a3a','#6b4a2b'][len>12?0:1]}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`};
+   for(let a=.4;a<S+2*M-.3;a+=W?.55:1.15+rnd()*.8){const len=W?5+rnd()*9:6+rnd()*14;g+=hang(P(X-M+a,Y+S+M,-1.4),len)+hang(P(X+S+M,Y-M+a,-1.4),W?5+rnd()*9:6+rnd()*14)}}
   g+=box(X+1.2,Y+1.2,0,S-2.4,S-2.4,.18,'#ece7da',{t:'#f2eee3',l:'#d5cfc0',r:'#bdb6a6'});
   g+=flat(X+1.65,Y+1.65,S-3.3,S-3.3,.18,I.lot);
   for(let a=1.5;a<S-1.6;a+=1.3){g+=flat(X+a,Y+.56,.6,.1,0,'#fff')+flat(X+a,Y+S-.66,.6,.1,0,'#fff')+flat(X+.56,Y+a,.1,.6,0,'#fff')+flat(X+S-.66,Y+a,.1,.6,0,'#fff')}
@@ -514,7 +524,7 @@ for(const p of [...PLACES,SOON]){const a=document.createElement(p.k?'a':'span');
 let mode='',VBOX=[0,0,1,1];
 const layout=()=>{const W=innerWidth,H=innerHeight;const m=W/H<.85?'tall':'wide';
   if(m!==mode){mode=m;build(m);const xs=[],ys=[];
-    for(const I of Object.values(ISL)){const [cx,cy,cz]=I.cell,c=P(cx+S/2,cy+S/2,cz);xs.push(c[0]-280,c[0]+280);ys.push(c[1]+I.top,c[1]+218)}
+    for(const I of Object.values(ISL)){const [cx,cy,cz]=I.cell,c=P(cx+S/2,cy+S/2,cz);xs.push(c[0]-280,c[0]+280);ys.push(c[1]+I.top,c[1]+248)}
     VBOX=[Math.min(...xs),Math.min(...ys),Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)]}
   const [x,y,w,h]=VBOX,head=64,sc=Math.min(W/w,(H-head-8)/h);
   const vw=W/sc,vh=H/sc;svg.setAttribute('viewBox',`${x-(vw-w)/2} ${y-head/sc-((H-head)/sc-h)/2} ${vw} ${vh}`);
