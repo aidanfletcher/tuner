@@ -124,7 +124,14 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
 .bx summary span::before{content:"▸ ";color:var(--mint)}.bx details[open] summary span::before{content:"▾ "}
 .bx summary b{color:#1d8f85}.bx ul{padding-bottom:8px}
 .lead{color:var(--mut);margin:-4px 0 14px}
-.prow{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;margin-bottom:8px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;padding:12px 0;border-bottom:2px dashed var(--line)}.prow:last-child{border:0}
+.specrow{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.seg.spec{box-shadow:none;background:var(--field);border:2px solid var(--line)}.seg.spec button{min-height:40px}
+.prow[data-spec=""] .seg.spec{border-color:var(--sun)}
+.seg.spec button[data-v=specific][aria-pressed=true]{background:var(--cob);color:#fff}.seg.spec button[data-v=vague][aria-pressed=true]{background:var(--pur);color:#fff}
+.rp{display:flex;align-items:center;gap:8px}.rp small,.vh{color:var(--mut);font-size:13px;font-weight:700}
+.vchip{display:inline-block;margin-left:6px;font:600 12px Fredoka;color:#fff;background:var(--pur);border-radius:999px;padding:1px 8px;vertical-align:2px}
+#cBody{max-height:60vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
 .cur{display:flex;align-items:center;gap:4px;font:600 18px Fredoka}.cur input{flex:1}
 .big2{font-size:28px}.big2 input{font:600 26px Fredoka;min-height:60px}
 .heart .awn{height:22px;background:#ff5fa2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3.2 1.6-2 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z'/%3E%3C/svg%3E") repeat-x 4px center/18px 18px}
@@ -132,7 +139,7 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
 .hav{background:none;box-shadow:none;position:relative;width:52px;height:52px}.hav svg{position:absolute;inset:0;fill:#ff5fa2;filter:drop-shadow(0 3px 0 #c63b7c)}.hav span{position:relative;margin-top:-4px;color:#fff}
 .hmini{width:18px;height:18px;fill:#ff5fa2;vertical-align:-2px}
 .thumb{flex:none;width:56px;height:56px;border-radius:14px;background:var(--field);border:2px dashed var(--line);display:grid;place-items:center;align-content:center;gap:0;color:var(--mut);overflow:hidden;padding:0;font:600 11px Fredoka}
-.thumb svg{width:22px;height:22px}.thumb img{width:100%;height:100%;object-fit:cover;display:block}.thumb:has(img){border:0;box-shadow:var(--sh)}
+.thumb svg{width:22px;height:22px}.thumb{position:relative}.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.thumb:has(img){border:0;box-shadow:var(--sh)}
 .thumb.lg{width:96px;height:96px;border-radius:18px}.thumb.lg svg{width:34px;height:34px}
 .phrow{display:flex;gap:14px;align-items:center;margin-bottom:14px}.phb{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .ib.sm{width:44px;height:44px;margin:0}.ib.sm svg{width:18px;height:18px}
@@ -196,6 +203,7 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
     <label class="fld"><span>Price ($)</span><input id="gPrice" type="number" inputmode="decimal" min="0" step="0.01"></label>
     <label class="fld"><span>Status</span><select id="gStat"><option value="idea">Idea (not bought yet)</option><option value="got">Bought</option><option value="wrapped">Bought &amp; wrapped</option></select></label>
   </div>
+  <label class="fld"><span>Idea type</span><select id="gSpec"><option value="">Not set</option><option value="specific">Specific — this exact one</option><option value="vague">Vague — any kind</option></select></label>
   <label class="fld"><span>Store</span><input id="gStore" maxlength="40"></label>
   <label class="fld"><span>Link</span><input id="gLink" type="url" placeholder="https://"></label>
   <div class="acts"><button type="button" class="del" id="gDel">Delete gift</button><button type="button" class="btn alt" data-close>Cancel</button><button class="btn">Save</button></div>
@@ -277,8 +285,8 @@ function card(p){const all_=giftsOf(p.id),ideas=all_.filter(g=>!isGot(g)),got=al
  <div class="totrow"><span class="status ${sc}">${st}</span><button class="btn ${p.done?'alt':'mint'}" style="min-height:40px;font-size:14px;padding:0 14px" data-done="${id}">${p.done?'Reopen':'Mark done'}</button></div>
  ${p.note?`<div class="notes">${esc(p.note)}</div>${lines(p.note).length>1?`<button class="linkb" data-conv="${id}">Turn these notes into checklist items</button>`:''}`:''}</div>
  <div class="sec"><span>Ideas to buy${ideas.length?` · ${ideas.length}`:''}</span>${est?`<span>≈ ${money(est)}</span>`:''}</div>
- <ul class="gifts">${ideas.length?ideas.map(g=>`<li class="gift"><button class="chk" data-buy="${esc(g.id)}" aria-label="Bought ${esc(g.title)}"><span></span></button>
-  <div class="gt"><b>${esc(g.title)}</b>${g.store||/^https:\/\//.test(g.link||'')?`<small>${esc(g.store||'')}${/^https:\/\//.test(g.link||'')?` <a href="${esc(g.link)}" target="_blank" rel="noopener">link ↗</a>`:''}</small>`:''}</div>
+ <ul class="gifts">${ideas.length?ideas.map(g=>`<li class="gift"><button class="chk" data-buy="${esc(g.id)}" aria-label="Bought ${esc(g.title)}"><span></span></button>${g.spec=='specific'?thumb(g):''}
+  <div class="gt"><b>${esc(g.title)}</b>${g.spec=='vague'?'<span class="vchip">vague · any kind</span>':''}${g.store||/^https:\/\//.test(g.link||'')?`<small>${esc(g.store||'')}${/^https:\/\//.test(g.link||'')?` <a href="${esc(g.link)}" target="_blank" rel="noopener">link ↗</a>`:''}</small>`:''}</div>
   <span class="pr idea">${g.price?money(g.price):'<button class="linkb" data-editg="'+esc(g.id)+'">add price</button>'}</span><button class="edit" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">⋯</button></li>`).join(''):`<li class="empty">${got.length?'All bought — nothing left on the list!':'No ideas yet — add some below.'}</li>`}</ul>
  <form class="add" data-add="${id}"><textarea name="t" rows="1" placeholder="Add gift ideas — one per line" aria-label="New gift ideas for ${esc(p.name)}" maxlength="600"></textarea><button class="btn" aria-label="Add ideas">Add</button></form>
  <div class="bx">${got.length?`<details data-bx="${id}"${openBx.has(p.id)?' open':''}><summary><span>Already bought for ${esc(p.name)} · ${got.length}</span><b>${money(sp)}</b></summary><ul class="gifts">${got.map(g=>`<li class="gift got">${thumb(g)}
@@ -309,7 +317,7 @@ function openP(p){editP=p;$('#pTitle').textContent=p?'Edit '+p.name:'Add a perso
 function drawSw(){$('#pCol').innerHTML=COLS.map(c=>`<button type="button" style="--c:${c}" data-col="${c}" aria-pressed="${c==pColour}" aria-label="Colour ${c}"></button>`).join('')}
 let dlgPh=null;
 function setDlgPh(){const src=dlgPh?photoSrc(dlgPh):'';$('#gPh').innerHTML=src?`<img src="${esc(src)}" alt="">`:cam;$('#gRm').hidden=!src;$('#gPick').textContent=src?'Change photo':'Choose photo'}
-function openG(g,isNew){editG=g;dlgPh=(g.photoId||g.photo)?{photoId:g.photoId||null,photo:g.photo||null}:null;setDlgPh();$('#gHead').textContent=isNew?'Add a gift you bought':'Edit gift';$('#gDel').hidden=!!isNew;$('#gTitle').value=g.title||'';$('#gPrice').value=g.price??'';$('#gStat').value=g.status||'idea';$('#gStore').value=g.store||'';$('#gLink').value=g.link||'';$('#gDlg').showModal()}
+function openG(g,isNew){editG=g;dlgPh=(g.photoId||g.photo)?{photoId:g.photoId||null,photo:g.photo||null}:null;setDlgPh();$('#gHead').textContent=isNew?'Add a gift you bought':'Edit gift';$('#gDel').hidden=!!isNew;$('#gTitle').value=g.title||'';$('#gSpec').value=g.spec||'';$('#gPrice').value=g.price??'';$('#gStat').value=g.status||'idea';$('#gStore').value=g.store||'';$('#gLink').value=g.link||'';$('#gDlg').showModal()}
 
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-tab]');if(!b)return;const d=b.dataset;
  if(d.tab){tab=d.tab;history.replaceState(null,'','#'+tab);render();scrollTo({top:0})}
@@ -320,6 +328,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-tab
  else if(d.col){pColour=d.col;drawSw()}
  else if(d.done){const p=items[d.done];put({...p,done:!p.done,updated:Date.now()});if(!p.done)toast(p.name+' is all done!')}
  else if(d.buy)openBuy(items[d.buy]);
+ else if(d.spec!==undefined&&d.v){setSpec(d.spec,d.v)}
+ else if(d.rowpic!==undefined)pick('row:'+d.rowpic);
  else if(d.pic){const g=items[d.pic];if(g)photoSrc(g)?openView(g):pick(g.id)}
  else if(d.newbuy)openG({kind:'gift',id:'g_'+uid(),personId:d.newbuy,title:'',price:null,status:'got',store:'',link:'',created:Date.now()},true);
  else if(d.unbuy){const g=items[d.unbuy];put({...g,status:'idea',price:g.est??g.price,updated:Date.now()});toast(g.title+' is back on the list')}
@@ -330,17 +340,23 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.
 document.addEventListener('input',e=>{if(e.target.matches('.add textarea')){e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+4+'px'}});
 /* price sheet: asks a price for new ideas, or confirms what was paid */
 let cMode=null;
-function openNew(pid,ls,fromNote){cMode={type:'new',pid,fromNote};const p=items[pid];
+let rowPh=[];
+const specSeg=(i,v)=>`<div class="seg spec" role="group" aria-label="Specific or vague">${[['specific','Specific'],['vague','Vague']].map(([k,l])=>`<button type="button" data-spec="${i}" data-v="${k}" aria-pressed="${v==k}">${l}</button>`).join('')}</div>`;
+function rowPhHtml(i){const ph=rowPh[i],src=ph?photoSrc(ph):'';return `<button type="button" class="thumb" data-rowpic="${i}" aria-label="Photo of the exact one">${src?`<img src="${esc(src)}" alt="">`:cam+'<span>Photo</span>'}</button>`}
+function openNew(pid,ls,fromNote){cMode={type:'new',pid,fromNote};rowPh=[];const p=items[pid];
  $('#cTitle').textContent=ls.length>1?`${ls.length} ideas for ${p.name}`:`New idea for ${p.name}`;
- $('#cLead').textContent='About how much will each cost? Leave blank if you\'re not sure.';
- $('#cBody').innerHTML=ls.map((l,i)=>{const q=parseQuick(l);return `<div class="prow"><input class="ct" value="${esc(q.title.slice(0,80))}" aria-label="Idea ${i+1}" maxlength="80"><label class="cur">$<input class="cp" type="number" inputmode="decimal" min="0" step="0.01" value="${q.price??''}" aria-label="Price for idea ${i+1}"></label></div>`}).join('');
- $('#cOk').textContent=ls.length>1?'Add all':'Add idea';$('#cDlg').showModal();$('#cBody .cp')?.focus()}
+ $('#cLead').textContent='For each idea: is it a specific item or a vague idea? Add a guess at the price if you have one.';
+ $('#cBody').innerHTML=ls.map((l,i)=>{const q=parseQuick(l);return `<div class="prow" data-row="${i}" data-spec="">
+  <input class="ct" value="${esc(q.title.slice(0,80))}" aria-label="Idea ${i+1}" maxlength="80"><label class="cur">$<input class="cp" type="number" inputmode="decimal" min="0" step="0.01" value="${q.price??''}" aria-label="Price for idea ${i+1}"></label>
+  <div class="specrow">${specSeg(i,'')}<span class="rp" hidden>${rowPhHtml(i)}<small>Photo of the exact one</small></span><small class="vh" hidden>Any kind — no photo needed</small></div></div>`}).join('');
+ $('#cOk').textContent=ls.length>1?'Add all':'Add idea';$('#cDlg').showModal();$('#cBody .ct')?.blur()}
+function setSpec(i,v){const r=$(`#cBody [data-row="${i}"]`);r.dataset.spec=v;r.querySelector('.seg').outerHTML=specSeg(i,v);r.querySelector('.rp').hidden=v!='specific';r.querySelector('.vh').hidden=v!='vague'}
 function openBuy(g){cMode={type:'buy',g};$('#cTitle').textContent='Got it! '+g.title;
  $('#cLead').textContent=g.price?`You planned about ${money(g.price)}. What did you actually pay?`:'What did you pay?';
  $('#cBody').innerHTML=`<label class="cur big2">$<input class="cp" type="number" inputmode="decimal" min="0" step="0.01" value="${g.price??''}" aria-label="Price paid"></label>`;
  $('#cOk').textContent='Confirm';$('#cDlg').showModal();const i=$('#cBody .cp');i.focus();i.select()}
 $('#cForm').addEventListener('submit',e=>{e.preventDefault();const m=cMode;if(!m)return;const now=Date.now();
- if(m.type=='new'){[...document.querySelectorAll('#cBody .prow')].forEach((r,i)=>{const t=r.querySelector('.ct').value.trim(),v=r.querySelector('.cp').value;if(t)put({kind:'gift',id:'g_'+uid(),personId:m.pid,title:t,price:v===''?null:+v,status:'idea',store:'',link:'',created:now+i,updated:now})});
+ if(m.type=='new'){[...document.querySelectorAll('#cBody .prow')].forEach((r,i)=>{const t=r.querySelector('.ct').value.trim(),v=r.querySelector('.cp').value;const sp=r.dataset.spec||null,ph=sp=='specific'?rowPh[+r.dataset.row]:null;if(t)put({kind:'gift',id:'g_'+uid(),personId:m.pid,title:t,price:v===''?null:+v,status:'idea',spec:sp,photoId:ph?.photoId||null,photo:ph?.photo||null,store:'',link:'',created:now+i,updated:now})});
   if(m.fromNote){const p=items[m.pid];put({...p,note:'',updated:now})}}
  else{const v=$('#cBody .cp').value,g=m.g;put({...g,status:'got',est:g.price??null,price:v===''?(g.price||0):+v,updated:now});toast(g.title+' bought · '+money(v===''?g.price:+v),()=>put(g))}
  cMode=null;$('#cDlg').close()});
@@ -349,7 +365,7 @@ $('#pForm').addEventListener('submit',e=>{e.preventDefault();const lim=$('#pLim'
  if(!p.name)return;put(p);$('#pDlg').close()});
 $('#pDel').onclick=()=>{const p=editP,gs=giftsOf(p.id);$('#pDlg').close();drop(p.id);gs.forEach(g=>drop(g.id));toast('Removed '+p.name,()=>{put(p);gs.forEach(put)})};
 $('#gForm').addEventListener('submit',e=>{e.preventDefault();const pr=$('#gPrice').value,ln=$('#gLink').value.trim();
- const t=$('#gTitle').value.trim()||editG.title;if(!t)return;if($('#gStat').value!='idea')openBx.add(editG.personId);put({...editG,photoId:dlgPh?.photoId||null,photo:dlgPh?.photo||null,title:t,price:pr===''?null:+pr,status:$('#gStat').value,store:$('#gStore').value.trim(),link:/^https:\/\//.test(ln)?ln:(ln?'https://'+ln.replace(/^\w+:\/\//,''):''),updated:Date.now()});$('#gDlg').close()});
+ const t=$('#gTitle').value.trim()||editG.title;if(!t)return;if($('#gStat').value!='idea')openBx.add(editG.personId);put({...editG,spec:$('#gSpec').value||null,photoId:dlgPh?.photoId||null,photo:dlgPh?.photo||null,title:t,price:pr===''?null:+pr,status:$('#gStat').value,store:$('#gStore').value.trim(),link:/^https:\/\//.test(ln)?ln:(ln?'https://'+ln.replace(/^\w+:\/\//,''):''),updated:Date.now()});$('#gDlg').close()});
 /* photos: shrink on the device, store via assets (falls back to a small inline copy) */
 function loadImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u})}
 function shrink(img,max,q){const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
@@ -359,7 +375,7 @@ async function makePhoto(file){const img=await loadImg(file);let as=null;try{as=
  return{photoId:null,photo:shrink(img,360,.72).toDataURL('image/jpeg',.72)}}
 let picFor=null;
 $('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!picFor)return;const target=picFor;picFor=null;toast('Adding photo…');
- try{const ph=await makePhoto(f);if(target=='dlg'){dlgPh=ph;setDlgPh()}else{const g=items[target];if(g)put({...g,...ph,updated:Date.now()})}$('#toast').hidden=true}
+ try{const ph=await makePhoto(f);if(target=='dlg'){dlgPh=ph;setDlgPh()}else if(target.startsWith('row:')){const i=+target.slice(4);rowPh[i]=ph;const b=$(`#cBody [data-rowpic="${i}"]`);if(b)b.outerHTML=rowPhHtml(i)}else{const g=items[target];if(g)put({...g,...ph,updated:Date.now()})}$('#toast').hidden=true}
  catch(err){toast('That photo could not be read — try a JPEG or PNG')}});
 function pick(t){picFor=t;$('#fileIn').click()}
 $('#gPick').onclick=()=>pick('dlg');$('#gRm').onclick=()=>{dlgPh=null;setDlgPh()};
