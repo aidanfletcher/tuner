@@ -285,7 +285,7 @@ const TABS=[
 /* All records live in one private collection, each tagged with kind:
    person, gift, settings now; later e.g. purchase, store. */
 let items={};let tab=(location.hash.slice(1)||'gifts');if(!TABS.some(t=>t.id==tab))tab='gifts';
-const openBx=new Set(),openCards=new Set();let filter='all',store=null,editP=null,editG=null,pColour=COLS[0],undoFn=null,toastT;
+const openBx=new Set(),openCards=new Set(),openBought=new Set();let filter='all',store=null,editP=null,editG=null,pColour=COLS[0],undoFn=null,toastT;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString(undefined,{minimumFractionDigits:(+n%1?2:0),maximumFractionDigits:2});
@@ -389,9 +389,17 @@ function renderGifts(){const ps=people();
  const list=ps.filter(p=>filter=='all'||(filter=='todo'?!isDone(p,XK):isDone(p,XK))).sort((a,b)=>nd(a)-nd(b)||(a.created||0)-(b.created||0));
  return `<div class="bar"><div class="seg" role="group" aria-label="Filter"${ss?'':' hidden'}>${[['all','Everyone'],['todo','To shop'],['done','Done']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${filter==k}">${l}</button>`).join('')}</div><span class="spacer"></span>${openCards.size?'<button class="btn alt" data-closeall>Close all cards</button>':''}<button class="btn" data-newp>+ Add person</button></div>
  <div class="grid">${list.map(card).join('')||'<p class="empty">Nobody here.</p>'}</div>`}
-function renderBought(){const gs=all('gift').filter(isGot).sort((a,b)=>(b.updated||0)-(a.updated||0)),byId=Object.fromEntries(people().map(p=>[p.id,p]));
+function renderBought(){const gs=all('gift').filter(isGot);
  if(!gs.length)return `<div class="panel"><h2>Nothing bought yet</h2><p>Tick a gift on the Gifts tab, or use "Add something I already bought" on a person's card, and it lands here.</p></div>`;
- return `<div class="card" style="padding:8px 12px;margin-top:16px"><table class="bought"><thead><tr><th></th><th>Gift</th><th>For</th><th>Store</th><th style="text-align:right">Price</th></tr></thead><tbody>${gs.map(g=>`<tr><td style="width:64px">${thumb(g)}</td><td><b>${esc(g.title)}</b>${g.status=='wrapped'?' <span class="status s-done">wrapped</span>':''}</td><td>${esc(byId[g.personId]?.name||'—')}<br><small class="of">${esc(occLabel(g))}</small></td><td>${esc(g.store||'')}</td><td class="n">${money(g.price)}</td></tr>`).join('')}</tbody></table></div>`}
+ const nd=p=>{const o=nextOcc(p);return o?+o.date:Infinity};
+ const groups=people().map(p=>({p,gs:gs.filter(g=>g.personId==p.id).sort((a,b)=>(b.updated||0)-(a.updated||0))})).filter(x=>x.gs.length).sort((a,b)=>nd(a.p)-nd(b.p));
+ return `<div class="bar">${openBought.size?'<button class="btn alt" data-closebought>Close all</button>':''}</div><div class="grid">${groups.map(({p,gs})=>{const id=esc(p.id),op=openBought.has(p.id),h=isHeart(p),ini=esc((p.name||'?').trim().charAt(0).toUpperCase());
+  return `<article class="card${h?' heart':''}${op?' open':''}" style="--c:${esc(h?'#ff5fa2':(p.colour||COLS[0]))}"><div class="awn"></div>
+  <button class="chead" data-bgrp="${id}" aria-expanded="${op}">${h?`<span class="av hav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HP}"/></svg><span>${ini}</span></span>`:`<span class="av">${ini}</span>`}
+   <span class="cmain"><span class="crow"><h3>${esc(p.name)}</h3></span><span class="cocc"><span>${gs.length} gift${gs.length==1?'':'s'} bought</span><span class="num">${money(sum(gs))}</span></span></span>
+   <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="cbody"${op?'':' hidden'}><ul class="gifts" style="padding-bottom:8px">${gs.map(g=>`<li class="gift got">${thumb(g)}<div class="gt"><b>${esc(g.title)}</b><small>${esc(occLabel(g))}${g.store?' · '+esc(g.store):''}${g.status=='wrapped'?' · wrapped':''}</small></div>
+   <span class="pr">${money(g.price)}</span><button class="ib sm" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">${pen}</button></li>`).join('')}</ul></div></article>`}).join('')}</div>`}
 function renderSoon(t){return `<div class="panel"><h2>${t.name} · opening soon</h2><p>${t.id=='stores'?'Your favourite shops, their news and links will live here.':'A little corner for things you want for yourself.'}</p></div>`}
 function render(){if($('#pDlg').open)renderGen();renderTabs();const t=TABS.find(x=>x.id==tab);$('h1').textContent=FEST&&tab=='gifts'?'Holiday gift list':t.title;$('#sub').textContent=(FEST?'Holidays '+new Date().getFullYear()+' · ':'')+(tab=='gifts'?(FEST?"who's left to shop for":"Who's left to shop for"):tab=='bought'?(FEST?'everything ticked off':'Everything ticked off'):(FEST?'coming to the mall':'Coming to the mall'));
  renderTotals();$('#view').innerHTML=tab=='gifts'?renderGifts():tab=='bought'?renderBought():renderSoon(t)}
@@ -423,6 +431,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-tab
  else if('newp' in d)openP(null);
  else if(d.card){openCards.has(d.card)?openCards.delete(d.card):openCards.add(d.card);render()}
  else if('closeall' in d){openCards.clear();render()}
+ else if(d.bgrp){openBought.has(d.bgrp)?openBought.delete(d.bgrp):openBought.add(d.bgrp);render()}
+ else if('closebought' in d){openBought.clear();render()}
  else if(d.editp)openP(items[d.editp]);
  else if(d.gen){openP(items[d.gen]);requestAnimationFrame(()=>$('#pGenBox').scrollIntoView({block:'start'}))}
  else if(d.editg)openG(items[d.editg]);
