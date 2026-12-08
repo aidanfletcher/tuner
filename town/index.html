@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Town</title>
-<meta name="claude:search" content="A bright isometric toy town that works as a home screen for personal apps. Each app is its own floating island in the sky: a campfire park with a big red amp for a guitar songbook and tuner, a pink boutique for a wardrobe, a bookshop for a favourite books shelf, and a construction site saving room for the next app, all around a town square with a fountain and a swimming pool. The town follows the seasons by itself: spring blossom, summer swimming, autumn leaves, and in winter snow, snowmen, a frozen fountain and an ice rink, with Christmas lights, wreaths and a tree all through December. Tap a building to go in, or open the Places menu. Like a hub world or city-builder map.">
+<meta name="claude:search" content="A bright isometric toy town that works as a home screen for personal apps. Each app is its own floating island in the sky: a campfire park with a big red amp for a guitar songbook and tuner, a pink boutique for a wardrobe, a bookshop for a favourite books shelf, a mall island of little shops waiting for its shopping app, and a construction site saving room for the next app, all around a town square with a fountain and a swimming pool. The town follows the seasons by itself: spring blossom, summer swimming, autumn leaves, and in winter snow, snowmen, a frozen fountain and an ice rink, with Christmas lights, wreaths and a tree all through December. Tap a building to go in, or open the Places menu. Like a hub world or city-builder map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -92,7 +92,7 @@ body.menu .drawer{transform:none;visibility:visible;transition:transform .3s cub
   <svg class="cl" style="right:6%;top:42%;width:110px" viewBox="-60 -45 120 60"><g fill="#fff"><ellipse rx="46" ry="20"/><circle cx="-18" cy="-12" r="20"/><circle cx="12" cy="-18" r="25"/><circle cx="36" cy="-4" r="16"/></g></svg>
   <svg class="cl" style="left:10%;top:78%;width:120px" viewBox="-60 -45 120 60"><g fill="#fff"><ellipse rx="46" ry="20"/><circle cx="-18" cy="-12" r="20"/><circle cx="12" cy="-18" r="25"/><circle cx="36" cy="-4" r="16"/></g></svg>
 </div>
-<svg id="town" role="img" aria-label="An isometric town of floating islands: a town square with a fountain and a swimming pool, a construction site with a crane, a bookshop topped with giant books, a pink clothes boutique, and a park with a campfire, a tent and a big red amp. Cars drive between the islands, and the town changes with the seasons."></svg>
+<svg id="town" role="img" aria-label="An isometric town of floating islands: a town square with a fountain and a swimming pool, a construction site with a crane, a mall with a glass roof and a row of little shops, a bookshop topped with giant books, a pink clothes boutique, and a park with a campfire, a tent and a big red amp. Cars drive between the islands, and the town changes with the seasons."></svg>
 <div class="fx" id="fx" aria-hidden="true"></div>
 <div class="tags" id="tags"></div>
 <header>
@@ -128,7 +128,7 @@ const PLACES=[
   {k:'wardrobe',name:'Wardrobe',where:'Pink boutique',about:'Your closet, outfits and laundry.',href:'https://claude.ai/artifact/5RMmtUA5tVJ3kouLMxMUPu',c:'#ff3f95',isl:'shop',at:[17.6,4.4,7.6]},
   {k:'bookshelf',name:'Bookshelf',where:'The bookshop',about:'Favourite books, with their own art.',href:'#bookshelf',inside:true,c:'#3d6bff',isl:'books',at:[4.5,4.4,7.6]}
 ];
-const SOON={name:'Coming soon',isl:'cons',at:[5.6,17.4,7.6]};
+const SOONS=[{name:'Coming soon',isl:'cons',at:[5.6,17.4,7.6]},{name:'Mall · opening soon',isl:'mall',at:[44.8,4,7.2]}];
 
 /* ---------- isometric helpers ---------- */
 const T=24,CX=T*Math.cos(Math.PI/6),SY=T/2,ZH=T*.82;
@@ -158,7 +158,8 @@ const ISL={
   books:{X:-1.5,Y:-1.6,kind:'grass',top:-205},
   shop:{X:11,Y:-.5,kind:'grass',top:-205},
   park:{X:11.35,Y:11.2,kind:'park',top:-150},
-  plaza:{X:0,Y:0,kind:'plaza',top:-200}
+  plaza:{X:0,Y:0,kind:'plaza',top:-200},
+  mall:{X:40,Y:0,kind:'plaza',top:-200}
 };
 let cur;
 const add=(d,s)=>cur.O.push({d,s});
@@ -430,17 +431,66 @@ else{tree(8.3,3,1.15,PAL.trees[0]);if(SEA==='autumn'){pumpkin(6.9,4.6,7);pumpkin
 if(W)snowman(4.1,7.4);else flowers(3.2,6.4,2,.55);
 trees([[2,6.3]]);
 bench(2,9.2,true,'#8e5cff');sitter(2.35,9.45,'#ffd23f','#3b2a1a');seat(3.05,9.45,2.7);
+
+/* the mall: a glass-roofed mall at the back, little shops stepping down in front of it, and a plaza with a gateway */
+cur=ISL.mall;
+{const ox=40,oy=0,B=(u,v,z,w,d,h,c,o)=>box(ox+u,oy+v,z,w,d,h,c,o),FY=(v,u,z,w,h,c)=>fy(oy+v,ox+u,z,w,h,c),FX=(u,v,z,w,h,c)=>fx(ox+u,oy+v,z,w,h,c),PT=(u,v,z)=>P(ox+u,oy+v,z),PL=(a,c)=>poly(a.map(q=>PT(...q)),c);
+ const tx=(m,u,v,z,t,sz,c)=>{const [a,b]=PT(u,v,z);return `<text transform="matrix(${m} ${a.toFixed(1)} ${b.toFixed(1)})" font-family="Fredoka,sans-serif" font-weight="700" font-size="${sz}" fill="${c}" text-anchor="middle">${t}</text>`};
+ const sy=(...r)=>tx('.866 .5 0 1',...r),sx=(...r)=>tx('.866 -.5 0 1',...r);
+ const awn=(v,u,w,z,c)=>{let s='';const n=Math.round(w/.33),k=w/n;for(let i=0;i<n;i++)s+=PL([[u+i*k,v,z],[u+i*k+k,v,z],[u+i*k+k,v+.6,z-.35],[u+i*k,v+.6,z-.35]],i%2?'#ffffff':c);return s};
+ const awnX=(u,v,w,z,c)=>{let s='';const n=Math.round(w/.33),k=w/n;for(let i=0;i<n;i++)s+=PL([[u,v+i*k,z],[u,v+i*k+k,z],[u+.6,v+i*k+k,z-.35],[u+.6,v+i*k,z-.35]],i%2?'#ffffff':c);return s};
+ const goods=(v,u,w,z)=>{let s='';const c=['#ff5fa2','#ffd23f','#3d6bff','#ff7b1c','#8e5cff'];for(let i=0;i<4;i++)s+=FY(v,u+.18+i*(w-.36)/4,z,(w-.36)/4*.7,.35+((i*3)%4)*.12,c[i%5]);return s};
+ const goodsX=(u,v,w,z)=>{let s='';const c=['#2ec4b6','#ff5fa2','#ffd23f','#8e5cff'];for(let i=0;i<4;i++)s+=FX(u,v+.18+i*(w-.36)/4,z,(w-.36)/4*.7,.35+((i*3)%4)*.12,c[i%4]);return s};
+ /* the glass-roofed mall */
+ let s=B(2,2,0,5.6,4,3.4,'#2ec4b6');
+ for(const [i,u] of [[0,2.25],[1,5.05]])s+=FY(6,u,.22,2.3,1.45,'#d8f3ff')+goods(6,u,2.3,.3)+awn(6,u,2.3,1.95,['#ff5fa2','#3d6bff'][i]);
+ s+=FY(6,4.62,0,.36,2.1,'#1f8a82');
+ s+=FY(6,2.4,2.3,4.8,.78,'#ff5fa2')+sy(4.8,6,2.5,'MALL',19,'#fff');
+ s+=winsX(ox+7.6,oy+2.2,oy+5.8,.4,3.1,3,2,'#c9f3ff');
+ s+=B(1.85,1.85,3.4,5.9,4.3,.25,'#fff6e0',sn());
+ {const z=3.65,A=[4.8,4,5.35],c=[[3.4,2.6],[6.2,2.6],[6.2,5.4],[3.4,5.4]].map(q=>[...q,z]);
+  s+=B(3.25,2.45,3.65,3.1,3.1,.12,'#e9f7ff');
+  s+=PL([c[0],c[1],A],'#7fd3f5')+PL([c[0],c[3],A],'#9fe0fb')+PL([c[3],c[2],A],W?'#eaf6ff':'#c4f0ff')+PL([c[1],c[2],A],W?'#d4ebfa':'#86cff0');
+  for(const q of c){const p=PT(...q),t=PT(...A);s+=`<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${t[0].toFixed(1)}" y2="${t[1].toFixed(1)}" stroke="#fff" stroke-width="2"/>`}
+  for(const f of [.35,.68]){const at=q=>q.map((v,i)=>v+(A[i]-v)*f),p=[at(c[3]),at(c[2]),at(c[1])].map(q=>PT(...q));s+=`<path d="M${p[0]} L${p[1]} L${p[2]}" stroke="#fff" stroke-width="1.6" fill="none"/>`}}
+ s+=B(2.4,2.3,3.65,.8,.8,.45,'#cfd4dc',sn());
+ if(XMAS)s+=lights([1.85,6.15,3.4],[7.75,6.15,3.4],10)+lights([7.75,1.85,3.4],[7.75,6.15,3.4],6)+wreath(4.8+ox,6+oy,1.45,6);
+ add(ox+oy+8,s);
+ /* the shops stepping down along the right */
+ let d=B(8,2,0,2.2,2.6,3,'#a77bff')+FY(4.6,8.2,.2,1.8,1.3,'#efe6ff')+goods(4.6,8.2,1.8,.3)+awn(4.6,8.1,2,1.85,'#8e5cff')+FX(10.2,2.3,.2,2,1.3,'#efe6ff')+goodsX(10.2,2.3,2,.3);
+ d+=cyl(ox+9.1,oy+3.3,.95,3,3.22,'#ffd23f',W?SNOW:null);{const [a,b]=P(ox+9.1,oy+3.3,3.22);d+=`<path d="M${a-22.4} ${b} a22.4 22 0 0 1 44.8 0 z" fill="${W?SNOW:'#ffc93c'}"/><path d="M${a+5} ${b-19} a22.4 22 0 0 1 17.4 19 h-11 z" fill="${W?'#e4ecf8':'#f0b21e'}"/><circle cx="${a}" cy="${b-24}" r="3" fill="#ff5fa2"/>`}
+ if(XMAS)d+=lights([8,4.6,3],[10.2,4.6,3],4);
+ add(ox+oy+9.5,d);
+ let g=B(8,4.9,0,2.2,2.5,2.4,'#4fd1a5',sn())+FX(10.2,5.1,.2,1.3,1.25,'#e6fff6')+goodsX(10.2,5.1,1.3,.3)+FX(10.2,6.55,0,.6,1.5,'#1f7a5c')+awnX(10.2,5,2.3,1.8,'#27ae60');
+ g+=FY(7.4,8.2,.2,1.8,1.25,'#e6fff6')+goods(7.4,8.2,1.8,.3);
+ g+=B(10.2,5.3,1.95,.2,1.9,.5,'#ff5fa2')+sx(10.2,6.25,2.08,'GIFTS',11,'#fff');
+ add(ox+oy+12.3,g);
+ let y=B(8,7.7,0,2.2,2.2,1.9,'#ffd23f',sn())+FY(9.9,8.2,.18,1.1,1.15,'#fff8dc')+goods(9.9,8.2,1.1,.25)+FY(9.9,9.45,0,.5,1.4,'#b7791f')+FX(10.2,7.9,.2,1.8,1.1,'#fff8dc')+goodsX(10.2,7.9,1.8,.25);
+ y+=B(8.2,9.9,1.9,1.8,.18,.5,'#3d6bff')+sy(9.1,10.08,2.03,'SHOES',11,'#fff');
+ if(XMAS)y+=lights([8,9.9,1.9],[10.2,9.9,1.9],4);
+ add(ox+oy+18,y);
+ /* the plaza out front: gateway, ice-cream kiosk, bench */
+ const ga=[2.4,5.8];let ar=B(ga[0],9.7,0,.35,.35,2.3,'#ff5fa2')+B(ga[1],9.7,0,.35,.35,2.3,'#ff5fa2')+B(ga[0]-.1,9.6,2.3,ga[1]-ga[0]+.55,.55,.55,'#ff5fa2',sn())+sy((ga[0]+ga[1]+.35)/2,10.15,2.42,'SHOPS',15,'#fff');
+ if(XMAS)ar+=lights([ga[0]-.1,10.15,2.3],[ga[1]+.45,10.15,2.3],5);
+ add(ox+oy+12.4,ar);
+ if(!W){const [a,b]=PT(6.6,7.9,.18);add(ox+oy+14.2,box(ox+6.1,oy+7.5,.18,1,.8,.9,'#ffffff',{t:'#ff5fa2'})+`<line x1="${a}" y1="${b-20}" x2="${a}" y2="${b-52}" stroke="#8a5a2b" stroke-width="2.5"/><path d="M${a-26} ${b-44} Q${a} ${b-66} ${a+26} ${b-44} Z" fill="#ffd23f"/><path d="M${a-9} ${b-50} Q${a} ${b-66} ${a+9} ${b-50} Z" fill="#fff"/>`)}
+ else snowman(ox+6.6,oy+8);
+ if(XMAS){present(ox+3,oy+6.7,.5,.4,'#ff3b3b','#ffd23f');present(ox+6.6,oy+6.6,.55,.45,'#2f80ed','#ffffff')}
+ bench(ox+2.3,oy+7.2,true,'#3d6bff');sitter(ox+2.65,oy+7.45,'#ff7b1c','#2b1d14');seat(ox+3.35,oy+7.45,ox+3);
+ flowers(ox+3.4,oy+8.7,1.9,.5);
+ trees([[ox+1.9,oy+9.9],[ox+1.9,oy+6.4]]);
+}
 };
 
 /* ---------- layouts: islands on a grid with a gap, joined by bridges ---------- */
 const GAP=7,STEP=S+GAP;
 const LAY={
   /* the square in the middle, an app island off each side; cars visit each and come back */
-  wide:{loop:true,cells:{plaza:[0,0,0],cons:[0,-STEP,0],shop:[STEP,0,0],park:[0,STEP,0],books:[-STEP,0,0]},
-    path:[['plaza','-y','+x'],['shop','-x','-x'],['plaza','+x','+y'],['park','-y','-y'],['plaza','+y','-x'],['books','+x','+x'],['plaza','-x','-y'],['cons','+y','+y']]},
+  wide:{loop:true,cells:{plaza:[0,0,0],cons:[0,-STEP,0],shop:[STEP,0,0],park:[0,STEP,0],books:[-STEP,0,0],mall:[STEP,-STEP,0]},
+    path:[['plaza','-x','+x'],['shop','-x','-y'],['mall','+y','-x'],['cons','+x','+y'],['plaza','-y','+y'],['park','-y','-y'],['plaza','+y','-x'],['books','+x','+x']]},
   /* a zigzag stepping down the screen */
-  tall:{loop:false,cells:{cons:[0,0,0],books:[STEP,0,-3.5],plaza:[STEP,STEP,-7],shop:[2*STEP,STEP,-10.5],park:[2*STEP,2*STEP,-14]},
-    path:[['cons',null,'+x'],['books','-x','+y'],['plaza','-y','+x'],['shop','-x','+y'],['park','-y',null]]}
+  tall:{loop:false,cells:{cons:[0,0,0],books:[STEP,0,-3.5],plaza:[STEP,STEP,-7],shop:[2*STEP,STEP,-10.5],park:[2*STEP,2*STEP,-14],mall:[3*STEP,2*STEP,-17.5]},
+    path:[['cons',null,'+x'],['books','-x','+y'],['plaza','-y','+x'],['shop','-x','+y'],['park','-y','+x'],['mall','-x',null]]}
 };
 const OPP={'+x':'-x','-x':'+x','+y':'-y','-y':'+y'},CYC=['-y','+x','+y','-x'];
 const lane=([cx,cy],s,o=.6)=>s==='+x'?[cx+S-o,cy+S/2]:s==='-x'?[cx+o,cy+S/2]:s==='+y'?[cx+S/2,cy+S-o]:[cx+S/2,cy+o];
@@ -493,11 +543,11 @@ const build=m=>{const L=LAY[m];const items=[];
   L.path.forEach(([id,inS,outS],i)=>{const c=ISL[id].cell,z=c[2],at=p=>pts.push([p[0],p[1],z]);
     if(!inS)ring(c,outS).forEach(at);else at(lane(c,inS));
     if(!outS){ring(c,inS).slice(1).forEach(at);return}
-    if(inS===outS)ring(c,inS).slice(1,-1).forEach(at);else if(inS)at(corner(c,inS,outS));at(lane(c,outS));at(edge(c,outS));
+    if(inS===outS)ring(c,inS).slice(1,-1).forEach(at);else if(inS&&OPP[inS]===outS){const m=CYC[(CYC.indexOf(inS)+1)%4];at(corner(c,inS,m));at(corner(c,m,outS))}else if(inS)at(corner(c,inS,outS));at(lane(c,outS));at(edge(c,outS));
     const n=ISL[L.path[(i+1)%L.path.length][0]].cell;pts.push([...edge(n,OPP[outS]),n[2]])});
   path=(L.loop?[...pts,pts[0]]:[...pts,...pts.slice(0,-1).reverse()]).map(p=>p.slice(0,3));
   path.forEach((p,i)=>{p[3]=i?path[i-1][3]+Math.hypot(p[0]-path[i-1][0],p[1]-path[i-1][1]):0});RL=path[path.length-1][3];
-  cars=CARCOL.slice(0,m==='wide'?7:5).map((c,i,a)=>{const el=document.createElementNS(NS,'g');el.innerHTML=`<g>${carSVG(c,true)}</g><g>${carSVG(c,false)}</g>`;objs.appendChild(el);return {el,s:RL*i/a.length}});
+  cars=CARCOL.concat(['#ff5fa2']).slice(0,m==='wide'?8:6).map((c,i,a)=>{const el=document.createElementNS(NS,'g');el.innerHTML=`<g>${carSVG(c,true)}</g><g>${carSVG(c,false)}</g>`;objs.appendChild(el);return {el,s:RL*i/a.length}});
   cars.forEach(place);
   for(const I of Object.values(ISL))(I.seats||[]).forEach(q=>q.free=true);
   walkers=WALKERS.map(([id,o,dir,shirt,hair],i)=>{const el=document.createElementNS(NS,'g');el.innerHTML=`<g><g transform="scale(1.25)">${walkerSVG(shirt,hair)}</g></g><g style="display:none"><g transform="scale(1.2)">${SIT(shirt,hair)}</g></g>`;objs.appendChild(el);
@@ -511,7 +561,7 @@ const sink=(el,d)=>{let nxt=null;for(const t of statics){if(+t.dataset.d>d){nxt=
 const skate=(k,dt)=>{k.t+=k.sp*dt;const [ox,oy,oz]=k.I.o,co=Math.cos(k.t),si=Math.sin(k.t),x=8+co*k.rx+ox,y=8+si*k.ry+oy,[sx,sy]=P(x,y,oz+.14);
   const vx=(-si*k.rx-co*k.ry)*k.sp;k.el.setAttribute('transform',`translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${vx>0?9:-9})`);sink(k.el,x+y)};
 const WALKERS=[['books',-M/2,1,'#ff4757','#2b1d14'],['books',1.42,-1,'#2ec4b6','#c46a1e'],['shop',-M/2,-1,'#8e5cff','#3b2a1a'],['shop',1.42,1,'#ffb703','#2b1d14'],
-  ['park',-M/2,1,'#ff5fa2','#e0a040'],['park',-M/2+.12,-1,'#1e90ff','#3b2a1a'],['cons',-M/2,1,'#ff7b1c','#2b1d14']];
+  ['park',-M/2,1,'#ff5fa2','#e0a040'],['park',-M/2+.12,-1,'#1e90ff','#3b2a1a'],['cons',-M/2,1,'#ff7b1c','#2b1d14'],['mall',-M/2,-1,'#2ec4b6','#2b1d14'],['mall',1.42,1,'#ff5fa2','#c46a1e']];
 const walkerSVG=(shirt,hair)=>`<ellipse cx="2" cy="1" rx="6" ry="2.4" fill="#000" opacity=".15"/><g class="legs"><rect x="-3.6" y="-7" width="3" height="7.5" rx="1.3" fill="#3a3f5c"/><rect x=".6" y="-7" width="3" height="7.5" rx="1.3" fill="#3a3f5c"/></g><rect x="-4.8" y="-18" width="9.6" height="12" rx="4" fill="${shirt}"/><circle cx="0" cy="-22.5" r="4.6" fill="#f2c29b"/>${hat(0,-22.4,4.6,hair,shirt)}${scarf(-4.8,-18.8,9.6,shirt)}`;
 let walkers=[];
 const loopAt=(I,o,p)=>{const [cx,cy]=I.cell,Ls=S-2*o;p=((p%(4*Ls))+4*Ls)%(4*Ls);
@@ -551,7 +601,7 @@ let last=0;const tick=ts=>{const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;i
 requestAnimationFrame(tick);
 
 const tagBox=document.getElementById('tags');
-for(const p of [...PLACES,SOON]){const a=document.createElement(p.k?'a':'span');a.className='tag'+(p.k?'':' soon');
+for(const p of [...PLACES,...SOONS]){const a=document.createElement(p.k?'a':'span');a.className='tag'+(p.k?'':' soon');
   if(p.k){a.dataset.k=p.k;a.href=p.href;if(!p.inside){a.target='_blank';a.rel='noopener'}a.style.setProperty('--c',p.c);a.innerHTML=`<i></i>${p.name}${p.inside?'':' ↗'}`}else a.textContent=p.name;
   p.tag=a;tagBox.appendChild(a)}
 let mode='',VBOX=[0,0,1,1];
@@ -562,7 +612,7 @@ const layout=()=>{const W=innerWidth,H=innerHeight;const m=W/H<.85?'tall':'wide'
   const [x,y,w,h]=VBOX,head=64,sc=Math.min(W/w,(H-head-8)/h);
   const vw=W/sc,vh=H/sc;svg.setAttribute('viewBox',`${x-(vw-w)/2} ${y-head/sc-((H-head)/sc-h)/2} ${vw} ${vh}`);
   const M=svg.getScreenCTM();
-  for(const p of [...PLACES,SOON]){const o=ISL[p.isl].o,[px,py]=P(p.at[0]+o[0],p.at[1]+o[1],p.at[2]+o[2]);const pt=new DOMPoint(px,py).matrixTransform(M);p.tag.style.left=pt.x+'px';p.tag.style.top=pt.y+'px'}};
+  for(const p of [...PLACES,...SOONS]){const o=ISL[p.isl].o,[px,py]=P(p.at[0]+o[0],p.at[1]+o[1],p.at[2]+o[2]);const pt=new DOMPoint(px,py).matrixTransform(M);p.tag.style.left=pt.x+'px';p.tag.style.top=pt.y+'px'}};
 let rq=0;addEventListener('resize',()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(layout)});
 
 /* ---------- seasons: Auto follows the date (northern hemisphere); the menu can preview any season ---------- */
