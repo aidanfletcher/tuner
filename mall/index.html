@@ -172,6 +172,15 @@ select.mv option{color:#1b2440}
 .genl select.mv{width:auto;max-width:46%;color:var(--ink);background:var(--field);padding:0 8px;font:600 13px Fredoka;appearance:auto;-webkit-appearance:auto}
 .genl .gift{padding:6px 0}
 .genb{display:flex;justify-content:space-between;align-items:center;width:calc(100% - 32px);margin:12px 16px 0;min-height:44px;padding:0 14px;border-radius:14px;background:var(--cream);color:#6b4d0a;font-size:15px}
+.chead{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;background:none;text-align:left;font-family:Nunito,sans-serif;font-weight:400}
+.chead .av{width:48px;height:48px}.cmain{flex:1;display:flex;flex-direction:column;gap:4px}
+.crow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.crow h3{margin:0;font-size:20px;line-height:1.15;overflow-wrap:anywhere}
+.cocc{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mut);font-weight:700}.cocc .num{color:var(--ink);font-family:Fredoka;font-weight:600}
+.chead .meter{display:block;margin:2px 0 0;height:12px}
+.chev{flex:none;width:28px;height:28px;color:var(--mut);transition:transform .25s}.card.open .chev{transform:rotate(180deg)}
+.cbody{border-top:2px dashed var(--line)}
+.cbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px 0}
+.sm2{min-height:40px;font-size:14px;padding:0 14px;display:inline-flex;gap:6px;align-items:center}.sm2 svg{width:16px;height:16px}
 [hidden]{display:none!important}
 @media(max-width:700px){.hero{grid-template-columns:1fr;gap:4px}.mallpic{max-height:170px;order:-1}.totals{margin-top:10px}.bar .spacer{display:none}.seg{flex:none}.bar .btn{flex:1 1 140px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#snow{display:none!important}}
@@ -276,7 +285,7 @@ const TABS=[
 /* All records live in one private collection, each tagged with kind:
    person, gift, settings now; later e.g. purchase, store. */
 let items={};let tab=(location.hash.slice(1)||'gifts');if(!TABS.some(t=>t.id==tab))tab='gifts';
-const openBx=new Set();let filter='all',store=null,editP=null,editG=null,pColour=COLS[0],undoFn=null,toastT;
+const openBx=new Set(),openCards=new Set();let filter='all',store=null,editP=null,editG=null,pColour=COLS[0],undoFn=null,toastT;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString(undefined,{minimumFractionDigits:(+n%1?2:0),maximumFractionDigits:2});
@@ -345,14 +354,20 @@ const lines=t=>String(t||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-*•\d.)\]]+
 const tick='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>';
 function card(p){const o=curOcc(p),os=occsOf(p),all_=occGifts(p,o),ideas=all_.filter(g=>!isGot(g)),got=all_.filter(isGot),sp=sum(all_),lim=+o.ev.limit||0,pct=lim?Math.min(100,sp/lim*100):0,[sc,st]=stat(p,o),h=isHeart(p),id=esc(p.id),dn=isDone(p,o.key);
  const est=ideas.reduce((s,g)=>s+(+g.price||0),0);
- return `<article class="card${h?' heart':''}" style="--c:${esc(h?'#ff5fa2':(p.colour||COLS[0]))}"><div class="awn"></div>
- <div class="chd">${h?`<div class="av hav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HP}"/></svg><span>${esc(p.name.trim().charAt(0).toUpperCase())}</span></div>`:`<div class="av">${esc((p.name||'?').trim().charAt(0).toUpperCase())}</div>`}
- <div><h3>${esc(p.name)}${h?` <svg class="hmini" viewBox="0 0 24 24" aria-label="heart"><path d="${HP}"/></svg>`:''}</h3><div class="rel">${esc(p.rel||'')}</div></div>
- <button class="ib" data-editp="${id}" aria-label="Edit ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
+ const op=openCards.has(p.id),ini=esc((p.name||'?').trim().charAt(0).toUpperCase());
+ return `<article class="card${h?' heart':''}${op?' open':''}" style="--c:${esc(h?'#ff5fa2':(p.colour||COLS[0]))}"><div class="awn"></div>
+ <button class="chead" data-card="${id}" aria-expanded="${op}" aria-controls="cb_${id}">
+  ${h?`<span class="av hav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HP}"/></svg><span>${ini}</span></span>`:`<span class="av">${ini}</span>`}
+  <span class="cmain"><span class="crow"><h3>${esc(p.name)}${h?` <svg class="hmini" viewBox="0 0 24 24" aria-label="heart"><path d="${HP}"/></svg>`:''}</h3><span class="status ${dn?'s-done':'s-new'}">${dn?'Completed':'Not completed'}</span></span>
+  <span class="cocc"><span>${esc(o.ev.name)} · ${dstr(o)}</span><span class="num">${money(sp)}${lim?` <span class="of">of ${money(lim)}</span>`:' <span class="of">spent</span>'}</span></span>
+  <span class="meter ${lim&&sp>lim?'over':''}"><i style="width:${lim?pct:0}%"></i></span></span>
+  <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+ </button>
+ <div class="cbody" id="cb_${id}"${op?'':' hidden'}>
+ <div class="cbar"><span class="rel">${esc(p.rel||'')}</span><button class="btn alt sm2" data-editp="${id}">${pen} Edit</button></div>
  ${os.length>1?`<div class="occs" role="group" aria-label="Special dates">${os.map(x=>`<button data-occ="${id}" data-ev="${esc(x.ev.id)}" aria-pressed="${x.key==o.key}">${esc(x.ev.name)} · ${dstr(x)}${isDone(p,x.key)?' ✓':''}</button>`).join('')}</div>`:''}
- <div class="money"><div class="occline"><b>${esc(o.ev.name)}</b> · ${dstr(o)} · ${when(o)}</div><div class="totrow"><span><b class="num">${money(sp)}</b> <span class="of">spent</span></span><button class="tag" data-editp="${id}">Limit ${lim?money(lim):'—'}</button></div>
- <div class="meter ${lim&&sp>lim?'over':''}"><i style="width:${pct}%"></i></div>
- <div class="totrow"><span class="status ${sc}">${st}</span><button class="btn ${dn?'alt':'mint'}" style="min-height:40px;font-size:14px;padding:0 14px" data-done="${id}" data-key="${esc(o.key)}">${dn?'Reopen':'Mark done'}</button></div>
+ <div class="money"><div class="occline"><b>${esc(o.ev.name)}</b> · ${dstr(o)} · ${when(o)}</div>
+ <div class="totrow"><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="status ${sc}">${st}</span><button class="tag" data-editp="${id}">Limit ${lim?money(lim):'—'}</button></span><button class="btn ${dn?'alt':'mint'}" style="min-height:40px;font-size:14px;padding:0 14px" data-done="${id}" data-key="${esc(o.key)}">${dn?'Reopen':'Mark done'}</button></div>
  ${p.note?`<div class="notes">${esc(p.note)}</div>${lines(p.note).length>1?`<button class="linkb" data-conv="${id}">Turn these notes into checklist items</button>`:''}`:''}</div>
  ${(()=>{const n=giftsOf(p.id).filter(g=>occGift(g)=='general').length;return `<button class="genb" data-gen="${id}">General gift ideas${n?` · ${n}`:''} <span aria-hidden="true">›</span></button>`})()}
  <div class="sec"><span>Ideas to buy${ideas.length?` · ${ideas.length}`:''}</span>${est?`<span>≈ ${money(est)}</span>`:''}</div>
@@ -363,7 +378,7 @@ function card(p){const o=curOcc(p),os=occsOf(p),all_=occGifts(p,o),ideas=all_.fi
  <div class="bx">${got.length?`<details data-bx="${id}"${openBx.has(p.id)?' open':''}><summary><span>Already bought · ${esc(o.ev.name)} · ${got.length}</span><b>${money(sp)}</b></summary><ul class="gifts">${got.map(g=>`<li class="gift got">${thumb(g)}
   <div class="gt"><b>${esc(g.title)}</b><small>${g.status=='wrapped'?'Wrapped':'Bought'}${g.store?' · '+esc(g.store):''}${g.est!=null&&g.est!=g.price?' · planned '+money(g.est):''}</small></div>
   <span class="pr">${money(g.price)}</span><button class="ib sm" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">${pen}</button></li>`).join('')}</ul></details>`:''}
-  <button class="btn alt addb" data-newbuy="${id}">+ Add something I already bought</button></div></article>`}
+  <button class="btn alt addb" data-newbuy="${id}">+ Add something I already bought</button></div></div></article>`}
 const pen='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 function photoSrc(g){if(g.photoId)return '/_blob/'+encodeURIComponent(g.photoId);return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(g.photo||'')?g.photo:''}
@@ -372,7 +387,7 @@ function renderGifts(){const ps=people();
  if(!ps.length)return `<div class="panel"><h2>Who's on your list?</h2><p>Add everyone you buy for, their special dates and a spend limit for each, then start collecting gift ideas.</p><button class="btn" data-newp>Add your first person</button></div>`;
  const XK='xmas:'+today().getFullYear(),ss=xmasSeason();if(!ss)filter='all';const nd=p=>{const o=nextOcc(p);return o?+o.date:Infinity};
  const list=ps.filter(p=>filter=='all'||(filter=='todo'?!isDone(p,XK):isDone(p,XK))).sort((a,b)=>nd(a)-nd(b)||(a.created||0)-(b.created||0));
- return `<div class="bar"><div class="seg" role="group" aria-label="Filter"${ss?'':' hidden'}>${[['all','Everyone'],['todo','To shop'],['done','Done']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${filter==k}">${l}</button>`).join('')}</div><span class="spacer"></span><button class="btn" data-newp>+ Add person</button></div>
+ return `<div class="bar"><div class="seg" role="group" aria-label="Filter"${ss?'':' hidden'}>${[['all','Everyone'],['todo','To shop'],['done','Done']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${filter==k}">${l}</button>`).join('')}</div><span class="spacer"></span>${openCards.size?'<button class="btn alt" data-closeall>Close all cards</button>':''}<button class="btn" data-newp>+ Add person</button></div>
  <div class="grid">${list.map(card).join('')||'<p class="empty">Nobody here.</p>'}</div>`}
 function renderBought(){const gs=all('gift').filter(isGot).sort((a,b)=>(b.updated||0)-(a.updated||0)),byId=Object.fromEntries(people().map(p=>[p.id,p]));
  if(!gs.length)return `<div class="panel"><h2>Nothing bought yet</h2><p>Tick a gift on the Gifts tab, or use "Add something I already bought" on a person's card, and it lands here.</p></div>`;
@@ -406,6 +421,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-tab
  if(d.tab){tab=d.tab;history.replaceState(null,'','#'+tab);render();scrollTo({top:0})}
  else if(d.f){filter=d.f;render()}
  else if('newp' in d)openP(null);
+ else if(d.card){openCards.has(d.card)?openCards.delete(d.card):openCards.add(d.card);render()}
+ else if('closeall' in d){openCards.clear();render()}
  else if(d.editp)openP(items[d.editp]);
  else if(d.gen){openP(items[d.gen]);requestAnimationFrame(()=>$('#pGenBox').scrollIntoView({block:'start'}))}
  else if(d.editg)openG(items[d.editg]);
@@ -458,7 +475,7 @@ $('#pForm').addEventListener('submit',e=>{e.preventDefault();const lim=$('#pLim'
  const evs=[...document.querySelectorAll('#pEvs .evrow')].map(r=>{const m=+r.querySelector('.evm').value,dmax=new Date(2024,m,0).getDate(),d=Math.min(dmax,Math.max(1,Math.round(+r.querySelector('.evd').value||0))),l=r.querySelector('.evl').value;
   return r.querySelector('.evd').value===''?null:{id:r.dataset.eid,name:r.querySelector('.evn').value.trim()||'Special day',m,d,limit:l===''?null:+l}}).filter(Boolean);
  const p={...(editP||{kind:'person',id:'p_'+uid(),created:Date.now(),done:false}),events:evs,name:$('#pName').value.trim(),rel:$('#pRel').value.trim(),limit:lim===''?null:+lim,colour:pColour,note:$('#pNote').value.trim(),updated:Date.now()};
- if(!p.name)return;put(p);$('#pDlg').close()});
+ if(!p.name)return;if(!editP)openCards.add(p.id);put(p);$('#pDlg').close()});
 $('#pDel').onclick=()=>{const p=editP,gs=giftsOf(p.id);$('#pDlg').close();drop(p.id);gs.forEach(g=>drop(g.id));toast('Removed '+p.name,()=>{put(p);gs.forEach(put)})};
 $('#gForm').addEventListener('submit',e=>{e.preventDefault();const pr=$('#gPrice').value,ln=$('#gLink').value.trim();
  const t=$('#gTitle').value.trim()||editG.title;if(!t)return;if($('#gStat').value!='idea')openBx.add(editG.personId);put({...editG,spec:$('#gStat').value!='idea'?'specific':($('#gSpec').value||null),photoId:dlgPh?.photoId||null,photo:dlgPh?.photo||null,title:t,price:pr===''?null:+pr,status:$('#gStat').value,store:$('#gStore').value.trim(),link:/^https:\/\//.test(ln)?ln:(ln?'https://'+ln.replace(/^\w+:\/\//,''):''),updated:Date.now()});$('#gDlg').close()});
