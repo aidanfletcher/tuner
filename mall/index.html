@@ -146,19 +146,28 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
 .addb{margin:12px 12px 14px;width:calc(100% - 24px);border:2px dashed var(--line);box-shadow:none}
 .vimg{width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:var(--field);display:block}
 .bought .thumb{width:48px;height:48px}
+.festive{display:none}.fest .festive{display:inline}.fest div.festive{display:block}
+.donechip{background:var(--leaf);color:#0b3d2e;border-radius:999px;padding:2px 12px;font:700 15px Fredoka}
+.lights{position:sticky;top:68px;z-index:4;height:22px;margin-top:-4px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='22'%3E%3Cpath d='M0 4q15 10 30 0t30 0 30 0 30 0' fill='none' stroke='%231b2440' stroke-width='1.5'/%3E%3Cellipse cx='15' cy='13' rx='4' ry='6' fill='%23ff3b3b'/%3E%3Cellipse cx='45' cy='13' rx='4' ry='6' fill='%23ffd23f'/%3E%3Cellipse cx='75' cy='13' rx='4' ry='6' fill='%234fd1a5'/%3E%3Cellipse cx='105' cy='13' rx='4' ry='6' fill='%23ff5fa2'/%3E%3C/svg%3E") repeat-x 0 0/120px 22px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(30px,105vh,0)}}
+.fest .tabs{border-bottom:4px solid #fff}
+.fest .totals{border-top:6px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,repeating-linear-gradient(135deg,#ff3b3b 0 10px,#fff 10px 20px) border-box}
 [hidden]{display:none!important}
 @media(max-width:700px){.hero{grid-template-columns:1fr;gap:4px}.mallpic{max-height:170px;order:-1}.totals{margin-top:10px}.bar .spacer{display:none}.seg{flex:none}.bar .btn{flex:1 1 140px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#snow{display:none!important}}
 @keyframes bob{50%{transform:translateY(-6px)}}.float{animation:bob 4s ease-in-out infinite}
 </style>
 </head>
 <body>
 <nav class="tabs" role="tablist" aria-label="Mall shops" id="tabs"></nav>
+<div class="lights festive" aria-hidden="true"></div><div id="snow" class="festive" aria-hidden="true"></div>
 <main class="wrap">
   <section class="hero">
     <div>
       <h1>Gift list</h1>
-      <p id="sub">Holidays 2026 · who's left to shop for</p>
+      <p id="sub"></p>
       <div class="totals" id="totals"></div>
     </div>
     <svg class="mallpic float" viewBox="0 0 420 250" role="img" aria-label="The toy mall island">
@@ -176,6 +185,16 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
       <text x="241" y="177" transform="rotate(-16 256 172)" font-family="Fredoka" font-weight="700" font-size="9" fill="#fff">GIFTS</text>
       <rect x="182" y="168" width="18" height="14" rx="2" fill="#ff5fa2"/><rect x="189" y="168" width="4" height="14" fill="#ffd23f"/><rect x="180" y="165" width="22" height="5" rx="2" fill="#ff7fb6"/>
       <use href="#tree" x="70" y="170"/><use href="#tree" x="350" y="172"/><use href="#tree" x="300" y="196"/>
+      <g class="festive">
+        <path d="M120 92 210 118 300 92" fill="none" stroke="#1b2440" stroke-width="1.2"/>
+        <circle cx="132" cy="96" r="3.2" fill="#ff3b3b"/><circle cx="150" cy="101" r="3.2" fill="#ffd23f"/><circle cx="168" cy="106" r="3.2" fill="#4fd1a5"/><circle cx="186" cy="111" r="3.2" fill="#3d6bff"/><circle cx="204" cy="116" r="3.2" fill="#ff5fa2"/>
+        <circle cx="222" cy="115" r="3.2" fill="#ff3b3b"/><circle cx="240" cy="110" r="3.2" fill="#ffd23f"/><circle cx="258" cy="104" r="3.2" fill="#4fd1a5"/><circle cx="276" cy="99" r="3.2" fill="#3d6bff"/><circle cx="292" cy="94" r="3.2" fill="#ff5fa2"/>
+        <circle cx="216" cy="138" r="9" fill="none" stroke="#2f7f4f" stroke-width="5"/><circle cx="216" cy="146" r="2.5" fill="#ff3b3b"/>
+        <g transform="translate(160 205)"><path d="M0-62 22-28H-22Z" fill="#3e9b62"/><path d="M0-46 26-8H-26Z" fill="#2f7f4f"/><path d="M0-28 30 12H-30Z" fill="#3e9b62"/><rect x="-4" y="12" width="8" height="8" fill="#7a5233"/>
+          <path d="M0-74l3.5 7 7.5 1-5.5 5 1.5 7.5L0-57l-7 3.5 1.5-7.5-5.5-5 7.5-1z" fill="#ffd23f"/>
+          <circle cx="-8" cy="-30" r="3" fill="#ff3b3b"/><circle cx="10" cy="-18" r="3" fill="#ffd23f"/><circle cx="-14" cy="-2" r="3" fill="#3d6bff"/><circle cx="16" cy="4" r="3" fill="#ff5fa2"/><circle cx="2" cy="-44" r="3" fill="#fff"/></g>
+        <rect x="190" y="208" width="14" height="11" rx="2" fill="#ff3b3b"/><rect x="195" y="208" width="4" height="11" fill="#fff"/><rect x="128" y="210" width="12" height="10" rx="2" fill="#3d6bff"/><rect x="133" y="210" width="3" height="10" fill="#ffd23f"/>
+      </g>
       <circle cx="40" cy="40" r="4" fill="#fff"/><circle cx="380" cy="60" r="5" fill="#fff"/><circle cx="330" cy="24" r="3" fill="#fff"/><circle cx="90" cy="90" r="3" fill="#fff"/>
     </svg>
   </section>
@@ -186,10 +205,8 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
 <dialog id="pDlg"><form class="sh" id="pForm">
   <h2 id="pTitle">Add a person</h2>
   <label class="fld"><span>Name</span><input id="pName" required maxlength="40" autocomplete="off"></label>
-  <div class="row2">
-    <label class="fld"><span>Who they are</span><input id="pRel" maxlength="30" placeholder="Sister, friend…"></label>
-    <label class="fld"><span>Spend limit ($)</span><input id="pLim" type="number" inputmode="decimal" min="0" step="1"></label>
-  </div>
+  <label class="fld"><span>How much do you want to spend on them? ($)</span><input id="pLim" type="number" inputmode="decimal" min="0" step="1" placeholder="e.g. 50"></label>
+  <label class="fld"><span>Who they are</span><input id="pRel" maxlength="30" placeholder="Sister, friend…"></label>
   <div class="fld"><span>Colour</span><div class="sw" id="pCol"></div></div>
   <label class="fld"><span>Notes (sizes, likes, hints) — add gift ideas on the card</span><textarea id="pNote" rows="2" maxlength="300"></textarea></label>
   <div class="acts"><button type="button" class="del" id="pDel">Remove person</button><button type="button" class="btn alt" data-close>Cancel</button><button class="btn">Save</button></div>
@@ -222,6 +239,7 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
 
 <script>
 {
+const FEST=new Date().getMonth()==11;document.documentElement.classList.toggle('fest',FEST);
 const COLS=['#ff5fa2','#2ec4b6','#3d6bff','#a77bff','#ffd23f','#4fd1a5','#ff8a3d'];
 /* Tabs are a registry so new shops (purchases, store updates) slot in later. */
 const TABS=[
@@ -265,11 +283,9 @@ const timer=setTimeout(()=>useLocal('Saved on this device only (cloud saving una
 
 /* ---------- render ---------- */
 function renderTabs(){$('#tabs').innerHTML=TABS.map(t=>`<button class="tab" role="tab" data-tab="${t.id}" aria-selected="${t.id==tab}"><span class="dot" style="background:${t.dot}"></span>${t.name}${t.soon?'<span class="soon">soon</span>':''}</button>`).join('')}
-function renderTotals(){const ps=people(),lim=ps.reduce((s,p)=>s+(+p.limit||0),0),sp=ps.reduce((s,p)=>s+spent(p.id),0);
- const done=ps.filter(p=>p.done).length,ideas=all('gift').filter(g=>g.status=='idea').length,pct=lim?Math.min(100,sp/lim*100):0;
- $('#totals').innerHTML=`<div class="totrow"><span class="lbl">Spent this season</span><span><span class="big num">${money(sp)}</span> <span class="of">of ${money(lim)}</span></span></div>
- <div class="meter ${sp>lim&&lim?'over':''}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Season budget used"><i style="width:${pct}%"></i></div>
- <div class="chips"><span class="pc"><b>${done}/${ps.length}</b> people completed</span>${ps.length-done?`<span><b>${ps.length-done}</b> still to shop for</span>`:''}<span><b>${lim>sp?money(lim-sp):'$0'}</b> left</span></div>`}
+function renderTotals(){const ps=people(),sp=ps.reduce((s,p)=>s+spent(p.id),0),done=ps.filter(p=>p.done).length,left=ps.length-done;
+ $('#totals').innerHTML=`<div class="totrow"><span class="lbl">${FEST?'Spent this season':'Spent so far'}</span><span class="big num">${money(sp)}</span></div>
+ <div class="chips"><span class="pc"><b>${done}/${ps.length}</b> people completed</span>${ps.length?(left?`<span><b>${left}</b> still to shop for</span>`:'<span class="donechip">Done!</span>'):''}</div>`}
 const HP='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3.2 1.6-2 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z';
 const isHeart=p=>/^emma\b/i.test((p.name||'').trim());
 const lines=t=>String(t||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-*•\d.)\]]+\s*/,'').trim()).filter(Boolean);
@@ -306,7 +322,7 @@ function renderBought(){const gs=all('gift').filter(isGot).sort((a,b)=>(b.update
  if(!gs.length)return `<div class="panel"><h2>Nothing bought yet</h2><p>Tick a gift on the Gifts tab, or use "Add something I already bought" on a person's card, and it lands here.</p></div>`;
  return `<div class="card" style="padding:8px 12px;margin-top:16px"><table class="bought"><thead><tr><th></th><th>Gift</th><th>For</th><th>Store</th><th style="text-align:right">Price</th></tr></thead><tbody>${gs.map(g=>`<tr><td style="width:64px">${thumb(g)}</td><td><b>${esc(g.title)}</b>${g.status=='wrapped'?' <span class="status s-done">wrapped</span>':''}</td><td>${esc(byId[g.personId]?.name||'—')}</td><td>${esc(g.store||'')}</td><td class="n">${money(g.price)}</td></tr>`).join('')}</tbody></table></div>`}
 function renderSoon(t){return `<div class="panel"><h2>${t.name} · opening soon</h2><p>${t.id=='stores'?'Your favourite shops, their news and links will live here.':'A little corner for things you want for yourself.'}</p></div>`}
-function render(){renderTabs();const t=TABS.find(x=>x.id==tab);$('h1').textContent=t.title;$('#sub').textContent='Holidays '+new Date().getFullYear()+' · '+(tab=='gifts'?"who's left to shop for":tab=='bought'?'everything ticked off':'coming to the mall');
+function render(){renderTabs();const t=TABS.find(x=>x.id==tab);$('h1').textContent=FEST&&tab=='gifts'?'Holiday gift list':t.title;$('#sub').textContent=(FEST?'Holidays '+new Date().getFullYear()+' · ':'')+(tab=='gifts'?(FEST?"who's left to shop for":"Who's left to shop for"):tab=='bought'?(FEST?'everything ticked off':'Everything ticked off'):(FEST?'coming to the mall':'Coming to the mall'));
  renderTotals();$('#view').innerHTML=tab=='gifts'?renderGifts():tab=='bought'?renderBought():renderSoon(t)}
 
 /* ---------- actions ---------- */
@@ -388,6 +404,7 @@ $('#vRm').onclick=()=>{const g=items[viewG.id];$('#vDlg').close();if(g)put({...g
 $('#gDel').onclick=()=>{const g=editG;$('#gDlg').close();drop(g.id);toast('Deleted '+g.title,()=>put(g))};
 $('#undo').onclick=()=>{undoFn&&undoFn();$('#toast').hidden=true};
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id==h)){tab=h;render()}});
+if(FEST){const sn=$('#snow');sn.innerHTML=Array.from({length:26},(_,i)=>`<i style="left:${(i*37)%100}%;animation-duration:${8+(i*7)%9}s;animation-delay:-${(i*3)%11}s;width:${4+i%4*2}px;height:${4+i%4*2}px"></i>`).join('')}
 render();
 }
 </script>
