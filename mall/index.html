@@ -129,7 +129,7 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
 .seg.spec{box-shadow:none;background:var(--field);border:2px solid var(--line)}.seg.spec button{min-height:40px}
 .prow[data-spec=""] .seg.spec{border-color:var(--sun)}
 .seg.spec button[data-v=specific][aria-pressed=true]{background:var(--cob);color:#fff}.seg.spec button[data-v=vague][aria-pressed=true]{background:var(--pur);color:#fff}
-.rp{display:flex;align-items:center;gap:8px}.rp small,.vh{color:var(--mut);font-size:13px;font-weight:700}
+.rp{display:flex;align-items:center;gap:8px}.buyph{margin-top:14px}.rp small,.vh{color:var(--mut);font-size:13px;font-weight:700}
 .vchip{display:inline-block;margin-left:6px;font:600 12px Fredoka;color:#fff;background:var(--pur);border-radius:999px;padding:1px 8px;vertical-align:2px}
 #cBody{max-height:60vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
 .cur{display:flex;align-items:center;gap:4px;font:600 18px Fredoka}.cur input{flex:1}
@@ -353,19 +353,21 @@ function openNew(pid,ls,fromNote){cMode={type:'new',pid,fromNote};rowPh=[];const
 function setSpec(i,v){const r=$(`#cBody [data-row="${i}"]`);r.dataset.spec=v;r.querySelector('.seg').outerHTML=specSeg(i,v);r.querySelector('.rp').hidden=v!='specific';r.querySelector('.vh').hidden=v!='vague'}
 function openBuy(g){cMode={type:'buy',g};$('#cTitle').textContent='Got it! '+g.title;
  $('#cLead').textContent=g.price?`You planned about ${money(g.price)}. What did you actually pay?`:'What did you pay?';
- $('#cBody').innerHTML=`<label class="cur big2">$<input class="cp" type="number" inputmode="decimal" min="0" step="0.01" value="${g.price??''}" aria-label="Price paid"></label>`;
+ rowPh=[(g.photoId||g.photo)?{photoId:g.photoId||null,photo:g.photo||null}:null];
+ $('#cBody').innerHTML=`<label class="cur big2">$<input class="cp" type="number" inputmode="decimal" min="0" step="0.01" value="${g.price??''}" aria-label="Price paid"></label>
+ <div class="rp buyph">${rowPhHtml(0)}<small>${rowPh[0]?'Tap to change the photo':'Add a photo of what you got (optional)'}</small></div>`;
  $('#cOk').textContent='Confirm';$('#cDlg').showModal();const i=$('#cBody .cp');i.focus();i.select()}
 $('#cForm').addEventListener('submit',e=>{e.preventDefault();const m=cMode;if(!m)return;const now=Date.now();
  if(m.type=='new'){[...document.querySelectorAll('#cBody .prow')].forEach((r,i)=>{const t=r.querySelector('.ct').value.trim(),v=r.querySelector('.cp').value;const sp=r.dataset.spec||null,ph=sp=='specific'?rowPh[+r.dataset.row]:null;if(t)put({kind:'gift',id:'g_'+uid(),personId:m.pid,title:t,price:v===''?null:+v,status:'idea',spec:sp,photoId:ph?.photoId||null,photo:ph?.photo||null,store:'',link:'',created:now+i,updated:now})});
   if(m.fromNote){const p=items[m.pid];put({...p,note:'',updated:now})}}
- else{const v=$('#cBody .cp').value,g=m.g;put({...g,status:'got',est:g.price??null,price:v===''?(g.price||0):+v,updated:now});toast(g.title+' bought · '+money(v===''?g.price:+v),()=>put(g))}
+ else{const v=$('#cBody .cp').value,g=m.g;const ph=rowPh[0];put({...g,status:'got',spec:'specific',photoId:ph?.photoId||null,photo:ph?.photo||null,est:g.price??null,price:v===''?(g.price||0):+v,updated:now});toast(g.title+' bought · '+money(v===''?g.price:+v),()=>put(g))}
  cMode=null;$('#cDlg').close()});
 $('#pForm').addEventListener('submit',e=>{e.preventDefault();const lim=$('#pLim').value;
  const p={...(editP||{kind:'person',id:'p_'+uid(),created:Date.now(),done:false}),name:$('#pName').value.trim(),rel:$('#pRel').value.trim(),limit:lim===''?null:+lim,colour:pColour,note:$('#pNote').value.trim(),updated:Date.now()};
  if(!p.name)return;put(p);$('#pDlg').close()});
 $('#pDel').onclick=()=>{const p=editP,gs=giftsOf(p.id);$('#pDlg').close();drop(p.id);gs.forEach(g=>drop(g.id));toast('Removed '+p.name,()=>{put(p);gs.forEach(put)})};
 $('#gForm').addEventListener('submit',e=>{e.preventDefault();const pr=$('#gPrice').value,ln=$('#gLink').value.trim();
- const t=$('#gTitle').value.trim()||editG.title;if(!t)return;if($('#gStat').value!='idea')openBx.add(editG.personId);put({...editG,spec:$('#gSpec').value||null,photoId:dlgPh?.photoId||null,photo:dlgPh?.photo||null,title:t,price:pr===''?null:+pr,status:$('#gStat').value,store:$('#gStore').value.trim(),link:/^https:\/\//.test(ln)?ln:(ln?'https://'+ln.replace(/^\w+:\/\//,''):''),updated:Date.now()});$('#gDlg').close()});
+ const t=$('#gTitle').value.trim()||editG.title;if(!t)return;if($('#gStat').value!='idea')openBx.add(editG.personId);put({...editG,spec:$('#gStat').value!='idea'?'specific':($('#gSpec').value||null),photoId:dlgPh?.photoId||null,photo:dlgPh?.photo||null,title:t,price:pr===''?null:+pr,status:$('#gStat').value,store:$('#gStore').value.trim(),link:/^https:\/\//.test(ln)?ln:(ln?'https://'+ln.replace(/^\w+:\/\//,''):''),updated:Date.now()});$('#gDlg').close()});
 /* photos: shrink on the device, store via assets (falls back to a small inline copy) */
 function loadImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u})}
 function shrink(img,max,q){const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
