@@ -114,8 +114,25 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
 .note{font-size:13px;color:light-dark(#18406b,#c9d8ff);text-align:center;margin-top:30px;font-weight:700}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:light-dark(#fff,#1b2440);padding:10px 16px;border-radius:999px;font:600 15px Fredoka;display:flex;gap:12px;align-items:center;z-index:20;box-shadow:var(--sh)}
 .toast button{background:var(--sun);color:#1b2440;border-radius:999px;min-height:36px;padding:0 14px}
+.notes{white-space:pre-line;color:var(--mut);font-size:15px;background:var(--field);border-radius:12px;padding:8px 12px;margin-top:10px}
+.linkb{background:none;color:var(--cob);font:600 14px Fredoka;min-height:36px;padding:0 4px;text-decoration:underline}
+.sec{display:flex;justify-content:space-between;padding:12px 16px 0;font:600 14px Fredoka;color:var(--mut)}
+.add{align-items:flex-end}.add textarea{border-radius:22px;resize:none;line-height:1.4;padding:10px 16px;overflow:hidden}
+.bx{border-top:2px solid var(--line);background:light-dark(#f5fffd,#1a2a45)}
+.bx summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:0 16px;cursor:pointer;font:600 15px Fredoka;list-style:none}
+.bx summary::-webkit-details-marker{display:none}
+.bx summary span::before{content:"▸ ";color:var(--mint)}.bx[open] summary span::before{content:"▾ "}
+.bx summary b{color:#1d8f85}.bx ul{padding-bottom:8px}
+.lead{color:var(--mut);margin:-4px 0 14px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;margin-bottom:8px}
+.cur{display:flex;align-items:center;gap:4px;font:600 18px Fredoka}.cur input{flex:1}
+.big2{font-size:28px}.big2 input{font:600 26px Fredoka;min-height:60px}
+.heart .awn{height:22px;background:#ff5fa2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3.2 1.6-2 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z'/%3E%3C/svg%3E") repeat-x 4px center/18px 18px}
+.heart{box-shadow:0 3px 0 #c63b7c;outline:3px solid #ffc2dc}
+.hav{background:none;box-shadow:none;position:relative;width:52px;height:52px}.hav svg{position:absolute;inset:0;fill:#ff5fa2;filter:drop-shadow(0 3px 0 #c63b7c)}.hav span{position:relative;margin-top:-4px;color:#fff}
+.hmini{width:18px;height:18px;fill:#ff5fa2;vertical-align:-2px}
 [hidden]{display:none!important}
-@media(max-width:700px){.hero{grid-template-columns:1fr;gap:4px}.mallpic{max-height:170px;order:-1}.totals{margin-top:10px}.bar .spacer{display:none}.bar .btn{flex:1}}
+@media(max-width:700px){.hero{grid-template-columns:1fr;gap:4px}.mallpic{max-height:170px;order:-1}.totals{margin-top:10px}.bar .spacer{display:none}.seg{flex:none}.bar .btn{flex:1 1 140px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @keyframes bob{50%{transform:translateY(-6px)}}.float{animation:bob 4s ease-in-out infinite}
 </style>
@@ -159,7 +176,7 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
     <label class="fld"><span>Spend limit ($)</span><input id="pLim" type="number" inputmode="decimal" min="0" step="1"></label>
   </div>
   <div class="fld"><span>Colour</span><div class="sw" id="pCol"></div></div>
-  <label class="fld"><span>Notes (sizes, likes, hints)</span><textarea id="pNote" rows="2" maxlength="300"></textarea></label>
+  <label class="fld"><span>Notes (sizes, likes, hints) — add gift ideas on the card</span><textarea id="pNote" rows="2" maxlength="300"></textarea></label>
   <div class="acts"><button type="button" class="del" id="pDel">Remove person</button><button type="button" class="btn alt" data-close>Cancel</button><button class="btn">Save</button></div>
 </form></dialog>
 
@@ -173,6 +190,11 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
   <label class="fld"><span>Store</span><input id="gStore" maxlength="40"></label>
   <label class="fld"><span>Link</span><input id="gLink" type="url" placeholder="https://"></label>
   <div class="acts"><button type="button" class="del" id="gDel">Delete gift</button><button type="button" class="btn alt" data-close>Cancel</button><button class="btn">Save</button></div>
+</form></dialog>
+
+<dialog id="cDlg"><form class="sh" id="cForm">
+  <h2 id="cTitle">Price check</h2><p class="lead" id="cLead"></p><div id="cBody"></div>
+  <div class="acts"><button type="button" class="btn alt" data-close>Cancel</button><button class="btn" id="cOk">Save</button></div>
 </form></dialog>
 
 <div class="toast" id="toast" hidden><span id="toastT"></span><button id="undo">Undo</button></div>
@@ -227,18 +249,28 @@ function renderTotals(){const ps=people(),lim=ps.reduce((s,p)=>s+(+p.limit||0),0
  $('#totals').innerHTML=`<div class="totrow"><span class="lbl">Spent this season</span><span><span class="big num">${money(sp)}</span> <span class="of">of ${money(lim)}</span></span></div>
  <div class="meter ${sp>lim&&lim?'over':''}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Season budget used"><i style="width:${pct}%"></i></div>
  <div class="chips"><span><b>${done}</b> of <b>${ps.length}</b> people done</span>·<span><b>${ideas}</b> idea${ideas==1?'':'s'} saved</span>·<span><b>${lim>sp?money(lim-sp):'$0'}</b> left</span></div>`}
-function card(p){const gs=giftsOf(p.id),sp=spent(p.id),lim=+p.limit||0,pct=lim?Math.min(100,sp/lim*100):0,[sc,st]=stat(p);
- return `<article class="card" style="--c:${esc(p.colour||COLS[0])}"><div class="awn"></div>
- <div class="chd"><div class="av">${esc((p.name||'?').trim().charAt(0).toUpperCase())}</div><div><h3>${esc(p.name)}</h3><div class="rel">${esc(p.rel||'')}</div></div>
- <button class="ib" data-editp="${esc(p.id)}" aria-label="Edit ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
- <div class="money"><div class="totrow"><span><b class="num">${money(sp)}</b> <span class="of">spent</span></span><button class="tag" data-editp="${esc(p.id)}">Limit ${lim?money(lim):'—'}</button></div>
+const HP='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3.2 1.6-2 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z';
+const isHeart=p=>/^emma\b/i.test((p.name||'').trim());
+const lines=t=>String(t||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-*•\d.)\]]+\s*/,'').trim()).filter(Boolean);
+const tick='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>';
+function card(p){const all_=giftsOf(p.id),ideas=all_.filter(g=>!isGot(g)),got=all_.filter(isGot),sp=spent(p.id),lim=+p.limit||0,pct=lim?Math.min(100,sp/lim*100):0,[sc,st]=stat(p),h=isHeart(p),id=esc(p.id);
+ const est=ideas.reduce((s,g)=>s+(+g.price||0),0);
+ return `<article class="card${h?' heart':''}" style="--c:${esc(h?'#ff5fa2':(p.colour||COLS[0]))}"><div class="awn"></div>
+ <div class="chd">${h?`<div class="av hav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HP}"/></svg><span>${esc(p.name.trim().charAt(0).toUpperCase())}</span></div>`:`<div class="av">${esc((p.name||'?').trim().charAt(0).toUpperCase())}</div>`}
+ <div><h3>${esc(p.name)}${h?` <svg class="hmini" viewBox="0 0 24 24" aria-label="heart"><path d="${HP}"/></svg>`:''}</h3><div class="rel">${esc(p.rel||'')}</div></div>
+ <button class="ib" data-editp="${id}" aria-label="Edit ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
+ <div class="money"><div class="totrow"><span><b class="num">${money(sp)}</b> <span class="of">spent</span></span><button class="tag" data-editp="${id}">Limit ${lim?money(lim):'—'}</button></div>
  <div class="meter ${lim&&sp>lim?'over':''}"><i style="width:${pct}%"></i></div>
- <div class="totrow"><span class="status ${sc}">${st}</span><button class="btn ${p.done?'alt':'mint'}" style="min-height:40px;font-size:14px;padding:0 14px" data-done="${esc(p.id)}">${p.done?'Reopen':'Mark done'}</button></div>
- ${p.note?`<p class="empty" style="padding:8px 0 0">${esc(p.note)}</p>`:''}</div>
- <ul class="gifts">${gs.length?gs.map(g=>`<li class="gift ${isGot(g)?'got':''}"><button class="chk" data-tog="${esc(g.id)}" aria-label="${isGot(g)?'Mark as idea':'Mark as bought'}: ${esc(g.title)}"><span>${isGot(g)?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>':''}</span></button>
-  <div class="gt"><b>${esc(g.title)}</b><small>${g.status=='wrapped'?'Wrapped':isGot(g)?'Bought':'Idea'}${g.store?' · '+esc(g.store):''}${/^https:\/\//.test(g.link||'')?` <a href="${esc(g.link)}" target="_blank" rel="noopener">link ↗</a>`:''}</small></div>
-  <span class="pr ${isGot(g)?'':'idea'}">${g.price?money(g.price):''}</span><button class="edit" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">⋯</button></li>`).join(''):'<li class="empty">No gifts yet — add an idea below.</li>'}</ul>
- <form class="add" data-add="${esc(p.id)}"><input name="t" placeholder="Add a gift idea… e.g. Scarf 25" aria-label="New gift for ${esc(p.name)}" maxlength="90" autocomplete="off"><button class="btn" aria-label="Add">Add</button></form></article>`}
+ <div class="totrow"><span class="status ${sc}">${st}</span><button class="btn ${p.done?'alt':'mint'}" style="min-height:40px;font-size:14px;padding:0 14px" data-done="${id}">${p.done?'Reopen':'Mark done'}</button></div>
+ ${p.note?`<div class="notes">${esc(p.note)}</div>${lines(p.note).length>1?`<button class="linkb" data-conv="${id}">Turn these notes into checklist items</button>`:''}`:''}</div>
+ <div class="sec"><span>Ideas to buy${ideas.length?` · ${ideas.length}`:''}</span>${est?`<span>≈ ${money(est)}</span>`:''}</div>
+ <ul class="gifts">${ideas.length?ideas.map(g=>`<li class="gift"><button class="chk" data-buy="${esc(g.id)}" aria-label="Bought ${esc(g.title)}"><span></span></button>
+  <div class="gt"><b>${esc(g.title)}</b>${g.store||/^https:\/\//.test(g.link||'')?`<small>${esc(g.store||'')}${/^https:\/\//.test(g.link||'')?` <a href="${esc(g.link)}" target="_blank" rel="noopener">link ↗</a>`:''}</small>`:''}</div>
+  <span class="pr idea">${g.price?money(g.price):'<button class="linkb" data-editg="'+esc(g.id)+'">add price</button>'}</span><button class="edit" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">⋯</button></li>`).join(''):`<li class="empty">${got.length?'All bought — nothing left on the list!':'No ideas yet — add some below.'}</li>`}</ul>
+ <form class="add" data-add="${id}"><textarea name="t" rows="1" placeholder="Add gift ideas — one per line" aria-label="New gift ideas for ${esc(p.name)}" maxlength="600"></textarea><button class="btn" aria-label="Add ideas">Add</button></form>
+ ${got.length?`<details class="bx"><summary><span>Already bought for ${esc(p.name)} · ${got.length}</span><b>${money(sp)}</b></summary><ul class="gifts">${got.map(g=>`<li class="gift got"><button class="chk" data-unbuy="${esc(g.id)}" aria-label="Move ${esc(g.title)} back to ideas"><span>${tick}</span></button>
+  <div class="gt"><b>${esc(g.title)}</b><small>${g.status=='wrapped'?'Wrapped':'Bought'}${g.store?' · '+esc(g.store):''}${g.est!=null&&g.est!=g.price?' · planned '+money(g.est):''}</small></div>
+  <span class="pr">${money(g.price)}</span><button class="edit" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">⋯</button></li>`).join('')}</ul></details>`:''}</article>`}
 function renderGifts(){const ps=people();
  if(!ps.length)return `<div class="panel"><h2>Who's on your list?</h2><p>Add everyone you're buying for this season, give each person a spend limit, and start collecting gift ideas.</p><button class="btn" data-newp>Add your first person</button></div>`;
  const list=ps.filter(p=>filter=='all'||(filter=='todo'?!p.done:p.done));
@@ -267,11 +299,28 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-tab
  else if(d.editg)openG(items[d.editg]);
  else if(d.col){pColour=d.col;drawSw()}
  else if(d.done){const p=items[d.done];put({...p,done:!p.done,updated:Date.now()});if(!p.done)toast(p.name+' is all done!')}
- else if(d.tog){const g=items[d.tog];put({...g,status:isGot(g)?'idea':'got',updated:Date.now()})}
+ else if(d.buy)openBuy(items[d.buy]);
+ else if(d.unbuy){const g=items[d.unbuy];put({...g,status:'idea',price:g.est??g.price,updated:Date.now()});toast(g.title+' is back on the list')}
+ else if(d.conv){const p=items[d.conv];openNew(p.id,lines(p.note),true)}
  else if('close' in d)b.closest('dialog').close()});
-document.addEventListener('submit',e=>{const f=e.target.closest('[data-add]');if(!f)return;e.preventDefault();const v=f.t.value;if(!v.trim())return;const q=parseQuick(v);
- put({kind:'gift',id:'g_'+uid(),personId:f.dataset.add,title:q.title.slice(0,80),price:q.price,status:'idea',store:'',link:'',created:Date.now(),updated:Date.now()});
- const id=f.dataset.add;requestAnimationFrame(()=>document.querySelector(`[data-add="${id}"] input`)?.focus())});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-add]');if(!f)return;e.preventDefault();const ls=lines(f.t.value);if(!ls.length)return;f.t.value='';f.t.style.height='';openNew(f.dataset.add,ls)});
+document.addEventListener('input',e=>{if(e.target.matches('.add textarea')){e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+4+'px'}});
+/* price sheet: asks a price for new ideas, or confirms what was paid */
+let cMode=null;
+function openNew(pid,ls,fromNote){cMode={type:'new',pid,fromNote};const p=items[pid];
+ $('#cTitle').textContent=ls.length>1?`${ls.length} ideas for ${p.name}`:`New idea for ${p.name}`;
+ $('#cLead').textContent='About how much will each cost? Leave blank if you\'re not sure.';
+ $('#cBody').innerHTML=ls.map((l,i)=>{const q=parseQuick(l);return `<div class="prow"><input class="ct" value="${esc(q.title.slice(0,80))}" aria-label="Idea ${i+1}" maxlength="80"><label class="cur">$<input class="cp" type="number" inputmode="decimal" min="0" step="0.01" value="${q.price??''}" aria-label="Price for idea ${i+1}"></label></div>`}).join('');
+ $('#cOk').textContent=ls.length>1?'Add all':'Add idea';$('#cDlg').showModal();$('#cBody .cp')?.focus()}
+function openBuy(g){cMode={type:'buy',g};$('#cTitle').textContent='Got it! '+g.title;
+ $('#cLead').textContent=g.price?`You planned about ${money(g.price)}. What did you actually pay?`:'What did you pay?';
+ $('#cBody').innerHTML=`<label class="cur big2">$<input class="cp" type="number" inputmode="decimal" min="0" step="0.01" value="${g.price??''}" aria-label="Price paid"></label>`;
+ $('#cOk').textContent='Confirm';$('#cDlg').showModal();const i=$('#cBody .cp');i.focus();i.select()}
+$('#cForm').addEventListener('submit',e=>{e.preventDefault();const m=cMode;if(!m)return;const now=Date.now();
+ if(m.type=='new'){[...document.querySelectorAll('#cBody .prow')].forEach((r,i)=>{const t=r.querySelector('.ct').value.trim(),v=r.querySelector('.cp').value;if(t)put({kind:'gift',id:'g_'+uid(),personId:m.pid,title:t,price:v===''?null:+v,status:'idea',store:'',link:'',created:now+i,updated:now})});
+  if(m.fromNote){const p=items[m.pid];put({...p,note:'',updated:now})}}
+ else{const v=$('#cBody .cp').value,g=m.g;put({...g,status:'got',est:g.price??null,price:v===''?(g.price||0):+v,updated:now});toast(g.title+' bought · '+money(v===''?g.price:+v),()=>put(g))}
+ cMode=null;$('#cDlg').close()});
 $('#pForm').addEventListener('submit',e=>{e.preventDefault();const lim=$('#pLim').value;
  const p={...(editP||{kind:'person',id:'p_'+uid(),created:Date.now(),done:false}),name:$('#pName').value.trim(),rel:$('#pRel').value.trim(),limit:lim===''?null:+lim,colour:pColour,note:$('#pNote').value.trim(),updated:Date.now()};
  if(!p.name)return;put(p);$('#pDlg').close()});
