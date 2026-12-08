@@ -43,8 +43,8 @@ button{font:inherit;font-family:Fredoka,sans-serif;font-weight:600;cursor:pointe
 .meter{height:16px;border-radius:999px;background:var(--field);overflow:hidden;margin:10px 0 8px;border:2px solid var(--line)}
 .meter i{display:block;height:100%;border-radius:999px;background:var(--mint);transition:width .4s}
 .meter.over i{background:var(--pink)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mut);font-weight:700}
-.chips b{color:var(--ink)}
+.chips{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut);font-weight:700}
+.chips b{color:var(--ink)}.chips .pc{background:var(--sun);color:#4a3600;border-radius:999px;padding:2px 10px}.chips .pc b{color:#1b2440}
 /* toolbar */
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 14px}
 .seg{display:flex;background:var(--card);border-radius:999px;box-shadow:var(--sh);padding:4px}
@@ -269,7 +269,7 @@ function renderTotals(){const ps=people(),lim=ps.reduce((s,p)=>s+(+p.limit||0),0
  const done=ps.filter(p=>p.done).length,ideas=all('gift').filter(g=>g.status=='idea').length,pct=lim?Math.min(100,sp/lim*100):0;
  $('#totals').innerHTML=`<div class="totrow"><span class="lbl">Spent this season</span><span><span class="big num">${money(sp)}</span> <span class="of">of ${money(lim)}</span></span></div>
  <div class="meter ${sp>lim&&lim?'over':''}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct)}" aria-label="Season budget used"><i style="width:${pct}%"></i></div>
- <div class="chips"><span><b>${done}</b> of <b>${ps.length}</b> people done</span>·<span><b>${ideas}</b> idea${ideas==1?'':'s'} saved</span>·<span><b>${lim>sp?money(lim-sp):'$0'}</b> left</span></div>`}
+ <div class="chips"><span class="pc"><b>${done}/${ps.length}</b> people completed</span>${ps.length-done?`<span><b>${ps.length-done}</b> still to shop for</span>`:''}<span><b>${lim>sp?money(lim-sp):'$0'}</b> left</span></div>`}
 const HP='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3.2 1.6-2 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z';
 const isHeart=p=>/^emma\b/i.test((p.name||'').trim());
 const lines=t=>String(t||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-*•\d.)\]]+\s*/,'').trim()).filter(Boolean);
@@ -299,7 +299,7 @@ function photoSrc(g){if(g.photoId)return '/_blob/'+encodeURIComponent(g.photoId)
 function thumb(g){const src=photoSrc(g);return `<button class="thumb" data-pic="${esc(g.id)}" aria-label="${src?'View photo of':'Add a photo of'} ${esc(g.title)}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:cam+'<span>Photo</span>'}</button>`}
 function renderGifts(){const ps=people();
  if(!ps.length)return `<div class="panel"><h2>Who's on your list?</h2><p>Add everyone you're buying for this season, give each person a spend limit, and start collecting gift ideas.</p><button class="btn" data-newp>Add your first person</button></div>`;
- const list=ps.filter(p=>filter=='all'||(filter=='todo'?!p.done:p.done));
+ const list=ps.filter(p=>filter=='all'||(filter=='todo'?!p.done:p.done)).sort((a,b)=>(a.done?1:0)-(b.done?1:0));
  return `<div class="bar"><div class="seg" role="group" aria-label="Filter">${[['all','Everyone'],['todo','To shop'],['done','Done']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${filter==k}">${l}</button>`).join('')}</div><span class="spacer"></span><button class="btn" data-newp>+ Add person</button></div>
  <div class="grid">${list.map(card).join('')||'<p class="empty">Nobody here.</p>'}</div>`}
 function renderBought(){const gs=all('gift').filter(isGot).sort((a,b)=>(b.updated||0)-(a.updated||0)),byId=Object.fromEntries(people().map(p=>[p.id,p]));
