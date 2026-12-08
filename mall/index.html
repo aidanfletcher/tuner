@@ -130,7 +130,7 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
 .prow[data-spec=""] .seg.spec{border-color:var(--sun)}
 .seg.spec button[data-v=specific][aria-pressed=true]{background:var(--cob);color:#fff}.seg.spec button[data-v=vague][aria-pressed=true]{background:var(--pur);color:#fff}
 .rp{display:flex;align-items:center;gap:8px}.buyph{margin-top:14px}.rp small,.vh{color:var(--mut);font-size:13px;font-weight:700}
-.vchip{display:inline-block;margin-left:6px;font:600 12px Fredoka;color:#fff;background:var(--pur);border-radius:999px;padding:1px 8px;vertical-align:2px}
+.vchip{display:inline-block;width:max-content;margin-left:6px;font:600 12px Fredoka;color:#fff;background:var(--pur);border-radius:999px;padding:1px 8px;vertical-align:2px}
 #cBody{max-height:60vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
 .cur{display:flex;align-items:center;gap:4px;font:600 18px Fredoka}.cur input{flex:1}
 .big2{font-size:28px}.big2 input{font:600 26px Fredoka;min-height:60px}
@@ -167,6 +167,11 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
 .evrow input,.evrow select{padding:8px 10px}
 .evadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.evadd .btn{min-height:40px;font-size:14px;padding:0 14px}
 @media(max-width:520px){.evrow{grid-template-columns:1fr 1fr 44px}.evrow .evn{grid-column:1/3}.evrow .evm{grid-column:1}.evrow .evd{grid-column:2}.evrow .cur{grid-column:1/3}.evrow [data-rmev]{grid-row:1;grid-column:3}.evrow.fixed{grid-template-columns:1fr 130px}.evrow.fixed .cur{grid-column:2}}
+select.mv{flex:none;width:40px;min-height:40px;padding:0;border-radius:12px;color:transparent;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f5b7a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4'/%3E%3C/svg%3E") center/20px no-repeat;appearance:none;-webkit-appearance:none;cursor:pointer}
+select.mv option{color:#1b2440}
+.genl select.mv{width:auto;max-width:46%;color:var(--ink);background:var(--field);padding:0 8px;font:600 13px Fredoka;appearance:auto;-webkit-appearance:auto}
+.genl .gift{padding:6px 0}
+.genb{display:flex;justify-content:space-between;align-items:center;width:calc(100% - 32px);margin:12px 16px 0;min-height:44px;padding:0 14px;border-radius:14px;background:var(--cream);color:#6b4d0a;font-size:15px}
 [hidden]{display:none!important}
 @media(max-width:700px){.hero{grid-template-columns:1fr;gap:4px}.mallpic{max-height:170px;order:-1}.totals{margin-top:10px}.bar .spacer{display:none}.seg{flex:none}.bar .btn{flex:1 1 140px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#snow{display:none!important}}
@@ -225,7 +230,11 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
   </div>
   <label class="fld"><span>Who they are</span><input id="pRel" maxlength="30" placeholder="Sister, friend…"></label>
   <div class="fld"><span>Colour</span><div class="sw" id="pCol"></div></div>
-  <label class="fld"><span>Notes (sizes, likes, hints) — add gift ideas on the card</span><textarea id="pNote" rows="2" maxlength="300"></textarea></label>
+  <label class="fld"><span>Notes (sizes, likes, hints)</span><textarea id="pNote" rows="2" maxlength="300"></textarea></label>
+  <div class="fld gen" id="pGenBox"><span>General gift ideas</span><p class="lead" style="margin:0 0 6px;font-size:14px">Ideas you collect over time. Move one onto a shopping list when you decide which day it's for.</p>
+    <ul class="gifts genl" id="pGen"></ul>
+    <div class="add" style="padding:8px 0 0"><textarea id="pGenIn" rows="1" placeholder="Add general ideas — one per line" aria-label="New general ideas" maxlength="600"></textarea><button type="button" class="btn" id="pGenAdd">Add</button></div>
+  </div>
   <div class="acts"><button type="button" class="del" id="pDel">Remove person</button><button type="button" class="btn alt" data-close>Cancel</button><button class="btn">Save</button></div>
 </form></dialog>
 
@@ -295,7 +304,7 @@ const dstr=o=>MON[o.ev.m-1]+' '+o.ev.d;
 const occGifts=(p,o)=>giftsOf(p.id).filter(g=>occGift(g)==o.key);
 const sum=gs=>gs.filter(isGot).reduce((s,g)=>s+(+g.price||0),0);
 const xmasSeason=()=>{const t=today();return t.getMonth()==11&&t.getDate()<=25};
-function occLabel(g){const p=items[g.personId];const[eid,y]=occGift(g).split(':');const ev=p&&evsOf(p).find(e=>e.id==eid);return(ev?ev.name:'Old date')+' '+y}
+function occLabel(g){if(g.occ=='general')return 'General idea';const p=items[g.personId];const[eid,y]=occGift(g).split(':');const ev=p&&evsOf(p).find(e=>e.id==eid);return(ev?ev.name:'Old date')+' '+y}
 function stat(p,o){const gs=occGifts(p,o),sp=sum(gs),lim=+o.ev.limit||0;
  if(lim&&sp>lim)return['s-over','Over by '+money(sp-lim)];
  if(isDone(p,o.key))return['s-done','All done'];
@@ -345,10 +354,11 @@ function card(p){const o=curOcc(p),os=occsOf(p),all_=occGifts(p,o),ideas=all_.fi
  <div class="meter ${lim&&sp>lim?'over':''}"><i style="width:${pct}%"></i></div>
  <div class="totrow"><span class="status ${sc}">${st}</span><button class="btn ${dn?'alt':'mint'}" style="min-height:40px;font-size:14px;padding:0 14px" data-done="${id}" data-key="${esc(o.key)}">${dn?'Reopen':'Mark done'}</button></div>
  ${p.note?`<div class="notes">${esc(p.note)}</div>${lines(p.note).length>1?`<button class="linkb" data-conv="${id}">Turn these notes into checklist items</button>`:''}`:''}</div>
+ ${(()=>{const n=giftsOf(p.id).filter(g=>occGift(g)=='general').length;return `<button class="genb" data-gen="${id}">General gift ideas${n?` · ${n}`:''} <span aria-hidden="true">›</span></button>`})()}
  <div class="sec"><span>Ideas to buy${ideas.length?` · ${ideas.length}`:''}</span>${est?`<span>≈ ${money(est)}</span>`:''}</div>
  <ul class="gifts">${ideas.length?ideas.map(g=>`<li class="gift"><button class="chk" data-buy="${esc(g.id)}" aria-label="Bought ${esc(g.title)}"><span></span></button>${g.spec=='specific'?thumb(g):''}
   <div class="gt"><b>${esc(g.title)}</b>${g.spec=='vague'?'<span class="vchip">vague · any kind</span>':''}${g.store||/^https:\/\//.test(g.link||'')?`<small>${esc(g.store||'')}${/^https:\/\//.test(g.link||'')?` <a href="${esc(g.link)}" target="_blank" rel="noopener">link ↗</a>`:''}</small>`:''}</div>
-  <span class="pr idea">${g.price?money(g.price):'<button class="linkb" data-editg="'+esc(g.id)+'">add price</button>'}</span><button class="edit" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">⋯</button></li>`).join(''):`<li class="empty">${got.length?'All bought — nothing left on the list!':'No ideas yet — add some below.'}</li>`}</ul>
+  <span class="pr idea">${g.price?money(g.price):'<button class="linkb" data-editg="'+esc(g.id)+'">add price</button>'}</span>${moveSel(p,g)}<button class="edit" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">⋯</button></li>`).join(''):`<li class="empty">${got.length?'All bought — nothing left on the list!':'No ideas yet — add some below.'}</li>`}</ul>
  <form class="add" data-add="${id}"><textarea name="t" rows="1" placeholder="Add gift ideas — one per line" aria-label="New gift ideas for ${esc(p.name)}" maxlength="600"></textarea><button class="btn" aria-label="Add ideas">Add</button></form>
  <div class="bx">${got.length?`<details data-bx="${id}"${openBx.has(p.id)?' open':''}><summary><span>Already bought · ${esc(o.ev.name)} · ${got.length}</span><b>${money(sp)}</b></summary><ul class="gifts">${got.map(g=>`<li class="gift got">${thumb(g)}
   <div class="gt"><b>${esc(g.title)}</b><small>${g.status=='wrapped'?'Wrapped':'Bought'}${g.store?' · '+esc(g.store):''}${g.est!=null&&g.est!=g.price?' · planned '+money(g.est):''}</small></div>
@@ -368,20 +378,25 @@ function renderBought(){const gs=all('gift').filter(isGot).sort((a,b)=>(b.update
  if(!gs.length)return `<div class="panel"><h2>Nothing bought yet</h2><p>Tick a gift on the Gifts tab, or use "Add something I already bought" on a person's card, and it lands here.</p></div>`;
  return `<div class="card" style="padding:8px 12px;margin-top:16px"><table class="bought"><thead><tr><th></th><th>Gift</th><th>For</th><th>Store</th><th style="text-align:right">Price</th></tr></thead><tbody>${gs.map(g=>`<tr><td style="width:64px">${thumb(g)}</td><td><b>${esc(g.title)}</b>${g.status=='wrapped'?' <span class="status s-done">wrapped</span>':''}</td><td>${esc(byId[g.personId]?.name||'—')}<br><small class="of">${esc(occLabel(g))}</small></td><td>${esc(g.store||'')}</td><td class="n">${money(g.price)}</td></tr>`).join('')}</tbody></table></div>`}
 function renderSoon(t){return `<div class="panel"><h2>${t.name} · opening soon</h2><p>${t.id=='stores'?'Your favourite shops, their news and links will live here.':'A little corner for things you want for yourself.'}</p></div>`}
-function render(){renderTabs();const t=TABS.find(x=>x.id==tab);$('h1').textContent=FEST&&tab=='gifts'?'Holiday gift list':t.title;$('#sub').textContent=(FEST?'Holidays '+new Date().getFullYear()+' · ':'')+(tab=='gifts'?(FEST?"who's left to shop for":"Who's left to shop for"):tab=='bought'?(FEST?'everything ticked off':'Everything ticked off'):(FEST?'coming to the mall':'Coming to the mall'));
+function render(){if($('#pDlg').open)renderGen();renderTabs();const t=TABS.find(x=>x.id==tab);$('h1').textContent=FEST&&tab=='gifts'?'Holiday gift list':t.title;$('#sub').textContent=(FEST?'Holidays '+new Date().getFullYear()+' · ':'')+(tab=='gifts'?(FEST?"who's left to shop for":"Who's left to shop for"):tab=='bought'?(FEST?'everything ticked off':'Everything ticked off'):(FEST?'coming to the mall':'Coming to the mall'));
  renderTotals();$('#view').innerHTML=tab=='gifts'?renderGifts():tab=='bought'?renderBought():renderSoon(t)}
 
 /* ---------- actions ---------- */
 function parseQuick(s){const m=s.trim().match(/^(.*?)(?:\s+\$?(\d+(?:\.\d{1,2})?))?$/);return{title:(m[1]||s).trim(),price:m[2]?+m[2]:null}}
 function toast(t,fn){$('#toastT').textContent=t;undoFn=fn;$('#undo').hidden=!fn;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,5000)}
 function openP(p){editP=p;$('#pTitle').textContent=p?'Edit '+p.name:'Add a person';$('#pName').value=p?.name||'';$('#pRel').value=p?.rel||'';$('#pLim').value=p?.limit??'';$('#pEvs').innerHTML=(p?.events||[]).map(evRow).join('');$('#pNote').value=p?.note||'';
- pColour=p?.colour||COLS[people().length%COLS.length];drawSw();$('#pDel').hidden=!p;$('#pDlg').showModal()}
+ pColour=p?.colour||COLS[people().length%COLS.length];drawSw();$('#pGenIn').value='';renderGen();$('#pDel').hidden=!p;$('#pDlg').showModal()}
 function evRow(e){e=e||{};return `<div class="evrow" data-eid="${esc(e.id||'e_'+uid())}">
  <input class="evn" value="${esc(e.name||'')}" placeholder="Name, e.g. Birthday" maxlength="30" aria-label="Date name">
  <select class="evm" aria-label="Month">${MON.map((m,i)=>`<option value="${i+1}"${(e.m||1)==i+1?' selected':''}>${m}</option>`).join('')}</select>
  <input class="evd" type="number" inputmode="numeric" min="1" max="31" value="${esc(e.d||'')}" placeholder="Day" aria-label="Day">
  <label class="cur">$<input class="evl" type="number" inputmode="decimal" min="0" step="1" value="${esc(e.limit??'')}" placeholder="limit" aria-label="Spend limit"></label>
  <button type="button" class="ib sm" data-rmev aria-label="Remove this date">✕</button></div>`}
+function moveSel(p,g){const os=occsOf(p),cur=occGift(g);return `<select class="mv" data-mv="${esc(g.id)}" aria-label="Move ${esc(g.title)} to a list">
+ <option value="general"${cur=='general'?' selected':''}>General ideas</option>${os.map(o=>`<option value="${esc(o.key)}"${cur==o.key?' selected':''}>${esc(o.ev.name)} · ${dstr(o)}</option>`).join('')}</select>`}
+function renderGen(){const p=editP&&items[editP.id];$('#pGenBox').hidden=!p;if(!p)return;const gs=giftsOf(p.id).filter(g=>occGift(g)=='general');
+ $('#pGen').innerHTML=gs.length?gs.map(g=>`<li class="gift">${g.spec=='specific'?thumb(g):''}<div class="gt"><b>${esc(g.title)}</b>${g.spec=='vague'?'<span class="vchip">vague</span>':''}${g.price?`<small>≈ ${money(g.price)}</small>`:''}</div>
+  ${moveSel(p,g)}<button type="button" class="edit" data-rmgen="${esc(g.id)}" aria-label="Delete ${esc(g.title)}">✕</button></li>`).join(''):'<li class="empty">No general ideas yet.</li>'}
 function drawSw(){$('#pCol').innerHTML=COLS.map(c=>`<button type="button" style="--c:${c}" data-col="${c}" aria-pressed="${c==pColour}" aria-label="Colour ${c}"></button>`).join('')}
 let dlgPh=null;
 function setDlgPh(){const src=dlgPh?photoSrc(dlgPh):'';$('#gPh').innerHTML=src?`<img src="${esc(src)}" alt="">`:cam;$('#gRm').hidden=!src;$('#gPick').textContent=src?'Change photo':'Choose photo'}
@@ -392,6 +407,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-tab
  else if(d.f){filter=d.f;render()}
  else if('newp' in d)openP(null);
  else if(d.editp)openP(items[d.editp]);
+ else if(d.gen){openP(items[d.gen]);requestAnimationFrame(()=>$('#pGenBox').scrollIntoView({block:'start'}))}
  else if(d.editg)openG(items[d.editg]);
  else if(d.col){pColour=d.col;drawSw()}
  else if(d.done){const p=items[d.done],k=d.key,was=isDone(p,k),np={...p,doneFor:{...(p.doneFor||{}),[k]:!was},updated:Date.now()};delete selEv[p.id];put(np);
@@ -399,6 +415,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-tab
  else if(d.occ){selEv[d.occ]=d.ev;render()}
  else if(d.addev!==undefined){$('#pEvs').insertAdjacentHTML('beforeend',evRow({name:d.addev}));const r=$('#pEvs').lastElementChild;(d.addev?r.querySelector('.evd'):r.querySelector('.evn')).focus()}
  else if('rmev' in d)b.closest('.evrow').remove();
+ else if(d.rmgen){const g=items[d.rmgen];drop(g.id);toast('Deleted '+g.title,()=>put(g))}
  else if(d.buy)openBuy(items[d.buy]);
  else if(d.spec!==undefined&&d.v){setSpec(d.spec,d.v)}
  else if(d.rowpic!==undefined)pick('row:'+d.rowpic);
@@ -410,13 +427,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-tab
 document.addEventListener('submit',e=>{const f=e.target.closest('[data-add]');if(!f)return;e.preventDefault();const ls=lines(f.t.value);if(!ls.length)return;f.t.value='';f.t.style.height='';openNew(f.dataset.add,ls)});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.bx)d.open?openBx.add(d.dataset.bx):openBx.delete(d.dataset.bx)},true);
 document.addEventListener('input',e=>{if(e.target.matches('.add textarea')){e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+4+'px'}});
+document.addEventListener('change',e=>{const sel=e.target.closest('[data-mv]');if(!sel)return;const g=items[sel.dataset.mv];if(!g)return;const to=sel.value,p=items[g.personId];
+ const o=occsOf(p).find(x=>x.key==to);if(o)selEv[p.id]=o.ev.id;put({...g,occ:to,updated:Date.now()});toast(g.title+' moved to '+(o?o.ev.name:'general ideas'),()=>put(g))});
+$('#pGenAdd').onclick=()=>{const ls=lines($('#pGenIn').value);if(!ls.length||!editP)return;$('#pGenIn').value='';openNew(editP.id,ls,false,'general')};
 /* price sheet: asks a price for new ideas, or confirms what was paid */
 let cMode=null;
 let rowPh=[];
 const specSeg=(i,v)=>`<div class="seg spec" role="group" aria-label="Specific or vague">${[['specific','Specific'],['vague','Vague']].map(([k,l])=>`<button type="button" data-spec="${i}" data-v="${k}" aria-pressed="${v==k}">${l}</button>`).join('')}</div>`;
 function rowPhHtml(i){const ph=rowPh[i],src=ph?photoSrc(ph):'';return `<button type="button" class="thumb" data-rowpic="${i}" aria-label="Photo of the exact one">${src?`<img src="${esc(src)}" alt="">`:cam+'<span>Photo</span>'}</button>`}
-function openNew(pid,ls,fromNote){cMode={type:'new',pid,fromNote,occ:curOcc(items[pid]).key};rowPh=[];const p=items[pid];
- $('#cTitle').textContent=ls.length>1?`${ls.length} ideas for ${p.name}`:`New idea for ${p.name}`;
+function openNew(pid,ls,fromNote,occ){cMode={type:'new',pid,fromNote,occ:occ||curOcc(items[pid]).key};rowPh=[];const p=items[pid];
+ $('#cTitle').textContent=(ls.length>1?`${ls.length} ideas for ${p.name}`:`New idea for ${p.name}`)+(occ=='general'?' (general)':'');
  $('#cLead').textContent='For each idea: is it a specific item or a vague idea? Add a guess at the price if you have one.';
  $('#cBody').innerHTML=ls.map((l,i)=>{const q=parseQuick(l);return `<div class="prow" data-row="${i}" data-spec="">
   <input class="ct" value="${esc(q.title.slice(0,80))}" aria-label="Idea ${i+1}" maxlength="80"><label class="cur">$<input class="cp" type="number" inputmode="decimal" min="0" step="0.01" value="${q.price??''}" aria-label="Price for idea ${i+1}"></label>
