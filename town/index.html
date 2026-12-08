@@ -337,7 +337,7 @@ trees([[21.5,1],[21.6,5],[12.8,9.6],[21.3,9.7],[15.3,9.6]]);
 /* construction site */
 cur=ISL.cons;
 {let s='';
- for(const z of [0,2.3])s+=box(3.2,14.6,z,5.4,5.4,.25,'#cfd4dc',sn());
+ for(const z of [0,2.3])s+=box(3.2,14.6,z,5.4,5.4,.25,'#cfd4dc',z?sn():{});
  for(const [x,y] of [[3.2,14.6],[8.3,14.6],[3.2,19.7],[8.3,19.7]])s+=box(x,y,.25,.3,.3,2.05,'#9aa3b0');
  for(const [x,y] of [[3.2,14.6],[8.3,14.6],[8.3,19.7]])s+=box(x,y,2.55,.3,.3,1.8,'#9aa3b0');
  s+=box(3.2,14.6,4.35,5.4,.3,.25,'#cfd4dc',sn());
@@ -384,7 +384,7 @@ cur=ISL.park;
  if(W)s+=poly([P(20.3,18.2,1.275),P(20.3,20.8,1.275),P(20.6,20.8,1.7),P(20.6,18.2,1.7)],SNOW)+poly([P(20.6,18.2,1.7),P(20.6,20.8,1.7),P(20.9,20.8,1.275),P(20.9,18.2,1.275)],'#dfe8f4');
  add(40,s)}
 trees([[13.3,13.2],[21.8,13.4],[16.9,21.9],[21.9,21.8]]);
-if(W)snowman(18.3,19.1);else{
+if(W)snowman(14.3,17.3);else{
 {let s='';const q=[17.4,18.5,1.6,1.1];for(let i=0;i<4;i++)for(let j=0;j<4;j++)s+=flat(q[0]+i*q[2]/4,q[1]+j*q[3]/4,q[2]/4,q[3]/4,.2,(i+j)%2?'#ffffff':'#ff4757');
  const [a,b]=P(18.7,18.9,.2);s+=`<rect x="${a-7}" y="${b-10}" width="14" height="9" rx="2" fill="#c77d3a"/><circle cx="${a-12}" cy="${b+2}" r="3.5" fill="#ff3b30"/><circle cx="${a-6}" cy="${b+5}" r="3.5" fill="#ffd23f"/>`;add(37,s)}
 sitter(17.9,19.3,'#ff5fa2','#2b1d14')}
@@ -423,12 +423,12 @@ if(SEA==='summer'){const [a,b]=P(7.3,8.4,.14),[c,d]=P(9,7.2,.14);
 if(XMAS){xtree(8.3,2.9);present(7,4.5,.55,.45,'#ff3b3b','#ffd23f');present(8.6,4,.6,.5,'#2f80ed','#fff');present(9.6,3.1,.5,.4,'#ffd23f','#e8262e');cane(6.3,4.4);cane(10.1,1.6)}
 else if(W){tree(7.6,2.6,1.05);tree(9.6,4.2,.85)}
 else if(SEA==='summer'){const lounger=(x,y)=>add(x+y+.8,box(x,y,.18,1.5,.6,.16,'#ffffff',{t:'#ff9fc8'})+box(x,y,.34,.3,.6,.42,'#ffffff',{t:'#ff9fc8',l:'#ffc2dd'}));
-  lounger(6.4,2.2);lounger(8.7,4.2);
+  lounger(6.1,4.7);lounger(8.7,4.2);
   const ap=P(8.3,3,2.7),rim=arc(8.3,3,1.3,2.05,0,Math.PI*2,12);let u=`<line x1="${f1(P(8.3,3,.18)).replace(' ','" y1="')}" x2="${ap[0]}" y2="${ap[1]}" stroke="#8a5a2b" stroke-width="3"/>`;
   const segs=[];for(let i=0;i<12;i++)segs.push([rim[i][1]+rim[i+1][1],poly([ap,rim[i],rim[i+1]],i%2?'#fff':'#ff3b3b')]);segs.sort((a,b)=>a[0]-b[0]).forEach(q=>u+=q[1]);add(12.4,u)}
 else{tree(8.3,3,1.15,PAL.trees[0]);if(SEA==='autumn'){pumpkin(6.9,4.6,7);pumpkin(7.6,4.9,5);pumpkin(9.7,4.4,6);pile(9.4,2.1)}else flowers(6.4,4.4,1.6,.55)}
 if(W)snowman(4.1,7.4);else flowers(3.2,6.4,2,.55);
-trees([[1.9,1.9],[2,6.3]]);
+trees([[2,6.3]]);
 bench(2,9.2,true,'#8e5cff');sitter(2.35,9.45,'#ffd23f','#3b2a1a');seat(3.05,9.45,2.7);
 };
 
@@ -460,6 +460,7 @@ const bridge=(ax,a0,a1,m,z0,z1)=>{const w=1.7,th=.5,h=.55,X=(a,o,z)=>ax==='x'?P(
   const rail=o=>{let r='';for(let a=a0+.3;a<=a1-.2;a+=.9){const p=X(a,o,zz(a)),q=X(a,o,zz(a)+h);r+=`<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}"/>`}
     const p=X(a0,o,z0+h),q=X(a1,o,z1+h);return `<g stroke="#ff5fa2" stroke-width="2.5" stroke-linecap="round">${r}<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke-width="3.5"/></g>`};
   base+=rail(-w/2+.08);
+  if(W)for(const o of [-w/2,w/2-.22])base+=poly([X(a0,o,z0+.01),X(a1,o,z1+.01),X(a1,o+.22,z1+.01),X(a0,o+.22,z0+.01)],SNOW);
   let near=rail(w/2-.08);
   if(XMAS){const W3=(a,o,z)=>ax==='x'?[a,m+o,z]:[m+o,a,z],n=Math.max(3,Math.round(Math.abs(a1-a0)*1.4));
     base+=lights(W3(a0,-w/2+.08,z0+h),W3(a1,-w/2+.08,z1+h),n);near+=lights(W3(a0,w/2-.08,z0+h),W3(a1,w/2-.08,z1+h),n)}
