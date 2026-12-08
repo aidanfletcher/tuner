@@ -19,10 +19,8 @@
 html,body{margin:0;height:100%;overflow:hidden}
 body{background:linear-gradient(180deg,#5fc4ff 0%,#a9e2ff 55%,#e6f7ff 100%);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif}
 .sky{position:fixed;inset:0;pointer-events:none}
-.cl{position:absolute;width:150px;animation:drift 80s linear infinite alternate}
-.cl:nth-child(2){animation-duration:110s;animation-direction:alternate-reverse}
-.cl:nth-child(3){animation-duration:95s}
-@keyframes drift{to{transform:translateX(120px)}}
+.cl{position:absolute;left:0;width:150px;animation:drift 200s linear infinite;will-change:transform}
+@keyframes drift{from{transform:translateX(-280px)}to{transform:translateX(calc(100vw + 40px))}}
 #town{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
 header{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));pointer-events:none}
 h1{font:700 clamp(22px,4.4vw,44px)/1.05 Fredoka,system-ui,sans-serif;margin:0;color:#fff;text-shadow:0 3px 0 #2f8fd0}
@@ -87,11 +85,7 @@ body.menu .drawer{transform:none;visibility:visible;transition:transform .3s cub
 </style>
 </head>
 <body>
-<div class="sky" aria-hidden="true">
-  <svg class="cl" style="left:4%;top:14%" viewBox="-60 -45 120 60"><g fill="#fff"><ellipse rx="46" ry="20"/><circle cx="-18" cy="-12" r="20"/><circle cx="12" cy="-18" r="25"/><circle cx="36" cy="-4" r="16"/></g></svg>
-  <svg class="cl" style="right:6%;top:42%;width:110px" viewBox="-60 -45 120 60"><g fill="#fff"><ellipse rx="46" ry="20"/><circle cx="-18" cy="-12" r="20"/><circle cx="12" cy="-18" r="25"/><circle cx="36" cy="-4" r="16"/></g></svg>
-  <svg class="cl" style="left:10%;top:78%;width:120px" viewBox="-60 -45 120 60"><g fill="#fff"><ellipse rx="46" ry="20"/><circle cx="-18" cy="-12" r="20"/><circle cx="12" cy="-18" r="25"/><circle cx="36" cy="-4" r="16"/></g></svg>
-</div>
+<div class="sky" id="sky" aria-hidden="true"></div>
 <svg id="town" role="img" aria-label="An isometric town of floating islands: a town square with a fountain and a swimming pool, a construction site with a crane, a mall with a glass roof and a row of little shops, a bookshop topped with giant books, a pink clothes boutique, and a park with a campfire, a tent and a big red amp. Cars drive between the islands, and the town changes with the seasons."></svg>
 <div class="fx" id="fx" aria-hidden="true"></div>
 <div class="tags" id="tags"></div>
@@ -115,6 +109,14 @@ body.menu .drawer{transform:none;visibility:visible;transition:transform .3s cub
 
 <script>
 {
+/* ---------- clouds drifting slowly across the sky, the smaller (further) ones slower ---------- */
+{const SH=['<ellipse rx="46" ry="20"/><circle cx="-18" cy="-12" r="20"/><circle cx="12" cy="-18" r="25"/><circle cx="36" cy="-4" r="16"/>',
+  '<ellipse rx="52" ry="16"/><circle cx="-26" cy="-8" r="15"/><circle cx="2" cy="-16" r="21"/><circle cx="28" cy="-10" r="17"/>',
+  '<ellipse rx="38" ry="18"/><circle cx="-10" cy="-14" r="18"/><circle cx="16" cy="-12" r="16"/>'];
+ let h='';for(let i=0;i<8;i++){const far=i%2,w=far?80+Math.random()*50:130+Math.random()*90,d=far?260+Math.random()*120:150+Math.random()*90;
+  h+=`<svg class="cl" style="top:${(4+i*11+Math.random()*6).toFixed(1)}%;width:${w|0}px;opacity:${far?.7:.95};animation-duration:${d|0}s;animation-delay:${(-Math.random()*d)|0}s" viewBox="-60 -45 120 60"><g fill="#fff">${SH[i%3]}</g></svg>`}
+ document.getElementById('sky').innerHTML=h}
+
 /* ---------- places ---------- */
 const ICON={
   songbook:'<path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#fff"/>',
@@ -212,9 +214,9 @@ const seat=(sx,sy,bu)=>{const I=cur,rx=sx-I.X,ry=sy+.65-I.Y,o=1.42;
     for(let k=0;k<4;k++){const a=u-.5+k*.3;g+=side==='+y'?flat(X+a,Y+S-1.15,.17,1.1,0,'#fff'):side==='-y'?flat(X+a,Y+.05,.17,1.1,0,'#fff'):side==='+x'?flat(X+S-1.15,Y+a,1.1,.17,0,'#fff'):flat(X+.05,Y+a,1.1,.17,0,'#fff')}
     I.G+=g}};
 /* a door people walk up to: kind 'shop' (they go inside) or 'kiosk' (they wait at the counter); (ax,ay) is where they line up */
-const door=(tx,ty,ax,ay,kind)=>{const I=cur,rx=ax-I.X,ry=ay-I.Y,o=1.42;
+const door=(tx,ty,ax,ay,kind,item)=>{const I=cur,rx=ax-I.X,ry=ay-I.Y,o=1.42;
   const side=[['-y',ry-o],['+y',S-o-ry],['-x',rx-o],['+x',S-o-rx]].sort((a,b)=>a[1]-b[1])[0][0],u=side[1]==='y'?rx:ry;
-  (I.seats=I.seats||[]).push({x:tx,y:ty,ax,ay,side,u,kind,free:true});
+  (I.seats=I.seats||[]).push({x:tx,y:ty,ax,ay,side,u,kind,item,free:true});
   if(!(I.cw=I.cw||{})[side+u.toFixed(1)]){I.cw[side+u.toFixed(1)]=1;const {X,Y}=I;for(let k=0;k<4;k++){const a=u-.5+k*.3;I.G+=side==='+y'?flat(X+a,Y+S-1.15,.17,1.1,0,'#fff'):side==='-y'?flat(X+a,Y+.05,.17,1.1,0,'#fff'):side==='+x'?flat(X+S-1.15,Y+a,1.1,.17,0,'#fff'):flat(X+.05,Y+a,1.1,.17,0,'#fff')}}};
 const flowers=(x,y,w,d)=>{if(W){add(x+y+(w+d)/2,box(x,y,0,w,d,.36,'#2fae5c',{t:SNOW}));return}
   let s=box(x,y,0,w,d,.3,'#2fae5c',{t:'#45c46a'});const cols=PAL.flowers;
@@ -321,7 +323,7 @@ cur=ISL.books;
  if(XMAS)s+=wreath(6.78,7.4,1.5,6)+lights([1.25,7.55,5],[7.75,7.55,5],9)+lights([7.75,1.25,5],[7.75,7.55,5],8);
  link('bookshelf',9,s)}
 trees([[8.7,.4],[8.8,4.2],[.6,8.7],[8.6,8.6]]);
-bench(2,7.95,true,'#ff4757');sitter(2.35,8.2,'#ffc93c','#3b2a1a');seat(3.05,8.2,2.7);flowers(8,5.3,.8,2);flowers(4.2,8.1,1.8,.6);
+door(6.78,7.47,6.78,7.9,'shop','book');bench(2,7.95,true,'#ff4757');sitter(2.35,8.2,'#ffc93c','#3b2a1a');seat(3.05,8.2,2.7);flowers(8,5.3,.8,2);flowers(4.2,8.1,1.8,.6);
 
 /* boutique */
 cur=ISL.shop;
@@ -337,7 +339,7 @@ cur=ISL.shop;
  s+=`<path d="M${h[0]} L${h[1]} L${h[2]} Z M${h[2]} L${h[3]} Q${P(17.5,4.8,6.2)} ${h[4]}" fill="none" stroke="#3b2a4a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`;
  if(XMAS)s+=wreath(15.72,7.4,3.3)+wreath(18.28,7.4,3.3)+lights([13.45,7.55,4.2],[20.55,7.55,4.2],10)+lights([20.55,2.05,4.2],[20.55,7.55,4.2],7);
  link('wardrobe',19.6,s)}
-bench(18,9,true,'#2ec4b6');seat(18.35,9.25,18.7);seat(19.05,9.25,18.7);flowers(20.55,7.7,.7,1.4);flowers(12.75,4,.55,2.2);
+door(19.6,8.02,19.6,8.75,'shop');bench(18,9,true,'#2ec4b6');seat(18.35,9.25,18.7);seat(19.05,9.25,18.7);flowers(20.55,7.7,.7,1.4);flowers(12.75,4,.55,2.2);
 trees([[21.5,1],[21.6,5],[12.8,9.6],[21.3,9.7],[15.3,9.6]]);
 
 /* construction site */
@@ -559,8 +561,8 @@ const build=m=>{const L=LAY[m];const items=[];
   for(const I of Object.values(ISL))(I.seats||[]).forEach(q=>q.free=true);
   walkers=WALKERS.map(([id,o,dir,shirt,hair],i)=>{const el=document.createElementNS(NS,'g');el.innerHTML=`<g><g transform="scale(1.25)">${walkerSVG(shirt,hair)}</g></g><g style="display:none"><g transform="scale(1.2)">${SIT(shirt,hair)}</g></g>`;objs.appendChild(el);
     return {I:ISL[id],o,dir,el,shirt,hair,p:(i*7.3)%(4*(S-2*o)),st:'loop',want:id==='mall'?.5+(i%5)*1.6:3+i*2.5,walk:0}});
-  /* mall shoppers start a few steps from a door they are heading for, so the mall is busy straight away */
-  walkers.filter(w=>w.I.id==='mall').forEach((w,k)=>{const ds=w.I.seats.filter(q=>q.kind),q=ds[k%ds.length];if(!q||(!q.free&&q.kind!=='shop'))return;
+  /* a shopper on each island (all of them at the mall) starts a few steps from a door, so the shops are busy straight away */
+  const nth={};walkers.forEach(w=>{const k=nth[w.I.id]=(nth[w.I.id]??-1)+1;if(w.I.id!=='mall'&&k>0)return;const ds=(w.I.seats||[]).filter(q=>q.kind),q=ds[k%ds.length];if(!q||(!q.free&&q.kind!=='shop'))return;
     w.seat=q;if(q.kind!=='shop')q.free=false;w.door=loopP(w.o,q.side,q.u);const per=4*(S-2*w.o);w.p=((w.door-w.dir*(1+k*1.2))%per+per)%per});
   walkers.forEach(w=>step(w,0));
   skaters=[];if(W){const I=ISL.plaza;[['#ff3b3b','#2b1d14'],['#2f80ed','#e0a040'],['#ffd23f','#3b2a1a']].forEach(([shirt,hair],i)=>{const el=document.createElementNS(NS,'g');
@@ -570,9 +572,9 @@ let skaters=[];
 const sink=(el,d)=>{let nxt=null;for(const t of statics){if(+t.dataset.d>d){nxt=t;break}}if(el.nextSibling!==nxt)objs.insertBefore(el,nxt)};
 const skate=(k,dt)=>{k.t+=k.sp*dt;const [ox,oy,oz]=k.I.o,co=Math.cos(k.t),si=Math.sin(k.t),x=8+co*k.rx+ox,y=8+si*k.ry+oy,[sx,sy]=P(x,y,oz+.14);
   const vx=(-si*k.rx-co*k.ry)*k.sp;k.el.setAttribute('transform',`translate(${sx.toFixed(1)} ${sy.toFixed(1)}) rotate(${vx>0?9:-9})`);sink(k.el,x+y)};
-const WALKERS=[['books',-M/2,1,'#ff4757','#2b1d14'],['books',1.42,-1,'#2ec4b6','#c46a1e'],['shop',-M/2,-1,'#8e5cff','#3b2a1a'],['shop',1.42,1,'#ffb703','#2b1d14'],
+const WALKERS=[['books',-M/2,1,'#ff4757','#2b1d14'],['books',1.42,-1,'#2ec4b6','#c46a1e'],['shop',-M/2,-1,'#8e5cff','#3b2a1a'],['shop',1.42,1,'#ffb703','#2b1d14'],['shop',-M/2+.12,1,'#2ec4b6','#c46a1e'],['books',-M/2+.12,-1,'#ff7b1c','#3b2a1a'],
   ['park',-M/2,1,'#ff5fa2','#e0a040'],['park',-M/2+.12,-1,'#1e90ff','#3b2a1a'],['cons',-M/2,1,'#ff7b1c','#2b1d14'],['mall',-M/2,-1,'#2ec4b6','#2b1d14'],['mall',1.42,1,'#ff5fa2','#c46a1e'],['mall',-M/2+.12,1,'#ffd23f','#3b2a1a'],['mall',1.42,-1,'#8e5cff','#2b1d14'],['mall',-M/2,1,'#ff7b1c','#e0a040']];
-const CARRY={bag:c=>`<g transform="translate(7 -4) scale(1.35) translate(-7 4)"><path d="M5.6 -10.6 a1.9 1.9 0 0 1 3.8 0" fill="none" stroke="#3b2a4a" stroke-width=".9"/><rect x="4.4" y="-10.6" width="6.2" height="7" rx="1" fill="${c}"/><rect x="4.4" y="-10.6" width="6.2" height="1.4" fill="#fff" opacity=".55"/></g>`,cone:c=>`<path d="M5 -12.5 l2.2 6 l2.2 -6 z" fill="#e0a24c"/><circle cx="7.2" cy="-13.6" r="2.6" fill="${c}"/>`};
+const CARRY={bag:c=>`<g transform="translate(7 -4) scale(1.35) translate(-7 4)"><path d="M5.6 -10.6 a1.9 1.9 0 0 1 3.8 0" fill="none" stroke="#3b2a4a" stroke-width=".9"/><rect x="4.4" y="-10.6" width="6.2" height="7" rx="1" fill="${c}"/><rect x="4.4" y="-10.6" width="6.2" height="1.4" fill="#fff" opacity=".55"/></g>`,book:c=>`<rect x="4.2" y="-12.4" width="6.4" height="8" rx=".7" fill="${c}"/><rect x="9.6" y="-11.8" width="1.2" height="6.8" fill="#fff6e0"/><rect x="5.2" y="-10.6" width="3.6" height="1" fill="#fff" opacity=".7"/>`,cone:c=>`<path d="M5 -12.5 l2.2 6 l2.2 -6 z" fill="#e0a24c"/><circle cx="7.2" cy="-13.6" r="2.6" fill="${c}"/>`};
 const walkerSVG=(shirt,hair,item)=>`<ellipse cx="2" cy="1" rx="6" ry="2.4" fill="#000" opacity=".15"/><g class="legs"><rect x="-3.6" y="-7" width="3" height="7.5" rx="1.3" fill="#3a3f5c"/><rect x=".6" y="-7" width="3" height="7.5" rx="1.3" fill="#3a3f5c"/></g><rect x="-4.8" y="-18" width="9.6" height="12" rx="4" fill="${shirt}"/><circle cx="0" cy="-22.5" r="4.6" fill="#f2c29b"/>${hat(0,-22.4,4.6,hair,shirt)}${scarf(-4.8,-18.8,9.6,shirt)}${item?CARRY[item[0]](item[1]):''}`;
 let walkers=[];
 const loopAt=(I,o,p)=>{const [cx,cy]=I.cell,Ls=S-2*o;p=((p%(4*Ls))+4*Ls)%(4*Ls);
@@ -592,7 +594,7 @@ const step=(w,dt)=>{const I=w.I,Ls=S-2*w.o,per=4*Ls;let x,y,sit=false;
       if(w.st==='go'){const kd=w.seat.kind;w.st=kd==='shop'?'in':kd==='kiosk'?'wait':'sit';w.rest=kd==='shop'?5+Math.random()*6:kd==='kiosk'?3+Math.random()*2.5:7+Math.random()*7}else{w.st='loop';w.p=w.door;w.seat.free=true;w.seat=null;w.want=(w.item?20:12)+Math.random()*14;if(Math.random()<.5)w.dir*=-1}}
     else{const a=pts[w.k],b=pts[w.k+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;x=a[0]+(b[0]-a[0])*w.t/l;y=a[1]+(b[1]-a[1])*w.t/l}}
   if(w.st==='in'||w.st==='wait'){w.rest-=dt;[x,y]=w.route[w.route.length-1];
-    if(w.rest<=0){w.item=w.st==='in'?['bag',['#ff5fa2','#ffd23f','#3d6bff','#2ec4b6','#ff7b1c','#ffffff'][Math.floor(Math.random()*6)]]:['cone',['#ffb3d1','#fff3c4','#8a5a2b','#b8f2d0'][Math.floor(Math.random()*4)]];w.itemT=35+Math.random()*25;
+    if(w.rest<=0){const it=w.seat.item;w.item=it==='book'?['book',['#ff4757','#ffc93c','#2ec4b6','#8e5cff','#1e90ff'][Math.floor(Math.random()*5)]]:w.st==='in'?['bag',['#ff5fa2','#ffd23f','#3d6bff','#2ec4b6','#ff7b1c','#ffffff'][Math.floor(Math.random()*6)]]:['cone',['#ffb3d1','#fff3c4','#8a5a2b','#b8f2d0'][Math.floor(Math.random()*4)]];w.itemT=35+Math.random()*25;
       w.el.firstChild.innerHTML=`<g transform="scale(1.25)">${walkerSVG(w.shirt,w.hair,w.item)}</g>`;w.st='back';w.route=w.route.slice().reverse();w.k=0;w.t=0}}
   if(w.item&&w.st==='loop'&&(w.itemT-=dt)<=0){w.item=null;w.el.firstChild.innerHTML=`<g transform="scale(1.25)">${walkerSVG(w.shirt,w.hair)}</g>`}
   if(w.st==='sit'){w.rest-=dt;[x,y]=w.route[w.route.length-1];sit=true;if(w.rest<=0){w.st='back';w.route=w.route.slice().reverse();w.k=0;w.t=0}}
