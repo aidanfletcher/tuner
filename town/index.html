@@ -266,19 +266,25 @@ for(const [id,I] of Object.entries(ISL)){
      return [top,bot]};
    const FY=(a,z)=>P(X-M+a,Y+S+M,z),FX=(a,z)=>P(X+S+M,Y-M+a,z);
    const mc=W?[SNOW,'#e4eefa']:SEA==='autumn'?['#8fae3e','#76932f']:['#5cc23c','#46a530'];
-   for(const [ed,c] of [[FY,mc[0]],[FX,mc[1]]]){const [t,b]=lip(ed);g+=`<polygon points="${[...t,...b.reverse()].map(F).join(' ')}" fill="${c}"/>`;
-     if(!W)for(let a=.5;a<E;a+=.9+rnd()*.6){const p=ed(a,-.36);g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(2.5+rnd()*2).toFixed(1)}" fill="${sh(c,rnd()<.5?.12:-.1)}"/>`}}
    const leafC=SEA==='autumn'?['#e8742a','#d4472b','#f2b233']:['#3fa83a','#5cc23c','#2e8a3a'],bloom=SEA==='spring'?'#ff8fc0':SEA==='summer'?'#fff3a8':null;
    const vine=([a,b],len,k)=>{let d=`M${a.toFixed(1)} ${b.toFixed(1)}`,lv='';const pts=[];
      for(let t=0;t<=1.001;t+=.1){const x=a+Math.sin(t*5+k)*4*t,y=b+t*len;pts.push([x,y]);d+=` L${x.toFixed(1)} ${y.toFixed(1)}`}
      pts.forEach(([x,y],j)=>{if(!j)return;const s=j%2?1:-1,c=leafC[(j+k|0)%3];lv+=`<ellipse cx="${(x+s*3.6).toFixed(1)}" cy="${y.toFixed(1)}" rx="4.2" ry="2.3" fill="${c}" transform="rotate(${s*35} ${(x+s*3.6).toFixed(1)} ${y.toFixed(1)})"/>`;
        if(bloom&&j%4===2)lv+=`<circle cx="${(x-s*3).toFixed(1)}" cy="${(y+1).toFixed(1)}" r="2.3" fill="${bloom}"/><circle cx="${(x-s*3).toFixed(1)}" cy="${(y+1).toFixed(1)}" r=".9" fill="#ff7b1c"/>`});
      const [ex,ey]=pts[pts.length-1];return `<path d="${d}" fill="none" stroke="#3d6e2a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${lv}<ellipse cx="${ex.toFixed(1)}" cy="${(ey+2).toFixed(1)}" rx="3" ry="4.4" fill="${leafC[0]}"/>`};
-   const icicle=([a,b],len,side)=>{const w=4+len*.12,pt=(dx,dy)=>(a+dx).toFixed(1)+','+(b+dy).toFixed(1);
-     return `<polygon points="${pt(-w,0)} ${pt(w,0)} ${pt(w*.55,len*.45)} ${pt(w*.2,len*.8)} ${pt(0,len)} ${pt(-w*.35,len*.55)}" fill="#d4ecfb"/><polygon points="${pt(0,0)} ${pt(w,0)} ${pt(w*.55,len*.45)} ${pt(w*.2,len*.8)} ${pt(0,len)}" fill="${side?'#b5d8f0':'#c3e2f6'}"/><path d="M${pt(-w*.45,2)} L${pt(-w*.15,len*.6)}" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="${a.toFixed(1)}" cy="${(b+len+3).toFixed(1)}" r="1.6" fill="#d4ecfb"/>`+
-       (len>22?`<polygon points="${pt(w+1,0)} ${pt(w+6,0)} ${pt(w+3.2,len*.42)}" fill="#d4ecfb"/>`:'')};
+   /* a cluster of three icicles growing out from under the snow lip, their tops following the slope of the cliff */
+   const icicle=(ed,a,side)=>{let o='';const f=v=>v.toFixed(1);
+     for(const [da,hw,lk] of [[-.5,.17,.38+rnd()*.2],[.46,.2,.5+rnd()*.22],[0,.33,1]]){
+       const L=ed(a+da-hw,-.3),R=ed(a+da+hw,-.3),m=[(L[0]+R[0])/2,(L[1]+R[1])/2],len=(30+rnd()*18)*lk,t=[m[0],Math.max(L[1],R[1])+len];
+       const cl=`${f(L[0]+(m[0]-L[0])*.25)} ${f(L[1]+len*.45)}`,cr=`${f(R[0]-(R[0]-m[0])*.25)} ${f(R[1]+len*.45)}`;
+       o+=`<path d="M${f(L[0])} ${f(L[1])} Q${cl} ${f(t[0])} ${f(t[1])} Q${cr} ${f(R[0])} ${f(R[1])} Z" fill="#dcf1fd"/>`+
+          `<path d="M${f(m[0])} ${f(m[1])} L${f(t[0])} ${f(t[1])} Q${cr} ${f(R[0])} ${f(R[1])} Z" fill="${side?'#a9d0ec':'#bcdcf3'}"/>`+
+          `<path d="M${f(L[0]+(m[0]-L[0])*.5)} ${f(L[1]+2)} Q${f(L[0]+(m[0]-L[0])*.55)} ${f(L[1]+len*.35)} ${f(t[0]-.4)} ${f(t[1]-len*.25)}" stroke="#fff" stroke-width="${f(Math.max(.8,hw*6))}" fill="none" stroke-linecap="round" opacity=".9"/>`}
+     return o};
    for(const [ed,side] of [[FY,0],[FX,1]])for(let a=.9+rnd()*.6;a<E-.6;a+=W?1.9+rnd()*1.1:1.4+rnd()*.9){
-     if(Math.abs(a-M-S/2)<1.5)continue;const p=ed(a,-.4);g+=W?icicle(p,16+rnd()*20,side):vine(p,28+rnd()*34,rnd()*6)}}
+     if(Math.abs(a-M-S/2)<1.5)continue;g+=W?icicle(ed,a,side):vine(ed(a,-.4),28+rnd()*34,rnd()*6)}
+   for(const [ed,c] of [[FY,mc[0]],[FX,mc[1]]]){const [t,b]=lip(ed);g+=`<polygon points="${[...t,...b.reverse()].map(F).join(' ')}" fill="${c}"/>`;
+     if(!W)for(let a=.5;a<E;a+=.9+rnd()*.6){const p=ed(a,-.36);g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(2.5+rnd()*2).toFixed(1)}" fill="${sh(c,rnd()<.5?.12:-.1)}"/>`}}}
   /* a few small rocks drifting beside the island */
   {const rock=(x,y,z,s,k)=>{const top=W?SNOW:SEA==='autumn'?'#8fae3e':'#5cc23c';
      let r=box(x+s*.4,y+s*.35,z-s*1.05,s*.38,s*.42,s*.45,'#5e4a3c')+box(x+s*.18,y+s*.15,z-s*.6,s*.72,s*.75,s*.6,'#7a5e4a')+box(x,y,z,s*1.1,s,s*.45,'#957056',{t:top})+box(x+s*.15,y+s*.1,z+s*.45,s*.45,s*.4,s*.18,'#957056',{t:sh(top,-.06)});
