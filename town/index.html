@@ -81,7 +81,9 @@ body.menu .drawer{transform:none;visibility:visible;transition:transform .3s cub
 .seg button:hover{background:#e0eef9}
 .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
 .hint{margin:10px 0 0;font-size:13px;color:var(--mute);line-height:1.4}
-@media(prefers-reduced-motion:reduce){.fl,.cl,.tw,.jet{animation:none}.fx{display:none}.b .lift,.tag,.card,.room,.drawer,.scrim{transition:none}}
+.bob{animation:bob 3.6s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){.fl,.cl,.tw,.jet,.bob{animation:none}.fx{display:none}.b .lift,.tag,.card,.room,.drawer,.scrim{transition:none}}
 </style>
 </head>
 <body>
@@ -258,9 +260,33 @@ for(const [id,I] of Object.entries(ISL)){
      for(let k=0;k<3;k++){const u=.6+rnd()*(w-1.2),v=.6+rnd()*(d-1.2);g+=fy(y+d,x+u,z+h*(.15+rnd()*.5),.35,.28,sh(c,-.18))+fx(x+w,y+v,z+h*(.15+rnd()*.5),.35,.28,sh(c,-.34))}}}
   g+=box(X-M,Y-M,-1.4,S+2*M,S+2*M,1.4,'#596173',{t:'#596173',l:'#c98a52',r:'#a96f3c'});
   g+=fy(Y+S+M,X-M,-1.4,S+2*M,.22,'#8a5a32')+fx(X+S+M,Y-M,-1.4,S+2*M,.22,'#704826');
-  {const hang=(p,len)=>{const [a,b]=p;return W?`<polygon points="${(a-2.2).toFixed(1)},${b.toFixed(1)} ${(a+2.2).toFixed(1)},${b.toFixed(1)} ${a.toFixed(1)},${(b+len*.8).toFixed(1)}" fill="#dff3ff"/>`
-      :`<path d="M${a.toFixed(1)} ${b.toFixed(1)} q3 ${len*.5} -1 ${len}" stroke="${['#4e8a3a','#6b4a2b'][len>12?0:1]}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`};
-   for(let a=.4;a<S+2*M-.3;a+=W?.55:1.15+rnd()*.8){const len=W?5+rnd()*9:6+rnd()*14;g+=hang(P(X-M+a,Y+S+M,-1.4),len)+hang(P(X+S+M,Y-M+a,-1.4),W?5+rnd()*9:6+rnd()*14)}}
+  /* a mossy lip (snowy in winter) along the top of the cliff, with vines or icicles hanging from it */
+  {const E=S+2*M,F=(p)=>p[0].toFixed(1)+','+p[1].toFixed(1);
+   const lip=(edge)=>{const top=[],bot=[];for(let a=0;a<=E+.001;a+=E/40){const z=-.32-(Math.sin(a*3.1+X)*.5+.5)*.22-((a*7.3)%1<.25?.18:0);top.push(edge(a,0));bot.push(edge(a,z))}
+     return [top,bot]};
+   const FY=(a,z)=>P(X-M+a,Y+S+M,z),FX=(a,z)=>P(X+S+M,Y-M+a,z);
+   const mc=W?[SNOW,'#e4eefa']:SEA==='autumn'?['#8fae3e','#76932f']:['#5cc23c','#46a530'];
+   for(const [ed,c] of [[FY,mc[0]],[FX,mc[1]]]){const [t,b]=lip(ed);g+=`<polygon points="${[...t,...b.reverse()].map(F).join(' ')}" fill="${c}"/>`;
+     if(!W)for(let a=.5;a<E;a+=.9+rnd()*.6){const p=ed(a,-.36);g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(2.5+rnd()*2).toFixed(1)}" fill="${sh(c,rnd()<.5?.12:-.1)}"/>`}}
+   const leafC=SEA==='autumn'?['#e8742a','#d4472b','#f2b233']:['#3fa83a','#5cc23c','#2e8a3a'],bloom=SEA==='spring'?'#ff8fc0':SEA==='summer'?'#fff3a8':null;
+   const vine=([a,b],len,k)=>{let d=`M${a.toFixed(1)} ${b.toFixed(1)}`,lv='';const pts=[];
+     for(let t=0;t<=1.001;t+=.1){const x=a+Math.sin(t*5+k)*4*t,y=b+t*len;pts.push([x,y]);d+=` L${x.toFixed(1)} ${y.toFixed(1)}`}
+     pts.forEach(([x,y],j)=>{if(!j)return;const s=j%2?1:-1,c=leafC[(j+k|0)%3];lv+=`<ellipse cx="${(x+s*3.6).toFixed(1)}" cy="${y.toFixed(1)}" rx="4.2" ry="2.3" fill="${c}" transform="rotate(${s*35} ${(x+s*3.6).toFixed(1)} ${y.toFixed(1)})"/>`;
+       if(bloom&&j%4===2)lv+=`<circle cx="${(x-s*3).toFixed(1)}" cy="${(y+1).toFixed(1)}" r="2.3" fill="${bloom}"/><circle cx="${(x-s*3).toFixed(1)}" cy="${(y+1).toFixed(1)}" r=".9" fill="#ff7b1c"/>`});
+     const [ex,ey]=pts[pts.length-1];return `<path d="${d}" fill="none" stroke="#3d6e2a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${lv}<ellipse cx="${ex.toFixed(1)}" cy="${(ey+2).toFixed(1)}" rx="3" ry="4.4" fill="${leafC[0]}"/>`};
+   const icicle=([a,b],len,side)=>{const w=4+len*.12,pt=(dx,dy)=>(a+dx).toFixed(1)+','+(b+dy).toFixed(1);
+     return `<polygon points="${pt(-w,0)} ${pt(w,0)} ${pt(w*.55,len*.45)} ${pt(w*.2,len*.8)} ${pt(0,len)} ${pt(-w*.35,len*.55)}" fill="#d4ecfb"/><polygon points="${pt(0,0)} ${pt(w,0)} ${pt(w*.55,len*.45)} ${pt(w*.2,len*.8)} ${pt(0,len)}" fill="${side?'#b5d8f0':'#c3e2f6'}"/><path d="M${pt(-w*.45,2)} L${pt(-w*.15,len*.6)}" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="${a.toFixed(1)}" cy="${(b+len+3).toFixed(1)}" r="1.6" fill="#d4ecfb"/>`+
+       (len>22?`<polygon points="${pt(w+1,0)} ${pt(w+6,0)} ${pt(w+3.2,len*.42)}" fill="#d4ecfb"/>`:'')};
+   for(const [ed,side] of [[FY,0],[FX,1]])for(let a=.9+rnd()*.6;a<E-.6;a+=W?1.9+rnd()*1.1:1.4+rnd()*.9){
+     if(Math.abs(a-M-S/2)<1.5)continue;const p=ed(a,-.4);g+=W?icicle(p,16+rnd()*20,side):vine(p,28+rnd()*34,rnd()*6)}}
+  /* a few small rocks drifting beside the island */
+  {const rock=(x,y,z,s,k)=>{const top=W?SNOW:SEA==='autumn'?'#8fae3e':'#5cc23c';
+     let r=box(x+s*.4,y+s*.35,z-s*1.05,s*.38,s*.42,s*.45,'#5e4a3c')+box(x+s*.18,y+s*.15,z-s*.6,s*.72,s*.75,s*.6,'#7a5e4a')+box(x,y,z,s*1.1,s,s*.45,'#957056',{t:top})+box(x+s*.15,y+s*.1,z+s*.45,s*.45,s*.4,s*.18,'#957056',{t:sh(top,-.06)});
+     if(s>1){const [a,b]=P(x+s*.75,y+s*.6,z+s*.45);r+=W?`<rect x="${a-1.5}" y="${b-8}" width="3" height="8" fill="#7a4a24"/><polygon points="${a-9},${b-6} ${a+9},${b-6} ${a},${b-30}" fill="#2f8f5a"/><polygon points="${a},${b-6} ${a+9},${b-6} ${a},${b-30}" fill="#24734a"/><polygon points="${a-4},${b-20} ${a+4},${b-19} ${a},${b-30}" fill="${SNOW}"/>`
+       :`<rect x="${a-1.5}" y="${b-10}" width="3" height="10" fill="#8a5a2b"/><circle cx="${a}" cy="${b-15}" r="8" fill="${PAL.trees[1]}"/><circle cx="${a+2}" cy="${b-14}" r="6" fill="${sh(PAL.trees[1],-.15)}"/><circle cx="${a-2.5}" cy="${b-18}" r="3.4" fill="${sh(PAL.trees[1],.3)}"/>`}
+     return `<g class="bob" style="animation-delay:${(-k*1.7).toFixed(1)}s">${r}</g>`};
+   const spots=[[X+S+M+1.3,Y+1.8+rnd()*2,-3.6-rnd()*1.5,.9],[X+2+rnd()*2,Y+S+M+1.4,-4.5-rnd()*1.5,1.1],[X+S+M+.9,Y+S-2.2-rnd()*1.5,-6.4-rnd(),.6]];
+   spots.forEach(([x,y,z,s],k)=>{g+=rock(x,y,z,s,k+X)})}
   g+=box(X+1.2,Y+1.2,0,S-2.4,S-2.4,.18,'#ece7da',{t:'#f2eee3',l:'#d5cfc0',r:'#bdb6a6'});
   g+=flat(X+1.65,Y+1.65,S-3.3,S-3.3,.18,I.lot);
   for(let a=1.5;a<S-1.6;a+=1.3){g+=flat(X+a,Y+.56,.6,.1,0,'#fff')+flat(X+a,Y+S-.66,.6,.1,0,'#fff')+flat(X+.56,Y+a,.1,.6,0,'#fff')+flat(X+S-.66,Y+a,.1,.6,0,'#fff')}
