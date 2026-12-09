@@ -236,10 +236,10 @@ const QUESTS=[
 const clone=o=>JSON.parse(JSON.stringify(o));
 /* one-time tasks you've been putting off: payout by how much it matters to you */
 const LV={s:['Small',50],m:['Medium',100],i:['Important',200],x:['Major',400]};
-const TODOS=[['Book a dentist appointment','i'],['Take the car into the auto shop','i'],['Get hockey skates sharpened','s']];
+const TODOS=[['Book a dentist appointment','x'],['Take the car into the auto shop','x'],['Finish Christmas shopping','i'],['Get hockey skates sharpened','s']];
 const todos=()=>TODOS.map(([name,lv])=>({id:uid(),name,lv,pay:LV[lv][1],added:today(),done:null}));
 
-function fresh(rate=40){return{v:8,at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
+function fresh(rate=40){return{v:9,at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
   acts:clone(ACTS),alog:{},quests:clone(QUESTS),
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate})),spent:[]}}
 
@@ -271,6 +271,11 @@ function up(x){
     else{a=clone(ACTS.find(a=>a.id==='st'));x.acts.splice(Math.max(0,x.acts.findIndex(a=>a.id==='gt')),0,a)}
     for(const q of QUESTS)if(q.acts[0]==='st'&&!x.quests.some(y=>y.id===q.id)){const i=x.quests.findIndex(y=>y.id===q.id.replace('-st','-read'));x.quests.splice(i<0?x.quests.length:i+1,0,{...clone(q),acts:[a.id]})}
     x.v=8}
+  /* v9: dentist and auto shop put off too long, now Major; Christmas shopping added */
+  if(x.v<9){const nm=k=>k.name.trim().toLowerCase();
+    for(const k of x.todos)if(!k.done&&['book a dentist appointment','take the car into the auto shop'].includes(nm(k))){k.lv='x';k.pay=LV.x[1]}
+    if(!x.todos.some(k=>nm(k)==='finish christmas shopping'))x.todos.push({id:uid(),name:'Finish Christmas shopping',lv:'i',pay:LV.i[1],added:today(),done:null});
+    x.v=9}
   return x}
 function reprice(x){for(const p of x.prizes)if(p.usd)p.cost=Math.round(p.usd*x.rate)}
 
@@ -285,7 +290,7 @@ function sample(){
   [[-2,1],[-9,2]].forEach(([o,n])=>s.crave[b.id][add(t,o)]=n);
   const lg=(id,offs)=>{s.alog[id]={};offs.forEach(o=>s.alog[id][add(t,-o)]=1)};
   lg('ex',[0,1,3,5,8,10,12,15,17,19]);lg('hk',[6,13,20]);lg('med',[0,1,2,3,4,6,7,8,9,11,12,14,16,18]);lg('read',[1,2,4,5,6,8,9,10,13,15,16,19]);lg('st',[0,2,3,7,9,12,14]);lg('book',[11]);
-  s.todos[2].done=add(t,-2);s.todos.push({id:'t4',name:'Renew passport',lv:'x',pay:400,added:add(t,-10),done:null});
+  s.todos[3].done=add(t,-2);s.todos.push({id:'t4',name:'Renew passport',lv:'x',pay:400,added:add(t,-10),done:null});
   s.spent=[{id:'r1',name:'Lunch out at work',cost:400,usd:16,on:add(t,-5)}];
   return s}
 
