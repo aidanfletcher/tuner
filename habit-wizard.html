@@ -211,23 +211,26 @@ const TIER=c=>c<30?'Treat':c<300?'Splurge':'Big one';
 const PRIZES=[['Fancy coffee run',7],['Lunch out at work',16],['New book or game',40],['New hoodie',65],['Concert tickets',120],['Good sneakers',140],['Weekend getaway',450],['A real trip',1500]];
 /* name, runes per clean day, $ it used to cost per day (estimate), note */
 const HABITS=[['Vaping',15,9.6,''],['Smoking weed',15,1.32,''],['Eating out',10,12.57,"Meals you claim from the rune shop don't count as a slip."]];
-const ACTS=[{id:'ex',name:'Exercise',verb:'Worked out'},{id:'hk',name:'Hockey',verb:'Played hockey',counts:['ex'],note:'Also counts as a workout'},{id:'med',name:'Meditate',verb:'Meditated'},{id:'read',name:'Read',verb:'Read'},{id:'gt',name:'Guitar',verb:'Played guitar',note:'Keeping it going: weekly and monthly quests only'},{id:'book',name:'Finish a book',verb:'Finished a book'}];
+const ACTS=[{id:'ex',name:'Exercise',verb:'Worked out'},{id:'hk',name:'Hockey',verb:'Played hockey',counts:['ex'],note:'Also counts as a workout'},{id:'med',name:'Meditate',verb:'Meditated'},{id:'read',name:'Read',verb:'Read'},{id:'st',name:'Stretch',verb:'Stretched'},{id:'gt',name:'Guitar',verb:'Played guitar',note:'Keeping it going: weekly and monthly quests only'},{id:'book',name:'Finish a book',verb:'Finished a book'}];
 /* id, period, name, activities that must all be done that day, days needed in the period, runes */
 const QUESTS=[
  ['qd-ex','d','Work out (hockey counts)',['ex'],1,20],
  ['qd-med','d','Meditate',['med'],1,15],
  ['qd-read','d','Read',['read'],1,15],
+ ['qd-st','d','Stretch',['st'],1,10],
  ['qd-set','d','Full set: work out, meditate and read in one day',['ex','med','read'],1,30],
  ['qw-ex','w','Work out 4 days',['ex'],4,150],
  ['qw-hk','w','Play hockey',['hk'],1,100],
  ['qw-med','w','Meditate 5 days',['med'],5,120],
  ['qw-read','w','Read 5 days',['read'],5,120],
+ ['qw-st','w','Stretch 4 days',['st'],4,80],
  ['qw-set','w','Full set on 3 days',['ex','med','read'],3,150],
  ['qw-gt','w','Play guitar 4 days',['gt'],4,60],
  ['qm-ex','m','Work out 16 days',['ex'],16,600],
  ['qm-hk','m','Four hockey games',['hk'],4,400],
  ['qm-med','m','Meditate 20 days',['med'],20,500],
  ['qm-read','m','Read 20 days',['read'],20,500],
+ ['qm-st','m','Stretch 16 days',['st'],16,300],
  ['qm-gt','m','Play guitar 16 days',['gt'],16,250],
  ['qm-book','m','Finish a book',['book'],1,400]].map(([id,period,name,acts,target,pay])=>({id,period,name,acts,target,pay}));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -236,7 +239,7 @@ const LV={s:['Small',50],m:['Medium',100],i:['Important',200],x:['Major',400]};
 const TODOS=[['Book a dentist appointment','i'],['Take the car into the auto shop','i'],['Get hockey skates sharpened','s']];
 const todos=()=>TODOS.map(([name,lv])=>({id:uid(),name,lv,pay:LV[lv][1],added:today(),done:null}));
 
-function fresh(rate=40){return{v:7,at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
+function fresh(rate=40){return{v:8,at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
   acts:clone(ACTS),alog:{},quests:clone(QUESTS),
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate})),spent:[]}}
 
@@ -262,6 +265,12 @@ function up(x){
   if(x.v<6){x.todos=x.todos||todos();x.v=6}
   /* v7: renamed to Habit Wizard; tickets became runes */
   if(x.v<7){for(const h of x.habits)if(h.note==="Meals you claim from the prize counter don\'t count as a slip.")h.note="Meals you claim from the rune shop don't count as a slip.";x.v=7}
+  /* v8: stretching is a healthy habit of its own and does not count as a workout; reuse a Stretch you added yourself */
+  if(x.v<8){let a=x.acts.find(a=>a.name.trim().toLowerCase()==='stretch');
+    if(a){a.counts=[];if(a.note==='Also counts as a workout')a.note=''}
+    else{a=clone(ACTS.find(a=>a.id==='st'));x.acts.splice(Math.max(0,x.acts.findIndex(a=>a.id==='gt')),0,a)}
+    for(const q of QUESTS)if(q.acts[0]==='st'&&!x.quests.some(y=>y.id===q.id)){const i=x.quests.findIndex(y=>y.id===q.id.replace('-st','-read'));x.quests.splice(i<0?x.quests.length:i+1,0,{...clone(q),acts:[a.id]})}
+    x.v=8}
   return x}
 function reprice(x){for(const p of x.prizes)if(p.usd)p.cost=Math.round(p.usd*x.rate)}
 
@@ -275,7 +284,7 @@ function sample(){
   [[-1,2],[-3,1],[-6,3],[0,1]].forEach(([o,n])=>s.crave[a.id][add(t,o)]=n);
   [[-2,1],[-9,2]].forEach(([o,n])=>s.crave[b.id][add(t,o)]=n);
   const lg=(id,offs)=>{s.alog[id]={};offs.forEach(o=>s.alog[id][add(t,-o)]=1)};
-  lg('ex',[0,1,3,5,8,10,12,15,17,19]);lg('hk',[6,13,20]);lg('med',[0,1,2,3,4,6,7,8,9,11,12,14,16,18]);lg('read',[1,2,4,5,6,8,9,10,13,15,16,19]);lg('book',[11]);
+  lg('ex',[0,1,3,5,8,10,12,15,17,19]);lg('hk',[6,13,20]);lg('med',[0,1,2,3,4,6,7,8,9,11,12,14,16,18]);lg('read',[1,2,4,5,6,8,9,10,13,15,16,19]);lg('st',[0,2,3,7,9,12,14]);lg('book',[11]);
   s.todos[2].done=add(t,-2);s.todos.push({id:'t4',name:'Renew passport',lv:'x',pay:400,added:add(t,-10),done:null});
   s.spent=[{id:'r1',name:'Lunch out at work',cost:400,usd:16,on:add(t,-5)}];
   return s}
@@ -448,14 +457,14 @@ function vToday(E){
       <label>Already clean (days)<input name="prior" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label></div>
       <button type="submit" class="go">Add habit</button></form></article>`;
   const acts=S.acts.filter(a=>!a.archived).map(a=>{
-    const l=S.alog[a.id]||{},on=!!l[t],via=!on&&E.did(a.id,t)&&S.acts.find(x=>(x.counts||[]).includes(a.id)&&(S.alog[x.id]||{})[t]);
+    const l=S.alog[a.id]||{},done=E.did(a.id,t);
     const cells=Array.from({length:7},(_,i)=>{const d=add(t,i-6),c=l[d]?'c':E.did(a.id,d)?'v':'';
-      return`<button type="button" class="${c}${d===t?' t':''}" data-act="${a.id}|${d}" aria-label="${nice(d)}: ${c==='c'?'done':c==='v'?'done through another activity':'not done'}, tap to change">${pd(d).getDate()}</button>`}).join('');
+      return`<button type="button" class="${c}${d===t?' t':''}" data-act="${a.id}|${d}" aria-label="${nice(d)}: ${c==='c'?'done':c==='v'?'done':'not done'}, tap to change">${pd(d).getDate()}</button>`}).join('');
     const qs=S.quests.filter(q=>!q.archived&&q.acts.length===1&&q.acts[0]===a.id&&q.period==='d');
     return`<article class="card act"><div class="row1"><h3>${esc(a.name)}</h3>${qs.length?`<span class="pay">+${fmt(qs.reduce((x,q)=>x+q.pay,0))}</span>`:''}</div>
       ${a.note?`<p class="hn">${esc(a.note)}</p>`:''}
       <div class="days d7">${cells}</div>
-      <button type="button" class="go${on||via?' on':''}" data-act="${a.id}|${t}">${on?`${esc(a.verb)} today ✓`:via?`Done today through ${esc(via.name.toLowerCase())}`:`${esc(a.verb)} today`}</button></article>`}).join('');
+      <button type="button" class="go${done?' on':''}" data-act="${a.id}|${t}">${esc(a.verb)} today${done?' ✓':''}</button></article>`}).join('');
   const qd=S.quests.filter(q=>!q.archived&&q.period==='d'),qn=qd.filter(q=>E.hit(q,t)).length;
   const ac=E.allClean(t);
   return`<h2>Today, ${pd(t).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h2>
