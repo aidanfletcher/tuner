@@ -619,6 +619,10 @@ V.addEventListener('submit',e=>{
   else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, rewards repriced')}
 });
 V.addEventListener('input',e=>{if(e.target.id==='qPer'){const q=$('#qPay');if(q)q.placeholder=PAY.goal[e.target.value]}if(e.target.id==='pUsd'){const c=$('#pCost');if(c)c.placeholder=e.target.value?fmt(Math.round(+e.target.value*S.rate)):'auto'}});
+/* phones: slide the painting so the tip of the wizard's hat (68% across it) sits just inside the right edge */
+{const top=$('.top'),art=top.querySelector('.art'),narrow=matchMedia('(max-width:600px)');
+ const fit=()=>{if(!narrow.matches){art.style.objectPosition='';return}const w=top.clientWidth,iw=top.clientHeight*2576/644;art.style.objectPosition=`${Math.round(w-8-.679*iw)}px 100%`};
+ const fitObs=new ResizeObserver(fit);fitObs.observe(top);narrow.addEventListener('change',fit);fit()}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 let day=today();setInterval(()=>{if(today()!==day){day=today();render()}},60000);
 render();
