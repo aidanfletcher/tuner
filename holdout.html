@@ -170,7 +170,7 @@ const PER={d:'Daily',w:'Weekly',m:'Monthly'};
 const TIER=c=>c<30?'Treat':c<300?'Splurge':'Big one';
 const PRIZES=[['Fancy coffee run',7],['Lunch out at work',16],['New book or game',40],['New hoodie',65],['Concert tickets',120],['Good sneakers',140],['Weekend getaway',450],['A real trip',1500]];
 /* name, tickets per clean day, $ it used to cost per day (estimate), note */
-const HABITS=[['Vaping',15,4,''],['Smoking weed',15,10,''],['Eating out',10,15,"Meals you claim from the prize counter don't count as a slip."]];
+const HABITS=[['Vaping',15,9.6,''],['Smoking weed',15,10,''],['Eating out',10,15,"Meals you claim from the prize counter don't count as a slip."]];
 const ACTS=[{id:'ex',name:'Exercise',verb:'Worked out'},{id:'hk',name:'Hockey',verb:'Played hockey',counts:['ex'],note:'Also counts as a workout'},{id:'med',name:'Meditate',verb:'Meditated'},{id:'read',name:'Read',verb:'Read'},{id:'book',name:'Finish a book',verb:'Finished a book'}];
 /* id, period, name, activities that must all be done that day, days needed in the period, tickets */
 const QUESTS=[
@@ -190,13 +190,14 @@ const QUESTS=[
  ['qm-book','m','Finish a book',['book'],1,400]].map(([id,period,name,acts,target,pay])=>({id,period,name,acts,target,pay}));
 const clone=o=>JSON.parse(JSON.stringify(o));
 
-function fresh(rate=40){return{v:2,at:Date.now(),rate,habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
+function fresh(rate=40){return{v:3,at:Date.now(),rate,habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
   acts:clone(ACTS),alog:{},quests:clone(QUESTS),goals:[],glog:{},
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate})),spent:[]}}
 
 /* older saves: keep their history and earnings, add the quest system and the three habits */
 function up(x){
-  if(!x||x.acts)return x;
+  if(!x)return x;
+  if(!x.acts){
   x.acts=clone(ACTS);x.alog=x.alog||{};x.quests=clone(QUESTS);
   (x.goals||[]).forEach(g=>g.archived=true);x.goals=x.goals||[];x.glog=x.glog||{};
   for(const[name,pay,cost,note]of HABITS){
@@ -204,7 +205,10 @@ function up(x){
     if(h){h.pay=h.pay||pay;h.note=h.note||note}else x.habits.push({id:uid(),name,pay,cost,note,created:today(),prior:0});
   }
   if(x.rate===25){x.rate=40;reprice(x)}
-  x.v=2;return x}
+  x.v=2}
+  /* v3: vaping cost was a $4 guess, now $9.60 a day ($48 every 5 days) */
+  if((x.v||1)<3){for(const h of x.habits)if(h.name.trim().toLowerCase()==='vaping'&&+h.cost===4)h.cost=9.6;x.v=3}
+  return x}
 function reprice(x){for(const p of x.prizes)if(p.usd)p.cost=Math.round(p.usd*x.rate)}
 
 function sample(){
@@ -344,7 +348,7 @@ function vToday(E){
       <details class="ed"><summary>Edit or retire</summary>
         <form class="form" data-edit="${h.id}">
           <label>Habit<input name="name" value="${esc(h.name)}" required maxlength="60"></label>
-          <div class="two"><label>It cost me per day ($)<input name="cost" type="number" min="0" step="0.5" inputmode="decimal" value="${+h.cost||0}"></label>
+          <div class="two"><label>It cost me per day ($)<input name="cost" type="number" min="0" step="0.01" inputmode="decimal" value="${+h.cost||0}"></label>
           <label>Tickets per clean day<input name="pay" type="number" min="1" max="500" step="1" inputmode="numeric" value="${+h.pay||PAY.clean}"></label></div>
           <div class="two"><button type="submit">Save</button><button type="button" data-arch="${h.id}">Retire habit</button></div>
         </form></details>
@@ -352,7 +356,7 @@ function vToday(E){
   const add1=`<article class="card addc"><h3>Quit something new</h3><p class="lede" style="margin:4px 0 12px">Tickets start with your first check-in.</p>
     <form class="form" id="addH">
       <label>What are you quitting?<input name="name" required maxlength="60" placeholder="e.g. Energy drinks"></label>
-      <div class="two"><label>Cost per day ($)<input name="cost" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
+      <div class="two"><label>Cost per day ($)<input name="cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
       <label>Already clean (days)<input name="prior" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label></div>
       <button type="submit" class="go">Add habit</button></form></article>`;
   const acts=(S.acts||[]).filter(a=>!a.archived).map(a=>{
