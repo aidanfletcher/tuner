@@ -170,7 +170,7 @@ const PER={d:'Daily',w:'Weekly',m:'Monthly'};
 const TIER=c=>c<30?'Treat':c<300?'Splurge':'Big one';
 const PRIZES=[['Fancy coffee run',7],['Lunch out at work',16],['New book or game',40],['New hoodie',65],['Concert tickets',120],['Good sneakers',140],['Weekend getaway',450],['A real trip',1500]];
 /* name, tickets per clean day, $ it used to cost per day (estimate), note */
-const HABITS=[['Vaping',15,9.6,''],['Smoking weed',15,10,''],['Eating out',10,15,"Meals you claim from the prize counter don't count as a slip."]];
+const HABITS=[['Vaping',15,9.6,''],['Smoking weed',15,1.32,''],['Eating out',10,12.57,"Meals you claim from the prize counter don't count as a slip."]];
 const ACTS=[{id:'ex',name:'Exercise',verb:'Worked out'},{id:'hk',name:'Hockey',verb:'Played hockey',counts:['ex'],note:'Also counts as a workout'},{id:'med',name:'Meditate',verb:'Meditated'},{id:'read',name:'Read',verb:'Read'},{id:'book',name:'Finish a book',verb:'Finished a book'}];
 /* id, period, name, activities that must all be done that day, days needed in the period, tickets */
 const QUESTS=[
@@ -190,7 +190,7 @@ const QUESTS=[
  ['qm-book','m','Finish a book',['book'],1,400]].map(([id,period,name,acts,target,pay])=>({id,period,name,acts,target,pay}));
 const clone=o=>JSON.parse(JSON.stringify(o));
 
-function fresh(rate=40){return{v:3,at:Date.now(),rate,habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
+function fresh(rate=40){return{v:4,at:Date.now(),rate,habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
   acts:clone(ACTS),alog:{},quests:clone(QUESTS),goals:[],glog:{},
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate})),spent:[]}}
 
@@ -208,6 +208,8 @@ function up(x){
   x.v=2}
   /* v3: vaping cost was a $4 guess, now $9.60 a day ($48 every 5 days) */
   if((x.v||1)<3){for(const h of x.habits)if(h.name.trim().toLowerCase()==='vaping'&&+h.cost===4)h.cost=9.6;x.v=3}
+  /* v4: weed $40 a month = $1.32 a day; eating out $16 on 5-6 days a week = $12.57 a day */
+  if(x.v<4){for(const h of x.habits){const n=h.name.trim().toLowerCase();if(n==='smoking weed'&&+h.cost===10)h.cost=1.32;if(n==='eating out'&&+h.cost===15)h.cost=12.57}x.v=4}
   return x}
 function reprice(x){for(const p of x.prizes)if(p.usd)p.cost=Math.round(p.usd*x.rate)}
 
