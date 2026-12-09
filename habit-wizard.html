@@ -3,154 +3,202 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Holdout</title>
-<meta name="claude:search" content="Holdout is a habit-quitting tracker that pays you in tickets. Check in each day you stay clean of the habits you are quitting, log healthy habits like exercise, meditation and reading, tick off one-time tasks you have been putting off, and complete daily, weekly and monthly quests to earn tickets, then spend them at a prize counter of real-life rewards like lunch out, clothes or a trip. Looks like an arcade prize counter with ticket stubs and streak ribbons.">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<title>Habit Wizard</title>
+<meta name="claude:search" content="Habit Wizard is a habit-quitting tracker styled like a 1970s storybook fantasy painting. Check in each day you stay clean of habits you are quitting, cast healthy habits like exercise, meditation and reading, finish one-time quest scrolls, and complete daily, weekly and monthly quests. Earning sends glowing scrolls up into an XP bar that raises your wizard level, and rune stones you earn are spent in a rune shop of real-life rewards like lunch out, clothes or a trip.">
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Alegreya:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday, a little arcade: proud of you, never preachy
-   IDEA the arcade prize counter: clean days spit out tickets, tickets buy prizes you actually want
-   PICTURE the ticket stub with your balance, and streak ribbons of filled day cells per habit
-   COLOUR white ground, ticket yellow band, ink violet for clean days, hot pink for slips and the accent
-   TYPE Bungee for balance and titles, Archivo for everything else
-   LAYOUT yellow band (title, ticket, next prize, tabs) then one working column; phone stacks the same */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15111e);--ink:light-dark(#1d1630,#f3eff9);--mute:light-dark(#655d78,#a89fbe);--line:light-dark(#e4def0,#2f2842);--card:light-dark(#f7f4fc,#1e1929);--tk:#ffcf3d;--tkd:#e0a800;--vi:light-dark(#5b3cc4,#9b80ff);--hot:#ff3d6e}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE everyday, storybook: a wise old wizard who is proud of you, never preachy
+   IDEA a 1970s fantasy paperback cover: you are the wizard, habits are wards and spells, rewards cost rune stones
+   PICTURE a painted night scene of a wizard watching sparkling stars by a stone tower; scrolls float up into the XP bar
+   COLOUR ultramarine starry sky, candle gold, parchment cards on dark blue stone, moss green, cobalt and rust robes
+   TYPE Caprasimo (chunky 70s display) for titles and figures, Alegreya for text
+   LAYOUT painted scene band with title and tabs, a pinned rune and XP bar, then one working column; phone stacks the same */
+:root{color-scheme:dark;--bg:#1e2a63;--ink:#fff6e0;--mute:#c8cdf0;--line:rgba(255,246,224,.22);--card:#f1e2bf;--vi:#2f3fd0;--moss:#5e7a35;--hot:#a5532f;--gold:#ffd27a;--night:#111a46}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+body{background-color:var(--bg);background-image:linear-gradient(rgba(8,12,40,.32) 2px,transparent 2px),linear-gradient(90deg,rgba(8,12,40,.18) 2px,transparent 2px);background-size:100% 24px,64px 24px;color:var(--ink);font:17px/1.5 Alegreya,Georgia,serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;font-weight:600}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--vi);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:transparent;padding:0 14px;font-weight:800}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
-input,select,textarea{font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px}
+input,select,textarea{font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid #d6bf8e;background:#fbf3dc;color:#3a2614;padding:0 12px}
 textarea{padding:10px 12px;width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace}
-.top{background:var(--tk);color:#1d1630;padding:20px max(4vw,16px) 0}
-.in{max-width:1000px;margin:0 auto}
-.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 24px;align-items:end}
-h1{font:400 clamp(34px,6vw,48px)/1 Bungee,sans-serif;margin:0;letter-spacing:-.01em}
-.sub{margin:6px 0 0;font-weight:600;max-width:34em}
-.tix{position:relative;background:#fff6da;border:2px dashed #1d1630;border-radius:6px;padding:12px 26px;text-align:center;min-width:220px;box-shadow:6px 6px 0 #1d1630}
-.tix::before,.tix::after{content:"";position:absolute;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:var(--tk);border:2px solid #1d1630}
-.tix::before{left:-12px;clip-path:inset(0 0 0 50%)}.tix::after{right:-12px;clip-path:inset(0 50% 0 0)}
-.tix b{display:block;font:400 clamp(44px,9vw,64px)/1 Bungee,sans-serif;font-variant-numeric:tabular-nums}
-.tix small{font-weight:800;font-size:13px}
-.next{margin-top:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-weight:600}
-.bar{height:12px;border-radius:6px;background:color-mix(in srgb,#1d1630 14%,transparent);overflow:hidden;flex:1 1 180px}
-.bar i{display:block;height:100%;background:#1d1630;border-radius:6px;transition:width .4s}
-.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
-.tabs a{flex:none;color:#1d1630;text-decoration:none;font-weight:800;padding:12px 16px;border-radius:12px 12px 0 0}
-.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.top{position:relative;overflow:hidden;background:#14247e;color:var(--ink);padding:22px max(4vw,16px) 0;min-height:250px;display:flex}
+.top>svg{position:absolute;inset:0;width:100%;height:100%}
+.in{max-width:1000px;margin:0 auto;width:100%}
+.top .in{position:relative;display:flex;flex-direction:column}
+.tw{max-width:min(62%,520px)}
+h1{font:400 clamp(36px,6vw,52px)/1.02 Caprasimo,Georgia,serif;margin:0;letter-spacing:-.01em;text-shadow:0 3px 0 #0e1a5c,0 0 22px rgba(14,26,92,.9)}
+.sub{margin:6px 0 0;font-weight:700;text-shadow:0 1px 2px #0e1a5c}
+.next{margin-top:12px;display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;font-weight:700;font-size:15px;background:rgba(14,22,72,.62);border-radius:12px;padding:8px 12px}
+.next .bar{background:rgba(255,246,224,.2);height:8px}
+.next .bar i{background:var(--gold)}
+.bar{height:12px;border-radius:6px;background:rgba(58,38,20,.15);overflow:hidden;flex:1 1 140px}
+.bar i{display:block;height:100%;border-radius:6px;transition:width .5s ease-out}
+.tabs{display:flex;gap:4px;margin-top:auto;padding-top:16px;overflow-x:auto}
+.tabs a{flex:none;color:var(--ink);text-decoration:none;font-weight:800;padding:10px 16px;border-radius:12px 12px 0 0;background:rgba(14,22,72,.7)}
+.tabs a[aria-current=page]{background:var(--night);color:var(--gold)}
+.hud{position:sticky;top:0;z-index:4;background:var(--night);border-bottom:2px solid #2f58d8;padding:8px max(4vw,16px)}
+.hud .in{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.runes{position:relative;display:flex;align-items:center;gap:7px;border:1.5px solid var(--gold);border-radius:999px;padding:4px 14px 4px 7px;white-space:nowrap}
+.runes b{font:400 22px/1 Caprasimo,Georgia,serif}
+.runes span{font-size:14px;font-weight:700}
+.xp{flex:1 1 220px;display:grid;gap:3px}
+.xp div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:800}
+.xp div:first-child span:last-child{font-weight:700;color:var(--mute)}
+.xp .bar{background:rgba(255,246,224,.16);flex:none}
+.xp .bar i{background:linear-gradient(90deg,var(--gold),#fff6e0);box-shadow:0 0 10px var(--gold)}
+.pop{position:absolute;right:10px;top:-6px;font:400 17px Caprasimo,serif;color:var(--gold);pointer-events:none;animation:pop 1.4s ease-out forwards}
+@keyframes pop{0%{transform:translateY(8px);opacity:0}20%{transform:translateY(-6px);opacity:1}80%{opacity:1}100%{transform:translateY(-20px);opacity:0}}
+.bub{position:fixed;z-index:20;pointer-events:none;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(255,236,180,.6),rgba(255,210,122,.15) 70%);border:1.5px solid var(--gold);box-shadow:0 0 14px rgba(255,210,122,.7);animation:rise 1.2s ease-in both}
+@keyframes rise{0%{transform:translate(0,0) scale(.6);opacity:0}12%{transform:translate(0,-12px) scale(1);opacity:1}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
+@keyframes twinkle{0%,100%{opacity:.5}50%{opacity:1}}
+.glint{animation:twinkle 3.4s ease-in-out infinite}
 main{padding:24px max(4vw,16px) 64px}
-h2{font:400 26px/1.1 Bungee,sans-serif;margin:0 0 4px}
-h3{font-size:18px;margin:0}
+h2{font:400 30px/1.1 Caprasimo,Georgia,serif;margin:0 0 4px;color:var(--gold)}
+h3{font-size:19px;margin:0}
 .lede{color:var(--mute);margin:0 0 18px}
-.note{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+.card,.goal,.prz,.todo,.figs>div,.tiers>div,.note,.ledw,dialog{--ink:#3a2614;--mute:#6b4e2e;--line:#d6bf8e;background:var(--card);color:var(--ink);border:0;box-shadow:inset 0 0 0 2px #d6bf8e,0 6px 18px rgba(8,12,40,.45)}
+.note{border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
-.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px}
+.card{border-radius:16px;padding:16px}
 .hab .row1{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
-.streak{font:400 34px/1 Bungee,sans-serif;color:var(--vi);white-space:nowrap}
-.streak small{font:600 14px Archivo,sans-serif;color:var(--mute)}
+.streak{font:400 34px/1 Caprasimo,Georgia,serif;color:var(--moss);white-space:nowrap}
+.streak small{font:700 15px Alegreya,serif;color:var(--mute)}
 .days{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:3px;margin:14px 0 4px}
-.days button{min-height:30px;padding:0;border-radius:5px;border:1.5px solid var(--line);background:transparent;font-size:11px;color:var(--mute)}
-.days button.c{background:var(--vi);border-color:var(--vi);color:transparent}
-.days button.s{background:var(--hot);border-color:var(--hot);color:#fff}
+.days button{min-height:30px;padding:0;border-radius:5px;border:1.5px solid var(--line);background:transparent;font-size:12px;font-weight:700;color:var(--mute)}
+.days button.c{background:var(--moss);border-color:var(--moss);color:transparent}
+.days button.s{background:var(--hot);border-color:var(--hot);color:#fff6e0}
 .days button.t{border-color:var(--ink)}
-.days button.v{background:color-mix(in srgb,var(--vi) 35%,transparent);border-color:transparent;color:var(--ink)}
+.days button.v{background:color-mix(in srgb,var(--moss) 35%,transparent);border-color:transparent;color:var(--ink)}
 .d7{grid-template-columns:repeat(7,minmax(0,1fr));margin:12px 0}
 .act .go{width:100%}
-.act .pay{font:400 18px Bungee,sans-serif;color:var(--vi);white-space:nowrap}
-.hn{margin:6px 0 0;font-size:14px;color:var(--mute)}
-.sh{font-size:20px;margin:26px 0 6px}
+.act .pay,.todo .pay,.goal .pay{font:400 19px Caprasimo,Georgia,serif;color:var(--vi);white-space:nowrap}
+.hn{margin:6px 0 0;font-size:15px;color:var(--mute)}
+.sh{font:400 23px/1.1 Caprasimo,Georgia,serif;color:var(--gold);margin:30px 0 6px}
 .ag{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 .chk{display:flex!important;gap:10px;align-items:center}
 .chk input{min-height:0;width:22px;height:22px}
 .todos{display:grid;gap:8px}
-.todo{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px 12px;align-items:center;padding:10px 12px 10px 16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.todo{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px 12px;align-items:center;padding:10px 12px 10px 16px;border-radius:14px}
 .todo b{display:block}
-.todo span{font-size:14px;color:var(--mute)}
-.todo .pay{font:400 18px Bungee,sans-serif;color:var(--vi);white-space:nowrap}
-.todo .rm{min-height:36px;border:0;background:none;color:var(--mute);font-weight:400;text-decoration:underline;padding:0 4px}
+.todo span{font-size:15px;color:var(--mute)}
+.todo .rm,.goal .rm,.prz .rm{min-height:36px;border:0;background:none;color:var(--mute);font-weight:500;text-decoration:underline;padding:0 4px}
+.goal .rm{margin-left:auto}
 .todo.fin b{text-decoration:line-through;color:var(--mute)}
-.addt{grid-template-columns:minmax(0,1fr) auto auto;border-style:dashed;background:transparent}
+.addc,.addt{--ink:#fff6e0;--mute:#c8cdf0;--line:rgba(255,246,224,.3);background:rgba(241,226,191,.07);color:var(--ink);box-shadow:none;border:1.5px dashed rgba(255,246,224,.45)}
+.addt{grid-template-columns:minmax(0,1fr) auto auto}
 @media(max-width:600px){.todo{grid-template-columns:minmax(0,1fr) auto}.todo .rm{justify-self:start}.addt{grid-template-columns:minmax(0,1fr) auto}.addt input{grid-column:1/-1}}
-.goal .rm{min-height:36px;border:0;background:none;color:var(--mute);font-weight:400;text-decoration:underline;margin-left:auto}
 .days button[disabled]{opacity:1;cursor:default}
 .dl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
-.go{background:var(--vi);border-color:var(--vi);color:#fff}
-.go.on{background:transparent;color:var(--vi)}
-.slip.on{background:var(--hot);border-color:var(--hot);color:#fff}
-.crave{grid-column:1/-1}
-.meta{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:10px}
+.go{background:var(--vi);border-color:var(--vi);color:#fff6e0;box-shadow:0 3px 0 #1a2590}
+.go.on{background:transparent;color:var(--moss);border-color:var(--moss);box-shadow:none}
+.slip{border-color:var(--hot);color:var(--hot)}
+.slip.on{background:var(--hot);border-color:var(--hot);color:#fff6e0}
+.crave{grid-column:1/-1;border-color:var(--line)}
+.meta{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:15px;color:var(--mute);margin-top:10px}
 .meta b{color:var(--ink)}
 details.ed{margin-top:8px}
-details.ed summary{cursor:pointer;font-size:14px;color:var(--mute);padding:6px 0}
+details.ed summary{cursor:pointer;font-size:15px;color:var(--mute);padding:6px 0}
 .form{display:grid;gap:10px;align-content:start}
-.form label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.form label{display:grid;gap:4px;font-size:15px;font-weight:700}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.addc{border-style:dashed;background:transparent}
 .sec{margin-top:36px}
 .gl{display:grid;gap:10px}
-.goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
-.goal.done{border-color:var(--vi)}
-.goal .pay{font:400 18px Bungee,sans-serif;white-space:nowrap;text-align:right}
-.goal.done .pay{color:var(--vi)}
-.goal .bar{grid-column:1/-1;background:var(--line);height:8px}
-.goal .bar i{background:var(--vi)}
-.goal .ctl{display:flex;gap:6px;align-items:center;grid-column:1/-1;flex-wrap:wrap;font-size:14px;color:var(--mute)}
-.goal .ctl button{min-width:44px}
-.per{display:inline-block;font-size:13px;font-weight:800;border-radius:6px;padding:1px 8px;margin-right:6px;background:var(--line);vertical-align:2px}
-.prz{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;position:relative}
-.prz .tag{font-size:13px;font-weight:800;color:var(--mute)}
-.prz .cost{font:400 28px/1 Bungee,sans-serif;white-space:nowrap}
-.prz .cost small{font:600 14px Archivo,sans-serif;color:var(--mute)}
-.prz .bar{background:var(--line);flex:none}
+.goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 16px;border-radius:14px}
+.goal.done{box-shadow:inset 0 0 0 2.5px var(--moss),0 6px 18px rgba(8,12,40,.45)}
+.goal .pay{text-align:right}
+.goal.done .pay{color:var(--moss)}
+.goal .bar{grid-column:1/-1;height:8px}
+.goal .bar i{background:var(--moss)}
+.goal .ctl{display:flex;gap:6px;align-items:center;grid-column:1/-1;flex-wrap:wrap;font-size:15px;color:var(--mute)}
+.prz{display:flex;flex-direction:column;gap:10px;border-radius:16px;padding:16px;position:relative}
+.prz .tag{font-size:14px;font-weight:800;color:var(--mute)}
+.prz .cost{font:400 28px/1 Caprasimo,Georgia,serif;white-space:nowrap}
+.prz .cost small{font:700 15px Alegreya,serif;color:var(--mute)}
+.prz .bar{flex:none}
 .prz .bar i{background:var(--hot)}
-.prz.ok{border-color:var(--hot)}
-.prz .redeem{margin-top:auto}
-.prz .rm{min-height:36px;border:0;background:none;color:var(--mute);font-weight:400;font-size:14px;align-self:flex-start;padding:0 4px;text-decoration:underline}
-.prz.ok .redeem{background:var(--hot);border-color:var(--hot);color:#fff}
+.prz.ok{box-shadow:inset 0 0 0 2.5px var(--hot),0 6px 18px rgba(8,12,40,.45)}
+.prz .redeem{margin-top:auto;border-color:var(--line)}
+.prz .rm{align-self:flex-start;font-size:14px}
+.prz.ok .redeem{background:var(--hot);border-color:var(--hot);color:#fff6e0}
 .tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-bottom:22px}
-.tiers div{border-radius:12px;padding:12px 14px;background:var(--card);border:1.5px solid var(--line);font-size:14px;color:var(--mute)}
-.tiers b{display:block;color:var(--ink);font-size:16px}
+.tiers div{border-radius:12px;padding:12px 14px;font-size:15px;color:var(--mute)}
+.tiers b{display:block;color:var(--ink);font-size:17px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-bottom:24px}
-.figs div{background:var(--card);border-radius:14px;padding:14px 16px;border:1.5px solid var(--line)}
-.figs b{display:block;font:400 28px/1.1 Bungee,sans-serif;white-space:nowrap}
-.figs span{font-size:14px;color:var(--mute)}
-.led{width:100%;border-collapse:collapse;font-size:15px}
+.figs div{border-radius:14px;padding:14px 16px}
+.figs b{display:block;font:400 28px/1.1 Caprasimo,Georgia,serif;white-space:nowrap}
+.figs span{font-size:15px;color:var(--mute)}
+.ledw{border-radius:14px;padding:4px 14px}
+.led{width:100%;border-collapse:collapse;font-size:16px}
 .led td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.led tr:last-child td{border-bottom:0}
 .led td:first-child{color:var(--mute);white-space:nowrap;width:1%}
 .led td:last-child{text-align:right;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .led .neg{color:var(--hot)}
 .scroll{overflow-x:auto}
 .empty{color:var(--mute);padding:20px;border:1.5px dashed var(--line);border-radius:14px;text-align:center}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,200%);visibility:hidden;background:#1d1630;color:#fff;border:2px solid var(--tk);border-radius:12px;padding:12px 18px;font-weight:700;max-width:calc(100vw - 32px);transition:transform .3s;z-index:9}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,200%);visibility:hidden;background:var(--night);color:#fff6e0;border:2px solid var(--gold);border-radius:12px;padding:12px 18px;font-weight:700;max-width:calc(100vw - 32px);transition:transform .3s;z-index:9}
 .toast.on{transform:translate(-50%,0);visibility:visible}
-.toast b{color:var(--tk);font-family:Bungee,sans-serif;font-weight:400}
-dialog{border:0;border-radius:16px;padding:22px;max-width:min(92vw,420px);background:var(--bg);color:var(--ink);box-shadow:0 12px 40px #0006}
-dialog::backdrop{background:#0008}
+.toast b{color:var(--gold);font-family:Caprasimo,serif;font-weight:400}
+dialog{border-radius:16px;padding:22px;max-width:min(92vw,420px)}
+dialog::backdrop{background:rgba(8,12,40,.7)}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
-.sync{font-size:13px;color:var(--mute);margin-top:28px}
-@media(max-width:600px){.hd{grid-template-columns:minmax(0,1fr)}.tix{justify-self:start;margin-left:12px}.two{grid-template-columns:minmax(0,1fr)}.days button{min-height:26px}}
-@media(prefers-reduced-motion:reduce){.toast,.bar i{transition:none}}
+.sync{font-size:14px;color:var(--mute);margin-top:28px}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.days button{min-height:26px}.tw{max-width:72%}.top{min-height:280px}}
+@media(prefers-reduced-motion:reduce){.toast,.bar i{transition:none}.glint,.pop{animation:none}}
 </style>
 </head>
 <body>
 <header class="top">
+  <svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14247e"/><stop offset=".55" stop-color="#2f58d8"/><stop offset=".86" stop-color="#b5a3e6"/></linearGradient>
+      <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+      <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#cfe0ff" stop-opacity=".8"/><stop offset="1" stop-color="#7fa6ff" stop-opacity="0"/></radialGradient>
+      <path id="spark" d="M0 -16 L1.8 -1.8 L16 0 L1.8 1.8 L0 16 L-1.8 1.8 L-16 0 L-1.8 -1.8Z" fill="#f4f8ff"/>
+    </defs>
+    <rect width="1200" height="300" fill="url(#sky)"/>
+    <g filter="url(#soft)" opacity=".75"><ellipse cx="120" cy="10" rx="220" ry="40" fill="#9a4a2a"/><ellipse cx="560" cy="0" rx="260" ry="44" fill="#8e4026"/><ellipse cx="1050" cy="30" rx="220" ry="50" fill="#9a4a2a"/><ellipse cx="820" cy="40" rx="90" ry="22" fill="#2a3fb0"/></g>
+    <g id="stars"></g>
+    <g class="glint"><circle cx="600" cy="112" r="20" fill="url(#glow)"/><use href="#spark" x="600" y="112"/></g>
+    <g class="glint" style="animation-delay:1.1s"><circle cx="660" cy="160" r="13" fill="url(#glow)"/><use href="#spark" transform="translate(660 160) scale(.7)"/></g>
+    <g class="glint" style="animation-delay:2s"><circle cx="545" cy="175" r="11" fill="url(#glow)"/><use href="#spark" transform="translate(545 175) scale(.55)"/></g>
+    <g class="glint" style="animation-delay:.6s"><circle cx="930" cy="70" r="10" fill="url(#glow)"/><use href="#spark" transform="translate(930 70) scale(.5)"/></g>
+    <path d="M0 228 C160 210 320 220 480 224 C680 230 880 212 1200 222 L1200 300 L0 300Z" fill="#8f86c9"/>
+    <path d="M0 246 C200 232 380 240 560 248 C760 256 960 240 1200 246 L1200 300 L0 300Z" fill="#5e7a35"/>
+    <path d="M300 256 C380 246 460 250 540 258 L540 300 L300 300Z" fill="#2e4a22"/>
+    <g transform="translate(430 0)"><rect x="0" y="150" width="44" height="112" fill="#c49a74"/><rect x="29" y="150" width="15" height="112" fill="#9c7456"/><path d="M-3 150h50v-10h-7v6h-7v-6h-7v6h-7v-6h-7v6h-7v-6h-8z" fill="#c49a74"/><rect x="14" y="172" width="5" height="11" fill="#3a2614"/><rect x="19" y="210" width="5" height="11" fill="#3a2614"/></g>
+    <path d="M0 266 L600 258 L1200 264 L1200 300 L0 300Z" fill="#a8805c"/>
+    <path d="M0 276h1200M0 288h1200" stroke="#7a5638" stroke-width="1.6"/>
+    <g transform="translate(735 4) scale(1.2)">
+      <path d="M-24 238 C-26 200 -20 168 -12 150 L12 150 C20 168 26 200 24 238Z" fill="#5f6b22"/>
+      <path d="M-12 150 C-8 180 -10 210 -14 238 M2 152 C4 186 2 214 4 238 M12 152 C16 184 18 210 16 238" stroke="#7d8a34" stroke-width="2.2" fill="none"/>
+      <path d="M12 150 C20 168 26 200 24 238 L14 238 C16 205 12 175 6 152Z" fill="#4a5419"/>
+      <path d="M-10 146 C-12 156 -14 162 -10 168 M10 146 C12 156 14 162 10 168" stroke="#e8e4da" stroke-width="3" fill="none"/>
+      <ellipse cx="0" cy="144" rx="30" ry="6" fill="#55601d"/>
+      <path d="M-12 143 C-10 124 -4 112 4 104 C10 98 20 96 32 100 C22 102 14 108 12 118 C11 128 12 136 12 143Z" fill="#6b7828"/>
+      <path d="M4 104 C10 98 20 96 32 100 C22 101 15 106 12 112Z" fill="#7f8d33"/>
+    </g>
+  </svg>
   <div class="in">
-    <div class="hd">
-      <div>
-        <h1>Holdout</h1>
-        <p class="sub">Every clean day prints tickets. Spend them on things you actually want.</p>
-      </div>
-      <div class="tix" aria-live="polite"><b id="bal">0</b><small>tickets to spend</small></div>
+    <div class="tw">
+      <h1>Habit Wizard</h1>
+      <p class="sub">Hold your wards, cast your spells, and trade rune stones for things you actually want.</p>
+      <div class="next" id="next"></div>
     </div>
-    <div class="next" id="next"></div>
     <nav class="tabs" aria-label="Sections">
-      <a href="#today">Today</a><a href="#goals">Quests</a><a href="#prizes">Prize counter</a><a href="#ledger">Ledger</a>
+      <a href="#today">Today</a><a href="#goals">Quests</a><a href="#prizes">Rune shop</a><a href="#ledger">Grimoire</a>
     </nav>
   </div>
 </header>
+<div class="hud" aria-live="polite">
+  <div class="in">
+    <div class="runes" id="runes"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 7 L12 2 L21 5 L24 14 L19 23 L8 24 L2 16 Z" fill="#b9a487"/><path d="M5 7 L12 2 L21 5 L13 9 Z" fill="#d8c8a8"/><path d="M19 23 L8 24 L2 16 L13 18Z" fill="#8f7a5e"/><path d="M13 8 L13 19 M13 11 L17 8 M13 14 L9 11" stroke="#7fd8ff" stroke-width="2" stroke-linecap="round" fill="none"/></svg><b id="bal">0</b><span>runes</span></div>
+    <div class="xp"><div><span id="lvl">Level 1 · Apprentice</span><span id="xpt">0 / 500 scrolls</span></div><div class="bar" id="xpbar"><i id="xpfill" style="width:0%"></i></div></div>
+  </div>
+</div>
 <main><div class="in" id="view"></div></main>
 <div class="toast" id="toast" role="status"></div>
 <dialog id="dlg"><h3 id="dT"></h3><p id="dB"></p><div class="row"><button id="dNo" type="button">Cancel</button><button id="dYes" class="go" type="button">Confirm</button></div></dialog>
@@ -178,10 +226,10 @@ const MILE=[[3,30],[7,100],[14,200],[30,500],[60,1000],[90,1500],[180,3000],[365
 const PER={d:'Daily',w:'Weekly',m:'Monthly'};
 const TIER=c=>c<30?'Treat':c<300?'Splurge':'Big one';
 const PRIZES=[['Fancy coffee run',7],['Lunch out at work',16],['New book or game',40],['New hoodie',65],['Concert tickets',120],['Good sneakers',140],['Weekend getaway',450],['A real trip',1500]];
-/* name, tickets per clean day, $ it used to cost per day (estimate), note */
-const HABITS=[['Vaping',15,9.6,''],['Smoking weed',15,1.32,''],['Eating out',10,12.57,"Meals you claim from the prize counter don't count as a slip."]];
+/* name, runes per clean day, $ it used to cost per day (estimate), note */
+const HABITS=[['Vaping',15,9.6,''],['Smoking weed',15,1.32,''],['Eating out',10,12.57,"Meals you claim from the rune shop don't count as a slip."]];
 const ACTS=[{id:'ex',name:'Exercise',verb:'Worked out'},{id:'hk',name:'Hockey',verb:'Played hockey',counts:['ex'],note:'Also counts as a workout'},{id:'med',name:'Meditate',verb:'Meditated'},{id:'read',name:'Read',verb:'Read'},{id:'gt',name:'Guitar',verb:'Played guitar',note:'Keeping it going: weekly and monthly quests only'},{id:'book',name:'Finish a book',verb:'Finished a book'}];
-/* id, period, name, activities that must all be done that day, days needed in the period, tickets */
+/* id, period, name, activities that must all be done that day, days needed in the period, runes */
 const QUESTS=[
  ['qd-ex','d','Work out (hockey counts)',['ex'],1,20],
  ['qd-med','d','Meditate',['med'],1,15],
@@ -205,7 +253,7 @@ const LV={s:['Small',50],m:['Medium',100],i:['Important',200],x:['Major',400]};
 const TODOS=[['Book a dentist appointment','i'],['Take the car into the auto shop','i'],['Get hockey skates sharpened','s']];
 const todos=()=>TODOS.map(([name,lv])=>({id:uid(),name,lv,pay:LV[lv][1],added:today(),done:null}));
 
-function fresh(rate=40){return{v:6,at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
+function fresh(rate=40){return{v:7,at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
   acts:clone(ACTS),alog:{},quests:clone(QUESTS),goals:[],glog:{},
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate})),spent:[]}}
 
@@ -229,6 +277,8 @@ function up(x){
   if(x.v<5){if(!x.acts.some(a=>a.id==='gt'))x.acts.splice(Math.max(0,x.acts.findIndex(a=>a.id==='book')),0,clone(ACTS.find(a=>a.id==='gt')));
     for(const id of['qw-gt','qm-gt'])if(!x.quests.some(q=>q.id===id))x.quests.push(clone(QUESTS.find(q=>q.id===id)));x.v=5}
   if(x.v<6){x.todos=x.todos||todos();x.v=6}
+  /* v7: renamed to Habit Wizard; tickets became runes */
+  if(x.v<7){for(const h of x.habits)if(h.note==="Meals you claim from the prize counter don\'t count as a slip.")h.note="Meals you claim from the rune shop don't count as a slip.";x.v=7}
   return x}
 function reprice(x){for(const p of x.prizes)if(p.usd)p.cost=Math.round(p.usd*x.rate)}
 
@@ -248,6 +298,7 @@ function sample(){
   return s}
 
 let S=null;
+/* storage keys keep the app's first name so saved progress still loads */
 try{const j=localStorage.getItem('holdout.v1');if(j)S=up(JSON.parse(j))}catch(e){}
 if(!S)S=sample();
 
@@ -342,11 +393,28 @@ let tt;
 function toast(html){const t=$('#toast');t.innerHTML=html;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 function ask(title,body,yes){return new Promise(res=>{const d=$('#dlg');$('#dT').textContent=title;$('#dB').textContent=body;$('#dYes').textContent=yes||'Confirm';
   const done=v=>{d.close();$('#dYes').onclick=$('#dNo').onclick=null;res(v)};$('#dYes').onclick=()=>done(true);$('#dNo').onclick=()=>done(false);d.showModal()})}
+/* XP: every rune earned is also a scroll of XP; spending runes never lowers it. Level n needs 250*n*(n-1) scrolls. */
+const RANKS=[[1,'Apprentice'],[3,'Hedge wizard'],[5,'Adept'],[8,'Sorcerer'],[11,'Archmage'],[15,'Grand archmage'],[20,'Wizard of legend']];
+const need=n=>250*n*(n-1);
+function level(xp){let n=1;while(xp>=need(n+1))n++;return{n,lo:need(n),hi:need(n+1),rank:RANKS.filter(r=>r[0]<=n).pop()[1]}}
+const calm=matchMedia('(prefers-reduced-motion: reduce)');
+let org=null,anim=0,shown=null;
+const SCROLL='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="5" y="4" width="12" height="14" rx="1" fill="#fbf3dc"/><rect x="3" y="2" width="16" height="4" rx="2" fill="#d9b673"/><rect x="3" y="16" width="16" height="4" rx="2" fill="#d9b673"/><path d="M8 9h6M8 12h5" stroke="#8a6a3a" stroke-width="1.3"/></svg>';
 function act(fn){
-  const b0=earnings().bal;fn();persist();render();
-  const b1=earnings().bal,d=b1-b0;
-  if(d>0)toast(`<b>+${fmt(d)}</b> tickets`);else if(d<0)toast(`${fmt(d)} tickets`);
+  const e0=earnings();fn();persist();
+  const e1=earnings(),gain=e1.earned-e0.earned,d=e1.bal-e0.bal,from=org;org=null;
+  const fly=gain>0&&from&&!calm.matches;
+  if(fly)anim++;
+  render();
+  if(!fly){if(d>0)popGain(d);else if(d<0)toast(`${fmt(d)} runes`);return}
+  const bar=$('#xpbar').getBoundingClientRect(),lv=level(shown.xp),tx=bar.left+bar.width*Math.min(1,(shown.xp-lv.lo)/(lv.hi-lv.lo)),ty=bar.top+bar.height/2;
+  const n=gain<50?3:gain<150?4:6,els=[];
+  for(let i=0;i<n;i++){const el=document.createElement('div'),x=from.x+(i-(n-1)/2)*22;el.className='bub';el.innerHTML=SCROLL;
+    el.style.cssText=`left:${x}px;top:${from.y}px;--dx:${Math.round(tx-x)}px;--dy:${Math.round(ty-from.y)}px;animation-delay:${(i*.11).toFixed(2)}s`;document.body.appendChild(el);els.push(el)}
+  setTimeout(()=>{els.forEach(el=>el.remove());anim--;const before=level(shown.xp).n;header(earnings());popGain(d);
+    const after=level(shown.xp);if(after.n>before)toast(`<b>Level ${after.n}!</b> You are now ${/^[AEIOU]/.test(after.rank)?'an':'a'} ${after.rank}.`)},1200+n*110);
 }
+function popGain(d){if(d<=0)return;const r=$('#runes'),p=document.createElement('span');p.className='pop';p.textContent='+'+fmt(d);r.appendChild(p);setTimeout(()=>p.remove(),1500)}
 const route=()=>['today','goals','prizes','ledger'].includes(location.hash.slice(1))?location.hash.slice(1):'today';
 
 /* ---------- views ---------- */
@@ -372,11 +440,11 @@ function vToday(E){
         <form class="form" data-edit="${h.id}">
           <label>Habit<input name="name" value="${esc(h.name)}" required maxlength="60"></label>
           <div class="two"><label>It cost me per day ($)<input name="cost" type="number" min="0" step="0.01" inputmode="decimal" value="${+h.cost||0}"></label>
-          <label>Tickets per clean day<input name="pay" type="number" min="1" max="500" step="1" inputmode="numeric" value="${+h.pay||PAY.clean}"></label></div>
+          <label>Runes per clean day<input name="pay" type="number" min="1" max="500" step="1" inputmode="numeric" value="${+h.pay||PAY.clean}"></label></div>
           <div class="two"><button type="submit">Save</button><button type="button" data-arch="${h.id}">Retire habit</button></div>
         </form></details>
     </article>`}).join('');
-  const add1=`<article class="card addc"><h3>Quit something new</h3><p class="lede" style="margin:4px 0 12px">Tickets start with your first check-in.</p>
+  const add1=`<article class="card addc"><h3>Quit something new</h3><p class="lede" style="margin:4px 0 12px">Runes start with your first check-in.</p>
     <form class="form" id="addH">
       <label>What are you quitting?<input name="name" required maxlength="60" placeholder="e.g. Energy drinks"></label>
       <div class="two"><label>Cost per day ($)<input name="cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
@@ -395,9 +463,9 @@ function vToday(E){
   const ac=E.allClean(t);
   return`<h2>Today, ${pd(t).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h2>
     <p class="lede">${hs.length?ac?`Clean on every habit today. Daily goal paid: +${PAY.allDay}.`:`Check in on every habit to collect the daily +${PAY.allDay}.`:'Add the first habit you want to quit.'}</p>
-    <h3 class="sh">Quitting</h3>
+    <h3 class="sh">Wards against old habits</h3>
     <div class="grid">${cards}${add1}</div>
-    <h3 class="sh">Building up</h3>
+    <h3 class="sh">Spells to cast</h3>
     <p class="lede">${qd.length?`${qn} of ${qd.length} daily quests done. Weekly and monthly quests are on the Quests tab.`:'Log the healthy habits you do each day.'}</p>
     <div class="grid ag">${acts}</div>
     ${vTodos()}`;
@@ -410,7 +478,7 @@ function vTodos(){
     <div class="pay">+${fmt(k.pay)}</div>
     ${k.done?`<button type="button" data-tundo="${k.id}">Undo</button>`:`<button type="button" class="go" data-tdone="${k.id}">Done</button>`}
     <button type="button" class="rm" data-tdel="${k.id}" aria-label="Remove ${esc(k.name)}">Remove</button></div>`;
-  return`<h3 class="sh">Putting off</h3><p class="lede">One-time things you keep meaning to do. Get one done, collect the tickets.</p>
+  return`<h3 class="sh">Quest scrolls</h3><p class="lede">One-time things you keep putting off. Finish one and collect its runes.</p>
     <div class="todos">${open.map(row).join('')||'<p class="empty">Nothing hanging over you. Nice.</p>'}
     <form class="todo addt" id="addT"><input name="name" required maxlength="80" aria-label="New task" placeholder="Add a task, e.g. Cancel an unused subscription">
       <select name="lv" aria-label="How much it matters">${Object.entries(LV).map(([k,[n,p]])=>`<option value="${k}"${k==='m'?' selected':''}>${n} +${p}</option>`).join('')}</select>
@@ -451,7 +519,7 @@ function vGoals(E){
       <label>Counts days you logged<select name="act">${opts}</select></label>
       <div class="two"><label>Period<select name="period" id="qPer"><option value="d">Daily</option><option value="w" selected>Weekly</option><option value="m">Monthly</option></select></label>
       <label>Days needed<input name="target" type="number" min="1" max="31" value="3" inputmode="numeric"></label></div>
-      <label>Tickets<input name="pay" id="qPay" type="number" min="1" max="10000" inputmode="numeric" placeholder="${PAY.goal.w}"></label>
+      <label>Runes<input name="pay" id="qPay" type="number" min="1" max="10000" inputmode="numeric" placeholder="${PAY.goal.w}"></label>
       <button type="submit" class="go">Add quest</button></form>
     <form class="form card" id="addA"><h3>New healthy habit</h3>
       <label>Habit<input name="name" required maxlength="40" placeholder="e.g. Stretch"></label>
@@ -464,30 +532,30 @@ function vPrizes(E){
   const ps=S.prizes.filter(p=>!p.archived).sort((a,b)=>a.cost-b.cost);
   const cards=ps.map(p=>{const ok=E.bal>=p.cost,need=p.cost-E.bal;
     return`<div class="prz${ok?' ok':''}"><span class="tag">${TIER(p.usd)}${p.usd?' · about '+usd(p.usd):''}</span><h3>${esc(p.name)}</h3>
-      <div class="cost">${fmt(p.cost)}<small> tickets</small></div><div class="bar"><i style="width:${Math.min(100,Math.max(0,E.bal)/p.cost*100)}%"></i></div>
+      <div class="cost">${fmt(p.cost)}<small> runes</small></div><div class="bar"><i style="width:${Math.min(100,Math.max(0,E.bal)/p.cost*100)}%"></i></div>
       <span class="tag">${ok?'You can claim this now':`${fmt(need)} to go`}</span>
       <button type="button" class="redeem" data-buy="${p.id}" ${ok?'':'disabled'}>Claim it</button>
-      <button type="button" class="rm" data-parch="${p.id}">Remove from counter</button></div>`}).join('');
-  return`<h2>Prize counter</h2><p class="lede">Real things, priced in tickets. When you claim one, go get it for real. Prices default to ${S.rate} tickets per dollar.</p>
+      <button type="button" class="rm" data-parch="${p.id}">Remove from shop</button></div>`}).join('');
+  return`<h2>Rune shop</h2><p class="lede">Real things, priced in rune stones. When you claim one, go and get it for real. Prices are ${S.rate} runes per dollar.</p>
     <div class="tiers"><div><b>Treats</b>under $30: a few good days</div><div><b>Splurges</b>$30 to $300: one to four good weeks</div><div><b>Big ones</b>$300 and up: the long game, trips and the like</div></div>
-    <div class="grid">${cards||'<p class="empty">The counter is empty. Add something you want.</p>'}
-    <form class="form card addc" id="addP"><h3>Add a prize</h3>
+    <div class="grid">${cards||'<p class="empty">The shop is empty. Add something you want.</p>'}
+    <form class="form card addc" id="addP"><h3>Add a reward</h3>
       <label>What do you want?<input name="name" required maxlength="60" placeholder="e.g. Ramen with friends"></label>
       <div class="two"><label>Real price ($)<input name="usd" id="pUsd" type="number" min="0" step="1" inputmode="decimal" required></label>
-      <label>Tickets<input name="cost" id="pCost" type="number" min="1" step="1" inputmode="numeric" placeholder="auto"></label></div>
-      <button type="submit" class="go">Put it on the counter</button></form></div>`;
+      <label>Runes<input name="cost" id="pCost" type="number" min="1" step="1" inputmode="numeric" placeholder="auto"></label></div>
+      <button type="submit" class="go">Add to the shop</button></form></div>`;
 }
 
 function vLedger(E){
   const saved=Object.values(E.saved).reduce((a,b)=>a+b,0),spentUsd=S.spent.reduce((a,r)=>a+(r.usd||0),0);
   const rows=[...E.ev.map(e=>({d:e.d,lab:e.lab,amt:e.amt})),...S.spent.map(r=>({d:r.on,lab:`Claimed: ${r.name}`,amt:-r.cost,id:r.id}))]
     .sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:a.amt<0?-1:1).slice(0,60);
-  return`<h2>Ledger</h2><p class="lede">Every ticket in and out. Fix a check-in and this rebalances itself.</p>
-    <div class="figs"><div><b>${fmt(E.earned)}</b><span>tickets earned</span></div><div><b>${fmt(E.spent)}</b><span>tickets spent on prizes</span></div>
+  return`<h2>Grimoire</h2><p class="lede">Every rune in and out. Fix a check-in and this rebalances itself.</p>
+    <div class="figs"><div><b>${fmt(E.earned)}</b><span>scrolls of XP (runes ever earned)</span></div><div><b>${fmt(E.spent)}</b><span>runes spent on rewards</span></div>
     <div><b>${usd(saved)}</b><span>not spent on old habits</span></div><div><b>${S.spent.length}</b><span>prize${S.spent.length===1?'':'s'} claimed${spentUsd?`, about ${usd(spentUsd)}`:''}</span></div></div>
-    <div class="scroll"><table class="led"><tbody>${rows.map(r=>`<tr><td>${nice(r.d)}</td><td>${esc(r.lab)}${r.id?` <button type="button" data-refund="${r.id}" style="min-height:32px;margin-left:6px">Undo</button>`:''}</td><td class="${r.amt<0?'neg':''}">${r.amt>0?'+':''}${fmt(r.amt)}</td></tr>`).join('')||'<tr><td></td><td>Nothing yet.</td><td></td></tr>'}</tbody></table></div>
+    <div class="scroll ledw"><table class="led"><tbody>${rows.map(r=>`<tr><td>${nice(r.d)}</td><td>${esc(r.lab)}${r.id?` <button type="button" data-refund="${r.id}" style="min-height:32px;margin-left:6px">Undo</button>`:''}</td><td class="${r.amt<0?'neg':''}">${r.amt>0?'+':''}${fmt(r.amt)}</td></tr>`).join('')||'<tr><td></td><td>Nothing yet.</td><td></td></tr>'}</tbody></table></div>
     <div class="sec"><h2>Settings</h2>
-      <form class="form card" id="setR"><label>Tickets per dollar (reprices every prize)<input name="rate" type="number" min="1" max="1000" value="${S.rate}" inputmode="numeric"></label>
+      <form class="form card" id="setR"><label>Runes per dollar (reprices every reward)<input name="rate" type="number" min="1" max="1000" value="${S.rate}" inputmode="numeric"></label>
       <button type="submit">Save rate</button></form>
       <div class="card form" style="margin-top:14px"><h3>Backup</h3>
         <div class="two"><button type="button" id="copy">Copy backup</button><button type="button" id="imp">Restore from pasted backup</button></div>
@@ -497,10 +565,15 @@ function vLedger(E){
 }
 
 function header(E){
-  $('#bal').textContent=fmt(E.bal);
+  if(!anim||!shown)shown={xp:E.earned,bal:E.bal};
+  const lv=level(shown.xp);
+  $('#bal').textContent=fmt(shown.bal);
+  $('#lvl').textContent=`Level ${lv.n} · ${lv.rank}`;
+  $('#xpt').textContent=`${fmt(shown.xp)} / ${fmt(lv.hi)} scrolls`;
+  $('#xpfill').style.width=Math.min(100,(shown.xp-lv.lo)/(lv.hi-lv.lo)*100)+'%';
   const ps=S.prizes.filter(p=>!p.archived&&p.cost>E.bal).sort((a,b)=>a.cost-b.cost),n=ps[0];
   const ready=S.prizes.filter(p=>!p.archived&&p.cost<=E.bal).length;
-  $('#next').innerHTML=n?`<span>Next prize: ${esc(n.name)}</span><div class="bar"><i style="width:${Math.max(0,E.bal)/n.cost*100}%"></i></div><span>${fmt(n.cost-E.bal)} to go${ready?` · ${ready} ready to claim`:''}</span>`:ready?`<span>${ready} prizes ready to claim</span>`:'';
+  $('#next').innerHTML=n?`<span>Next reward: ${esc(n.name)}</span><div class="bar"><i style="width:${Math.max(0,E.bal)/n.cost*100}%"></i></div><span>${fmt(n.cost-E.bal)} to go${ready?` · ${ready} ready to claim`:''}</span>`:ready?`<span>${ready} prizes ready to claim</span>`:'';
 }
 function render(){
   const E=earnings(),r=route();
@@ -514,38 +587,39 @@ function render(){
 /* ---------- events ---------- */
 const V=$('#view');
 V.addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+  const b=e.target.closest('button');if(!b)return;const D=b.dataset;{const r=b.getBoundingClientRect();org={x:r.left+r.width/2,y:r.top+r.height/2}}
   if(b.id==='begin'){S=fresh();persist();render();toast('Fresh start. Add your first habit.');return}
   if(D.set){const[h,v]=D.set.split('|'),t=today();act(()=>{S.days[h]=S.days[h]||{};S.days[h][t]=S.days[h][t]===v?undefined:v;if(!S.days[h][t])delete S.days[h][t]});
-    if(D.set.endsWith('|s')&&(S.days[D.set.split('|')[0]]||{})[today()]==='s')toast('Logged. The streak restarts tomorrow; your tickets stay yours.');}
+    if(D.set.endsWith('|s')&&(S.days[D.set.split('|')[0]]||{})[today()]==='s')toast('Logged. The ward is rebuilt from tomorrow; your runes and level stay yours.');}
   else if(D.cyc){const[h,d]=D.cyc.split('|');act(()=>{const l=S.days[h]=S.days[h]||{};l[d]=!l[d]?'c':l[d]==='c'?'s':undefined;if(!l[d])delete l[d]})}
   else if(D.crave){const t=today();act(()=>{const c=S.crave[D.crave]=S.crave[D.crave]||{};c[t]=Math.min(PAY.craveCap,(c[t]||0)+1)})}
-  else if(D.arch){const h=S.habits.find(x=>x.id===D.arch);if(await ask(`Retire ${h.name}?`,'It leaves Today. Tickets it already earned stay in your balance.','Retire'))act(()=>h.archived=add(today(),1))}
+  else if(D.arch){const h=S.habits.find(x=>x.id===D.arch);if(await ask(`Retire ${h.name}?`,'It leaves Today. Runes and scrolls it already earned stay yours.','Retire'))act(()=>h.archived=add(today(),1))}
   else if(D.act){const[id,d]=D.act.split('|');act(()=>{const l=S.alog[id]=S.alog[id]||{};if(l[d])delete l[d];else l[d]=1})}
   else if(D.tdone){const k=S.todos.find(x=>x.id===D.tdone);act(()=>k.done=today())}
   else if(D.tundo){act(()=>S.todos.find(x=>x.id===D.tundo).done=null)}
-  else if(D.tdel){const k=S.todos.find(x=>x.id===D.tdel);if(await ask(`Remove ${k.name}?`,k.done?'Tickets it paid stay in your balance.':'It comes off the list without paying anything.','Remove'))act(()=>{if(k.done)k.archived=true;else S.todos=S.todos.filter(x=>x!==k)})}
-  else if(D.qarch){const q=S.quests.find(x=>x.id===D.qarch);if(await ask(`Remove ${q.name}?`,'Tickets it already paid stay in your balance.','Remove'))act(()=>q.archived=add(today(),1))}
+  else if(D.tdel){const k=S.todos.find(x=>x.id===D.tdel);if(await ask(`Remove ${k.name}?`,k.done?'Runes it paid stay in your balance.':'It comes off the list without paying anything.','Remove'))act(()=>{if(k.done)k.archived=true;else S.todos=S.todos.filter(x=>x!==k)})}
+  else if(D.qarch){const q=S.quests.find(x=>x.id===D.qarch);if(await ask(`Remove ${q.name}?`,'Runes it already paid stay in your balance.','Remove'))act(()=>q.archived=add(today(),1))}
   else if(D.parch){act(()=>S.prizes.find(x=>x.id===D.parch).archived=true)}
   else if(D.buy){const p=S.prizes.find(x=>x.id===D.buy);
-    if(await ask(`Claim ${p.name}?`,`${fmt(p.cost)} tickets come off your balance. Then go and get it, you earned it.`,'Claim it')){
+    if(await ask(`Claim ${p.name}?`,`${fmt(p.cost)} runes come off your balance. Your level stays. Then go and get it, you earned it.`,'Claim it')){
       act(()=>S.spent.push({id:uid(),prizeId:p.id,name:p.name,cost:p.cost,usd:p.usd,on:today()}));toast(`<b>Claimed!</b> Enjoy ${esc(p.name)}.`)}}
-  else if(D.refund){const r=S.spent.find(x=>x.id===D.refund);if(await ask(`Undo claiming ${r.name}?`,`${fmt(r.cost)} tickets go back on your balance.`,'Undo'))act(()=>S.spent=S.spent.filter(x=>x!==r))}
+  else if(D.refund){const r=S.spent.find(x=>x.id===D.refund);if(await ask(`Undo claiming ${r.name}?`,`${fmt(r.cost)} runes go back on your balance.`,'Undo'))act(()=>S.spent=S.spent.filter(x=>x!==r))}
   else if(b.id==='copy'){try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Backup copied')}catch(err){$('#bk').value=JSON.stringify(S);$('#bk').select();toast('Select all and copy the text below')}}
   else if(b.id==='imp'){try{const n=JSON.parse($('#bk').value);if(!n||!Array.isArray(n.habits))throw 0;up(n);if(await ask('Restore this backup?','It replaces everything here.','Restore')){S=n;delete S.sample;persist();render();toast('Backup restored')}}catch(err){toast('That backup could not be read')}}
-  else if(b.id==='wipe'){if(await ask('Start over from zero?','Habits, tickets and claimed prizes are all cleared. Copy a backup first if you might want them.','Clear everything')){S=fresh(S.rate);persist();render()}}
+  else if(b.id==='wipe'){if(await ask('Start over from zero?','Habits, runes, scrolls and claimed rewards are all cleared. Copy a backup first if you might want them.','Clear everything')){S=fresh(S.rate);persist();render()}}
 });
 V.addEventListener('submit',e=>{
-  e.preventDefault();const f=e.target,F=Object.fromEntries(new FormData(f));
+  e.preventDefault();const f=e.target,F=Object.fromEntries(new FormData(f));org=null;
   if(f.id==='addH')act(()=>{const id=uid();S.habits.push({id,name:F.name.trim(),cost:+F.cost||0,created:today(),prior:Math.max(0,parseInt(F.prior)||0)});S.days[id]={};S.crave[id]={}});
   else if(f.dataset.edit)act(()=>{const h=S.habits.find(x=>x.id===f.dataset.edit);h.name=F.name.trim();h.cost=+F.cost||0;h.pay=Math.max(1,parseInt(F.pay)||PAY.clean)});
   else if(f.id==='addQ')act(()=>S.quests.push({id:uid(),name:F.name.trim(),period:F.period,acts:[F.act],target:Math.max(1,parseInt(F.target)||1),pay:Math.max(1,parseInt(F.pay)||PAY.goal[F.period])}));
   else if(f.id==='addT')act(()=>{(S.todos=S.todos||[]).push({id:uid(),name:F.name.trim(),lv:F.lv,pay:LV[F.lv][1],added:today(),done:null})});
   else if(f.id==='addA')act(()=>S.acts.push({id:uid(),name:F.name.trim(),verb:F.name.trim(),counts:F.ex?['ex']:[],note:F.ex?'Also counts as a workout':''}));
   else if(f.id==='addP')act(()=>S.prizes.push({id:uid(),name:F.name.trim(),usd:+F.usd||0,cost:Math.max(1,parseInt(F.cost)||Math.round((+F.usd||0)*S.rate)||1)}));
-  else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, prizes repriced')}
+  else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, rewards repriced')}
 });
 V.addEventListener('input',e=>{if(e.target.id==='qPer'){const q=$('#qPay');if(q)q.placeholder=PAY.goal[e.target.value]}if(e.target.id==='pUsd'){const c=$('#pCost');if(c)c.placeholder=e.target.value?fmt(Math.round(+e.target.value*S.rate)):'auto'}});
+{let q=7,h='';const rn=()=>(q=q*16807%2147483647)/2147483647;for(let i=0;i<120;i++)h+=`<circle cx="${(rn()*1200).toFixed(0)}" cy="${(8+rn()*200).toFixed(0)}" r="${(.6+rn()*1.4).toFixed(1)}" fill="#eef4ff" opacity="${(.4+rn()*.55).toFixed(2)}"/>`;$('#stars').innerHTML=h}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 let day=today();setInterval(()=>{if(today()!==day){day=today();render()}},60000);
 render();
