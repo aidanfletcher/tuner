@@ -100,7 +100,9 @@ h3{font-size:19px;margin:0}
 .todo .pay small{font:700 14px Alegreya,serif;color:var(--mute)}
 .addc,.addt{--ink:#fff6e0;--mute:#c8cdf0;--line:rgba(255,246,224,.3);background:rgba(241,226,191,.07);color:var(--ink);box-shadow:none;border:1.5px dashed rgba(255,246,224,.45)}
 .addt{grid-template-columns:minmax(0,1fr) auto auto auto}
-.addt .chk{font-size:15px;font-weight:700;white-space:nowrap}
+.addt .opts{display:grid;gap:2px}
+.addt .chk{font-size:15px;font-weight:700;white-space:nowrap;gap:8px}
+.addt .chk input{width:18px;height:18px}
 .addt .chk input{color-scheme:light;accent-color:var(--gold)}
 .dl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
@@ -248,6 +250,8 @@ const TODOS=[['Book a dentist appointment','x'],['Take the car into the auto sho
 const PROJ=[{name:'Add clothes to app',dpay:5,dxp:20,pay:50,xp:200}];
 /* a few days' task you add yourself: each work day pays this in runes and scrolls; finishing pays its level as usual */
 const DAYPAY=10;
+/* tasks that save no money pay a quarter of the runes; scrolls stay the same */
+const NOMONEY=.25;
 const proj=p=>({id:uid(),...p,lv:'p',log:{},added:today(),done:null});
 const todos=()=>[...TODOS.map(([name,lv])=>({id:uid(),name,lv,pay:LV[lv][1],added:today(),done:null})),...PROJ.map(proj)];
 
@@ -512,7 +516,7 @@ function vTodos(){
     <div class="todos">${open.map(row).join('')||'<p class="empty">Nothing hanging over you. Nice.</p>'}
     <form class="todo addt" id="addT"><input name="name" required maxlength="80" aria-label="New task" placeholder="Add a task, e.g. Cancel an unused subscription">
       <select name="lv" aria-label="How much it matters">${Object.entries(LV).map(([k,[n,p]])=>`<option value="${k}"${k==='m'?' selected':''}>${n} +${p}</option>`).join('')}</select>
-      <label class="chk"><input type="checkbox" name="days"> Takes a few days</label>
+      <div class="opts"><label class="chk"><input type="checkbox" name="days"> Takes a few days</label><label class="chk"><input type="checkbox" name="free"> Saves no money</label></div>
       <button type="submit" class="go">Add</button></form></div>
     ${fin.length?`<details class="ed"><summary>Done (${fin.length})</summary><div class="todos">${fin.map(row).join('')}</div></details>`:''}`;
 }
@@ -655,7 +659,7 @@ V.addEventListener('submit',e=>{
   if(f.id==='addH')act(()=>{const id=uid();S.habits.push({id,name:F.name.trim(),cost:+F.cost||0,created:today(),prior:Math.max(0,parseInt(F.prior)||0)});S.days[id]={};S.crave[id]={}});
   else if(f.dataset.edit)act(()=>{const h=S.habits.find(x=>x.id===f.dataset.edit);h.name=F.name.trim();h.cost=+F.cost||0;h.pay=Math.max(1,parseInt(F.pay)||PAY.clean)});
   else if(f.id==='addQ')act(()=>S.quests.push({id:uid(),name:F.name.trim(),period:F.period,acts:[F.act],target:Math.max(1,parseInt(F.target)||1),pay:Math.max(1,parseInt(F.pay)||PAY.goal[F.period])}));
-  else if(f.id==='addT')act(()=>{const k={id:uid(),name:F.name.trim(),lv:F.lv,pay:LV[F.lv][1],added:today(),done:null};if(F.days)Object.assign(k,{xp:k.pay,dpay:DAYPAY,dxp:DAYPAY,log:{}});S.todos.push(k)});
+  else if(f.id==='addT')act(()=>{const p=LV[F.lv][1],r=n=>F.free?Math.round(n*NOMONEY):n,k={id:uid(),name:F.name.trim(),lv:F.lv,pay:r(p),xp:p,added:today(),done:null};if(F.days)Object.assign(k,{dpay:r(DAYPAY),dxp:DAYPAY,log:{}});S.todos.push(k)});
   else if(f.id==='addA')act(()=>S.acts.push({id:uid(),name:F.name.trim(),verb:F.name.trim(),counts:F.ex?['ex']:[],note:F.ex?'Also counts as a workout':''}));
   else if(f.id==='addP')act(()=>S.prizes.push({id:uid(),name:F.name.trim(),usd:+F.usd||0,cost:Math.max(1,parseInt(F.cost)||Math.round((+F.usd||0)*S.rate)||1)}));
   else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, rewards repriced')}
