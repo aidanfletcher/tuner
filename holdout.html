@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Holdout</title>
-<meta name="claude:search" content="Holdout is a habit-quitting tracker that pays you in tickets. Check in each day you stay clean of the habits you are quitting, log healthy habits like exercise, meditation and reading, and complete daily, weekly and monthly quests to earn tickets, then spend them at a prize counter of real-life rewards like lunch out, clothes or a trip. Looks like an arcade prize counter with ticket stubs and streak ribbons.">
+<meta name="claude:search" content="Holdout is a habit-quitting tracker that pays you in tickets. Check in each day you stay clean of the habits you are quitting, log healthy habits like exercise, meditation and reading, tick off one-time tasks you have been putting off, and complete daily, weekly and monthly quests to earn tickets, then spend them at a prize counter of real-life rewards like lunch out, clothes or a trip. Looks like an arcade prize counter with ticket stubs and streak ribbons.">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday, a little arcade: proud of you, never preachy
@@ -64,6 +64,15 @@ h3{font-size:18px;margin:0}
 .ag{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 .chk{display:flex!important;gap:10px;align-items:center}
 .chk input{min-height:0;width:22px;height:22px}
+.todos{display:grid;gap:8px}
+.todo{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px 12px;align-items:center;padding:10px 12px 10px 16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.todo b{display:block}
+.todo span{font-size:14px;color:var(--mute)}
+.todo .pay{font:400 18px Bungee,sans-serif;color:var(--vi);white-space:nowrap}
+.todo .rm{min-height:36px;border:0;background:none;color:var(--mute);font-weight:400;text-decoration:underline;padding:0 4px}
+.todo.fin b{text-decoration:line-through;color:var(--mute)}
+.addt{grid-template-columns:minmax(0,1fr) auto auto;border-style:dashed;background:transparent}
+@media(max-width:600px){.todo{grid-template-columns:minmax(0,1fr) auto}.todo .rm{justify-self:start}.addt{grid-template-columns:minmax(0,1fr) auto}.addt input{grid-column:1/-1}}
 .goal .rm{min-height:36px;border:0;background:none;color:var(--mute);font-weight:400;text-decoration:underline;margin-left:auto}
 .days button[disabled]{opacity:1;cursor:default}
 .dl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
@@ -191,8 +200,12 @@ const QUESTS=[
  ['qm-gt','m','Play guitar 16 days',['gt'],16,250],
  ['qm-book','m','Finish a book',['book'],1,400]].map(([id,period,name,acts,target,pay])=>({id,period,name,acts,target,pay}));
 const clone=o=>JSON.parse(JSON.stringify(o));
+/* one-time tasks you've been putting off: payout by how much it matters to you */
+const LV={s:['Small',50],m:['Medium',100],i:['Important',200],x:['Major',400]};
+const TODOS=[['Book a dentist appointment','i'],['Take the car into the auto shop','i'],['Get hockey skates sharpened','s']];
+const todos=()=>TODOS.map(([name,lv])=>({id:uid(),name,lv,pay:LV[lv][1],added:today(),done:null}));
 
-function fresh(rate=40){return{v:5,at:Date.now(),rate,habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
+function fresh(rate=40){return{v:6,at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
   acts:clone(ACTS),alog:{},quests:clone(QUESTS),goals:[],glog:{},
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate})),spent:[]}}
 
@@ -215,6 +228,7 @@ function up(x){
   /* v5: guitar, a habit to maintain, so it pays weekly and monthly only and less than the habits being built */
   if(x.v<5){if(!x.acts.some(a=>a.id==='gt'))x.acts.splice(Math.max(0,x.acts.findIndex(a=>a.id==='book')),0,clone(ACTS.find(a=>a.id==='gt')));
     for(const id of['qw-gt','qm-gt'])if(!x.quests.some(q=>q.id===id))x.quests.push(clone(QUESTS.find(q=>q.id===id)));x.v=5}
+  if(x.v<6){x.todos=x.todos||todos();x.v=6}
   return x}
 function reprice(x){for(const p of x.prizes)if(p.usd)p.cost=Math.round(p.usd*x.rate)}
 
@@ -229,6 +243,7 @@ function sample(){
   [[-2,1],[-9,2]].forEach(([o,n])=>s.crave[b.id][add(t,o)]=n);
   const lg=(id,offs)=>{s.alog[id]={};offs.forEach(o=>s.alog[id][add(t,-o)]=1)};
   lg('ex',[0,1,3,5,8,10,12,15,17,19]);lg('hk',[6,13,20]);lg('med',[0,1,2,3,4,6,7,8,9,11,12,14,16,18]);lg('read',[1,2,4,5,6,8,9,10,13,15,16,19]);lg('book',[11]);
+  s.todos[2].done=add(t,-2);s.todos.push({id:'t4',name:'Renew passport',lv:'x',pay:400,added:add(t,-10),done:null});
   s.spent=[{id:'r1',name:'Lunch out at work',cost:400,usd:16,on:add(t,-5)}];
   return s}
 
@@ -282,6 +297,7 @@ function earnings(){
       if(cnt[k]===q.target)ev.push({d,amt:q.pay,lab:`${PER[q.period]} quest: ${q.name}`,big:q.period!=='d'});
     }
   }
+  for(const k of S.todos||[])if(k.done&&!k.archived)ev.push({d:k.done,amt:k.pay,lab:`Finally done: ${k.name}`,big:k.pay>=200});
   const earned=ev.reduce((a,e)=>a+e.amt,0),spent=S.spent.reduce((a,r)=>a+r.cost,0);
   return{ev,earned,spent,bal:earned-spent,streak,saved,allClean,wk,mo,did,hit};
 }
@@ -383,7 +399,23 @@ function vToday(E){
     <div class="grid">${cards}${add1}</div>
     <h3 class="sh">Building up</h3>
     <p class="lede">${qd.length?`${qn} of ${qd.length} daily quests done. Weekly and monthly quests are on the Quests tab.`:'Log the healthy habits you do each day.'}</p>
-    <div class="grid ag">${acts}</div>`;
+    <div class="grid ag">${acts}</div>
+    ${vTodos()}`;
+}
+
+function vTodos(){
+  const all=(S.todos||[]).filter(k=>!k.archived),t=today(),open=all.filter(k=>!k.done||k.done===t).sort((a,b)=>!!a.done-!!b.done||b.pay-a.pay||(a.added<b.added?-1:1)),fin=all.filter(k=>k.done&&k.done!==t).sort((a,b)=>a.done<b.done?1:-1);
+  const age=k=>{const n=Math.round((pd(today())-pd(k.added))/864e5);return n<1?'added today':n===1?'on the list 1 day':`on the list ${n} days`};
+  const row=k=>`<div class="todo${k.done?' fin':''}"><div><b>${esc(k.name)}</b><span>${esc(LV[k.lv]?.[0]||'')} · ${k.done?`done ${nice(k.done)}`:age(k)}</span></div>
+    <div class="pay">+${fmt(k.pay)}</div>
+    ${k.done?`<button type="button" data-tundo="${k.id}">Undo</button>`:`<button type="button" class="go" data-tdone="${k.id}">Done</button>`}
+    <button type="button" class="rm" data-tdel="${k.id}" aria-label="Remove ${esc(k.name)}">Remove</button></div>`;
+  return`<h3 class="sh">Putting off</h3><p class="lede">One-time things you keep meaning to do. Get one done, collect the tickets.</p>
+    <div class="todos">${open.map(row).join('')||'<p class="empty">Nothing hanging over you. Nice.</p>'}
+    <form class="todo addt" id="addT"><input name="name" required maxlength="80" aria-label="New task" placeholder="Add a task, e.g. Cancel an unused subscription">
+      <select name="lv" aria-label="How much it matters">${Object.entries(LV).map(([k,[n,p]])=>`<option value="${k}"${k==='m'?' selected':''}>${n} +${p}</option>`).join('')}</select>
+      <button type="submit" class="go">Add</button></form></div>
+    ${fin.length?`<details class="ed"><summary>Done (${fin.length})</summary><div class="todos">${fin.map(row).join('')}</div></details>`:''}`;
 }
 
 function goalRow(name,per,pay,have,need,done,ctl=''){
@@ -490,6 +522,9 @@ V.addEventListener('click',async e=>{
   else if(D.crave){const t=today();act(()=>{const c=S.crave[D.crave]=S.crave[D.crave]||{};c[t]=Math.min(PAY.craveCap,(c[t]||0)+1)})}
   else if(D.arch){const h=S.habits.find(x=>x.id===D.arch);if(await ask(`Retire ${h.name}?`,'It leaves Today. Tickets it already earned stay in your balance.','Retire'))act(()=>h.archived=add(today(),1))}
   else if(D.act){const[id,d]=D.act.split('|');act(()=>{const l=S.alog[id]=S.alog[id]||{};if(l[d])delete l[d];else l[d]=1})}
+  else if(D.tdone){const k=S.todos.find(x=>x.id===D.tdone);act(()=>k.done=today())}
+  else if(D.tundo){act(()=>S.todos.find(x=>x.id===D.tundo).done=null)}
+  else if(D.tdel){const k=S.todos.find(x=>x.id===D.tdel);if(await ask(`Remove ${k.name}?`,k.done?'Tickets it paid stay in your balance.':'It comes off the list without paying anything.','Remove'))act(()=>{if(k.done)k.archived=true;else S.todos=S.todos.filter(x=>x!==k)})}
   else if(D.qarch){const q=S.quests.find(x=>x.id===D.qarch);if(await ask(`Remove ${q.name}?`,'Tickets it already paid stay in your balance.','Remove'))act(()=>q.archived=add(today(),1))}
   else if(D.parch){act(()=>S.prizes.find(x=>x.id===D.parch).archived=true)}
   else if(D.buy){const p=S.prizes.find(x=>x.id===D.buy);
@@ -505,6 +540,7 @@ V.addEventListener('submit',e=>{
   if(f.id==='addH')act(()=>{const id=uid();S.habits.push({id,name:F.name.trim(),cost:+F.cost||0,created:today(),prior:Math.max(0,parseInt(F.prior)||0)});S.days[id]={};S.crave[id]={}});
   else if(f.dataset.edit)act(()=>{const h=S.habits.find(x=>x.id===f.dataset.edit);h.name=F.name.trim();h.cost=+F.cost||0;h.pay=Math.max(1,parseInt(F.pay)||PAY.clean)});
   else if(f.id==='addQ')act(()=>S.quests.push({id:uid(),name:F.name.trim(),period:F.period,acts:[F.act],target:Math.max(1,parseInt(F.target)||1),pay:Math.max(1,parseInt(F.pay)||PAY.goal[F.period])}));
+  else if(f.id==='addT')act(()=>{(S.todos=S.todos||[]).push({id:uid(),name:F.name.trim(),lv:F.lv,pay:LV[F.lv][1],added:today(),done:null})});
   else if(f.id==='addA')act(()=>S.acts.push({id:uid(),name:F.name.trim(),verb:F.name.trim(),counts:F.ex?['ex']:[],note:F.ex?'Also counts as a workout':''}));
   else if(f.id==='addP')act(()=>S.prizes.push({id:uid(),name:F.name.trim(),usd:+F.usd||0,cost:Math.max(1,parseInt(F.cost)||Math.round((+F.usd||0)*S.rate)||1)}));
   else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, prizes repriced')}
