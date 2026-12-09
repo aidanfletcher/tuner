@@ -99,7 +99,9 @@ h3{font-size:19px;margin:0}
 .todo.proj{grid-template-columns:minmax(0,1fr) auto auto auto auto}
 .todo .pay small{font:700 14px Alegreya,serif;color:var(--mute)}
 .addc,.addt{--ink:#fff6e0;--mute:#c8cdf0;--line:rgba(255,246,224,.3);background:rgba(241,226,191,.07);color:var(--ink);box-shadow:none;border:1.5px dashed rgba(255,246,224,.45)}
-.addt{grid-template-columns:minmax(0,1fr) auto auto}
+.addt{grid-template-columns:minmax(0,1fr) auto auto auto}
+.addt .chk{font-size:15px;font-weight:700;white-space:nowrap}
+.addt .chk input{color-scheme:light;accent-color:var(--gold)}
 .dl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
 .go{background:var(--vi);border-color:var(--vi);color:#fff6e0;box-shadow:0 3px 0 #1a2590}
@@ -159,7 +161,7 @@ dialog{border-radius:16px;padding:22px;max-width:min(92vw,420px)}
 dialog::backdrop{background:rgba(8,12,40,.7)}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .sync{font-size:14px;color:var(--mute);margin-top:28px}
-@media(max-width:600px){.todo,.todo.proj{grid-template-columns:minmax(0,1fr) auto}.todo .rm{justify-self:start}.addt{grid-template-columns:minmax(0,1fr) auto}.addt input{grid-column:1/-1}.two{grid-template-columns:minmax(0,1fr)}.days button{min-height:26px}.tw{max-width:72%}.top{min-height:280px}}
+@media(max-width:600px){.todo,.todo.proj{grid-template-columns:minmax(0,1fr) auto}.todo .rm{justify-self:start}.addt{grid-template-columns:minmax(0,1fr) auto}.addt>input{grid-column:1/-1}.addt .go{grid-column:1/-1}.two{grid-template-columns:minmax(0,1fr)}.days button{min-height:26px}.tw{max-width:72%}.top{min-height:280px}}
 @media(prefers-reduced-motion:reduce){.wiz{animation:none}.toast,.bar i{transition:none}.pop{animation:none}}
 </style>
 </head>
@@ -244,6 +246,8 @@ const LV={s:['Small',50],m:['Medium',100],i:['Important',200],x:['Major',400]};
 const TODOS=[['Book a dentist appointment','x'],['Take the car into the auto shop','x'],['Finish Christmas shopping','i'],['Get hockey skates sharpened','s']];
 /* tasks that take a few days: tap each day you work on it, then mark it done. They save no money, so runes are low; scrolls (XP) are paid as usual */
 const PROJ=[{name:'Add clothes to app',dpay:5,dxp:20,pay:50,xp:200}];
+/* a few days' task you add yourself: each work day pays this in runes and scrolls; finishing pays its level as usual */
+const DAYPAY=10;
 const proj=p=>({id:uid(),...p,lv:'p',log:{},added:today(),done:null});
 const todos=()=>[...TODOS.map(([name,lv])=>({id:uid(),name,lv,pay:LV[lv][1],added:today(),done:null})),...PROJ.map(proj)];
 
@@ -499,8 +503,8 @@ function vTodos(){
   const all=S.todos.filter(k=>!k.archived),t=today(),open=all.filter(k=>!k.done||k.done===t).sort((a,b)=>!!a.done-!!b.done||b.pay-a.pay||(a.added<b.added?-1:1)),fin=all.filter(k=>k.done&&k.done!==t).sort((a,b)=>a.done<b.done?1:-1);
   const age=k=>{const n=Math.round((pd(t)-pd(k.added))/864e5);return n<1?'added today':n===1?'on the list 1 day':`on the list ${n} days`};
   const row=k=>{const n=Object.keys(k.log||{}).length,w=!!(k.log||{})[t];
-    return`<div class="todo${k.done?' fin':''}${k.log?' proj':''}"><div><b>${esc(k.name)}</b><span>${k.log?`A few days' work · ${n?`worked on ${n} day${n>1?'s':''}`:'not started'} · +${k.dpay} runes, +${k.dxp} scrolls a day`:esc(LV[k.lv]?.[0]||'')} · ${k.done?`done ${nice(k.done)}`:age(k)}</span></div>
-    <div class="pay">+${fmt(k.pay)}${k.log?`<small> runes · +${fmt(k.xp)} scrolls</small>`:''}</div>
+    return`<div class="todo${k.done?' fin':''}${k.log?' proj':''}"><div><b>${esc(k.name)}</b><span>${LV[k.lv]?`${LV[k.lv][0]}${k.log?' · ':''}`:''}${k.log?`A few days' work · ${n?`worked on ${n} day${n>1?'s':''}`:'not started'} · ${k.dpay===k.dxp?`+${k.dpay}`:`+${k.dpay} runes, +${k.dxp} scrolls`} a day`:''} · ${k.done?`done ${nice(k.done)}`:age(k)}</span></div>
+    <div class="pay">+${fmt(k.pay)}${k.xp!=null&&k.xp!==k.pay?`<small> runes · +${fmt(k.xp)} scrolls</small>`:''}</div>
     ${k.log&&!k.done?`<button type="button" class="go${w?' on':''}" data-twork="${k.id}">${w?'Worked on it today ✓':'Worked on it today'}</button>`:''}
     ${k.done?`<button type="button" data-tundo="${k.id}">Undo</button>`:`<button type="button" class="go" data-tdone="${k.id}">Done</button>`}
     <button type="button" class="rm" data-tdel="${k.id}" aria-label="Remove ${esc(k.name)}">Remove</button></div>`};
@@ -508,6 +512,7 @@ function vTodos(){
     <div class="todos">${open.map(row).join('')||'<p class="empty">Nothing hanging over you. Nice.</p>'}
     <form class="todo addt" id="addT"><input name="name" required maxlength="80" aria-label="New task" placeholder="Add a task, e.g. Cancel an unused subscription">
       <select name="lv" aria-label="How much it matters">${Object.entries(LV).map(([k,[n,p]])=>`<option value="${k}"${k==='m'?' selected':''}>${n} +${p}</option>`).join('')}</select>
+      <label class="chk"><input type="checkbox" name="days"> Takes a few days</label>
       <button type="submit" class="go">Add</button></form></div>
     ${fin.length?`<details class="ed"><summary>Done (${fin.length})</summary><div class="todos">${fin.map(row).join('')}</div></details>`:''}`;
 }
@@ -650,7 +655,7 @@ V.addEventListener('submit',e=>{
   if(f.id==='addH')act(()=>{const id=uid();S.habits.push({id,name:F.name.trim(),cost:+F.cost||0,created:today(),prior:Math.max(0,parseInt(F.prior)||0)});S.days[id]={};S.crave[id]={}});
   else if(f.dataset.edit)act(()=>{const h=S.habits.find(x=>x.id===f.dataset.edit);h.name=F.name.trim();h.cost=+F.cost||0;h.pay=Math.max(1,parseInt(F.pay)||PAY.clean)});
   else if(f.id==='addQ')act(()=>S.quests.push({id:uid(),name:F.name.trim(),period:F.period,acts:[F.act],target:Math.max(1,parseInt(F.target)||1),pay:Math.max(1,parseInt(F.pay)||PAY.goal[F.period])}));
-  else if(f.id==='addT')act(()=>{S.todos.push({id:uid(),name:F.name.trim(),lv:F.lv,pay:LV[F.lv][1],added:today(),done:null})});
+  else if(f.id==='addT')act(()=>{const k={id:uid(),name:F.name.trim(),lv:F.lv,pay:LV[F.lv][1],added:today(),done:null};if(F.days)Object.assign(k,{xp:k.pay,dpay:DAYPAY,dxp:DAYPAY,log:{}});S.todos.push(k)});
   else if(f.id==='addA')act(()=>S.acts.push({id:uid(),name:F.name.trim(),verb:F.name.trim(),counts:F.ex?['ex']:[],note:F.ex?'Also counts as a workout':''}));
   else if(f.id==='addP')act(()=>S.prizes.push({id:uid(),name:F.name.trim(),usd:+F.usd||0,cost:Math.max(1,parseInt(F.cost)||Math.round((+F.usd||0)*S.rate)||1)}));
   else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, rewards repriced')}
