@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Holdout</title>
-<meta name="claude:search" content="Holdout is a habit-quitting tracker that pays you in tickets. Check in each day you stay clean, log cravings you resist, and hit daily, weekly and monthly goals to earn tickets, then spend them at a prize counter of real-life rewards like lunch out, clothes or a trip. Looks like an arcade prize counter with ticket stubs and streak ribbons.">
+<meta name="claude:search" content="Holdout is a habit-quitting tracker that pays you in tickets. Check in each day you stay clean of the habits you are quitting, log healthy habits like exercise, meditation and reading, and complete daily, weekly and monthly quests to earn tickets, then spend them at a prize counter of real-life rewards like lunch out, clothes or a trip. Looks like an arcade prize counter with ticket stubs and streak ribbons.">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday, a little arcade: proud of you, never preachy
@@ -55,6 +55,16 @@ h3{font-size:18px;margin:0}
 .days button.c{background:var(--vi);border-color:var(--vi);color:transparent}
 .days button.s{background:var(--hot);border-color:var(--hot);color:#fff}
 .days button.t{border-color:var(--ink)}
+.days button.v{background:color-mix(in srgb,var(--vi) 35%,transparent);border-color:transparent;color:var(--ink)}
+.d7{grid-template-columns:repeat(7,minmax(0,1fr));margin:12px 0}
+.act .go{width:100%}
+.act .pay{font:400 18px Bungee,sans-serif;color:var(--vi);white-space:nowrap}
+.hn{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.sh{font-size:20px;margin:26px 0 6px}
+.ag{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.chk{display:flex!important;gap:10px;align-items:center}
+.chk input{min-height:0;width:22px;height:22px}
+.goal .rm{min-height:36px;border:0;background:none;color:var(--mute);font-weight:400;text-decoration:underline;margin-left:auto}
 .days button[disabled]{opacity:1;cursor:default}
 .dl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
@@ -66,7 +76,7 @@ h3{font-size:18px;margin:0}
 .meta b{color:var(--ink)}
 details.ed{margin-top:8px}
 details.ed summary{cursor:pointer;font-size:14px;color:var(--mute);padding:6px 0}
-.form{display:grid;gap:10px}
+.form{display:grid;gap:10px;align-content:start}
 .form label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .addc{border-style:dashed;background:transparent}
@@ -128,7 +138,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
     </div>
     <div class="next" id="next"></div>
     <nav class="tabs" aria-label="Sections">
-      <a href="#today">Today</a><a href="#goals">Goals</a><a href="#prizes">Prize counter</a><a href="#ledger">Ledger</a>
+      <a href="#today">Today</a><a href="#goals">Quests</a><a href="#prizes">Prize counter</a><a href="#ledger">Ledger</a>
     </nav>
   </div>
 </header>
@@ -153,35 +163,66 @@ const fmt=n=>Math.round(n).toLocaleString();
 const usd=n=>'$'+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const uid=()=>Math.random().toString(36).slice(2,9);
 
-/* Payouts: daily < weekly < monthly, streak milestones climb */
-const PAY={clean:10,crave:5,craveCap:3,allDay:25,week:200,month:1000,goal:{d:20,w:150,m:600}};
+/* Payouts: daily < weekly < monthly, streak milestones climb, harder quits pay more per day */
+const PAY={clean:10,crave:5,craveCap:3,allDay:25,week:300,month:1500,goal:{d:20,w:150,m:600}};
 const MILE=[[3,30],[7,100],[14,200],[30,500],[60,1000],[90,1500],[180,3000],[365,7500]];
 const PER={d:'Daily',w:'Weekly',m:'Monthly'};
 const TIER=c=>c<30?'Treat':c<300?'Splurge':'Big one';
 const PRIZES=[['Fancy coffee run',7],['Lunch out at work',16],['New book or game',40],['New hoodie',65],['Concert tickets',120],['Good sneakers',140],['Weekend getaway',450],['A real trip',1500]];
+/* name, tickets per clean day, $ it used to cost per day (estimate), note */
+const HABITS=[['Vaping',15,4,''],['Smoking weed',15,10,''],['Eating out',10,15,"Meals you claim from the prize counter don't count as a slip."]];
+const ACTS=[{id:'ex',name:'Exercise',verb:'Worked out'},{id:'hk',name:'Hockey',verb:'Played hockey',counts:['ex'],note:'Also counts as a workout'},{id:'med',name:'Meditate',verb:'Meditated'},{id:'read',name:'Read',verb:'Read'},{id:'book',name:'Finish a book',verb:'Finished a book'}];
+/* id, period, name, activities that must all be done that day, days needed in the period, tickets */
+const QUESTS=[
+ ['qd-ex','d','Work out (hockey counts)',['ex'],1,20],
+ ['qd-med','d','Meditate',['med'],1,15],
+ ['qd-read','d','Read',['read'],1,15],
+ ['qd-set','d','Full set: work out, meditate and read in one day',['ex','med','read'],1,30],
+ ['qw-ex','w','Work out 4 days',['ex'],4,150],
+ ['qw-hk','w','Play hockey',['hk'],1,100],
+ ['qw-med','w','Meditate 5 days',['med'],5,120],
+ ['qw-read','w','Read 5 days',['read'],5,120],
+ ['qw-set','w','Full set on 3 days',['ex','med','read'],3,150],
+ ['qm-ex','m','Work out 16 days',['ex'],16,600],
+ ['qm-hk','m','Four hockey games',['hk'],4,400],
+ ['qm-med','m','Meditate 20 days',['med'],20,500],
+ ['qm-read','m','Read 20 days',['read'],20,500],
+ ['qm-book','m','Finish a book',['book'],1,400]].map(([id,period,name,acts,target,pay])=>({id,period,name,acts,target,pay}));
+const clone=o=>JSON.parse(JSON.stringify(o));
 
-function fresh(rate=25){return{v:1,at:Date.now(),rate,habits:[],days:{},crave:{},goals:[
-  {id:uid(),name:'Walk or work out 20 minutes',period:'d',target:1},
-  {id:uid(),name:'Gym sessions',period:'w',target:3},
-  {id:uid(),name:'Cook at home instead of ordering',period:'m',target:12}],glog:{},
+function fresh(rate=40){return{v:2,at:Date.now(),rate,habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
+  acts:clone(ACTS),alog:{},quests:clone(QUESTS),goals:[],glog:{},
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate})),spent:[]}}
 
+/* older saves: keep their history and earnings, add the quest system and the three habits */
+function up(x){
+  if(!x||x.acts)return x;
+  x.acts=clone(ACTS);x.alog=x.alog||{};x.quests=clone(QUESTS);
+  (x.goals||[]).forEach(g=>g.archived=true);x.goals=x.goals||[];x.glog=x.glog||{};
+  for(const[name,pay,cost,note]of HABITS){
+    const h=x.habits.find(h=>!h.archived&&h.name.trim().toLowerCase()===name.toLowerCase());
+    if(h){h.pay=h.pay||pay;h.note=h.note||note}else x.habits.push({id:uid(),name,pay,cost,note,created:today(),prior:0});
+  }
+  if(x.rate===25){x.rate=40;reprice(x)}
+  x.v=2;return x}
+function reprice(x){for(const p of x.prizes)if(p.usd)p.cost=Math.round(p.usd*x.rate)}
+
 function sample(){
-  const s=fresh(),t=today();
+  const s=fresh(),t=today(),[a,b,c]=s.habits;
   s.sample=true;
-  const a={id:'h1',name:'Vaping',cost:6,created:add(t,-19),prior:0},b={id:'h2',name:'Doomscrolling in bed',cost:0,created:add(t,-9),prior:4};
-  s.habits=[a,b];s.days={h1:{},h2:{}};s.crave={h1:{},h2:{}};
-  for(let i=19;i>=1;i--)s.days.h1[add(t,-i)]=i===11?'s':'c';
-  for(let i=9;i>=1;i--)s.days.h2[add(t,-i)]='c';
-  s.days.h1[t]='c';
-  [[-1,2],[-3,1],[-6,3],[0,1]].forEach(([o,n])=>s.crave.h1[add(t,o)]=n);
-  s.glog[s.goals[0].id]={[add(t,-1)]:1,[t]:1};
-  s.glog[s.goals[1].id]={[monday(t)]:2};
-  s.spent=[{id:'r1',name:'Lunch out at work',cost:400,on:add(t,-4)}];
+  a.created=add(t,-20);b.created=add(t,-20);b.prior=6;c.created=add(t,-20);
+  for(const h of s.habits){s.days[h.id]={};s.crave[h.id]={}}
+  for(let i=20;i>=1;i--){const d=add(t,-i);s.days[a.id][d]=i===12?'s':'c';s.days[b.id][d]='c';s.days[c.id][d]=i===4||i===15?'s':'c'}
+  s.days[a.id][t]='c';
+  [[-1,2],[-3,1],[-6,3],[0,1]].forEach(([o,n])=>s.crave[a.id][add(t,o)]=n);
+  [[-2,1],[-9,2]].forEach(([o,n])=>s.crave[b.id][add(t,o)]=n);
+  const lg=(id,offs)=>{s.alog[id]={};offs.forEach(o=>s.alog[id][add(t,-o)]=1)};
+  lg('ex',[0,1,3,5,8,10,12,15,17,19]);lg('hk',[6,13,20]);lg('med',[0,1,2,3,4,6,7,8,9,11,12,14,16,18]);lg('read',[1,2,4,5,6,8,9,10,13,15,16,19]);lg('book',[11]);
+  s.spent=[{id:'r1',name:'Lunch out at work',cost:400,usd:16,on:add(t,-5)}];
   return s}
 
 let S=null;
-try{const j=localStorage.getItem('holdout.v1');if(j)S=JSON.parse(j)}catch(e){}
+try{const j=localStorage.getItem('holdout.v1');if(j)S=up(JSON.parse(j))}catch(e){}
 if(!S)S=sample();
 
 /* ---------- earnings engine: everything derives from the log, so edits and undo stay honest ---------- */
@@ -193,7 +234,7 @@ function earnings(){
     let run=h.prior||0,first=true,sv=0;
     for(let d=h.created;d<=t&&(!h.archived||d<h.archived);d=add(d,1)){
       const st=log[d];
-      if(st==='c'){run++;sv+=+h.cost||0;ev.push({d,amt:PAY.clean,lab:`Clean day: ${h.name}`});
+      if(st==='c'){run++;sv+=+h.cost||0;ev.push({d,amt:+h.pay||PAY.clean,lab:`Clean day: ${h.name}`});
         for(const[m,p]of MILE)if(run===m)ev.push({d,amt:p,lab:`${m}-day streak: ${h.name}`,big:1});}
       else if(!(d===t&&!st)){run=0}
       const n=Math.min(cr[d]||0,PAY.craveCap);
@@ -219,8 +260,19 @@ function earnings(){
       ev.push({d,amt:PAY.goal[g.period],lab:`${PER[g.period]} goal: ${g.name}`,big:g.period!=='d'});
     }
   }
+  const done={};
+  for(const a of S.acts||[]){const l=(S.alog||{})[a.id]||{};for(const d in l)if(l[d]&&d<=t){(done[a.id]??=new Set()).add(d);for(const c of a.counts||[])(done[c]??=new Set()).add(d)}}
+  const did=(a,d)=>!!done[a]?.has(d),hit=(q,d)=>q.acts.every(a=>did(a,d));
+  for(const q of S.quests||[]){
+    const cnt={};
+    for(const d of [...(done[q.acts[0]]||[])].sort()){
+      if(q.archived&&d>=q.archived||!hit(q,d))continue;
+      const k=pkey(q.period,d);cnt[k]=(cnt[k]||0)+1;
+      if(cnt[k]===q.target)ev.push({d,amt:q.pay,lab:`${PER[q.period]} quest: ${q.name}`,big:q.period!=='d'});
+    }
+  }
   const earned=ev.reduce((a,e)=>a+e.amt,0),spent=S.spent.reduce((a,r)=>a+r.cost,0);
-  return{ev,earned,spent,bal:earned-spent,streak,saved,allClean,wk,mo};
+  return{ev,earned,spent,bal:earned-spent,streak,saved,allClean,wk,mo,did,hit};
 }
 
 /* ---------- saving: account storage when available, this device otherwise ---------- */
@@ -249,7 +301,7 @@ async function push(){
     ref.onSnapshot(snap=>{
       if(snap.exists){
         const r=snap.data();where='account';
-        if(r&&r.at>(S.sample?0:S.at||0)){try{S=JSON.parse(r.json);render()}catch(e){}}
+        if(r&&r.at>(S.sample?0:S.at||0)){try{S=up(JSON.parse(r.json));render()}catch(e){}}
         else if(!S.sample&&S.at>r.at)push();
       }else if(!snap.metadata?.fromCache&&!S.sample)push();
       syncNote();
@@ -280,10 +332,11 @@ function vToday(E){
     const cr=(S.crave[h.id]||{})[t]||0;
     return`<article class="card hab">
       <div class="row1"><h3>${esc(h.name)}</h3><div class="streak">${run}<small> day${run===1?'':'s'}</small></div></div>
+      ${h.note?`<p class="hn">${esc(h.note)}</p>`:''}
       <div class="days">${cells}</div>
       <div class="dl"><span>2 weeks ago</span><span>Tap the last 7 days to fix a missed check-in</span></div>
       <div class="acts">
-        <button type="button" class="go${st==='c'?' on':''}" data-set="${h.id}|c">${st==='c'?'Clean today ✓':'I stayed clean today'}</button>
+        <button type="button" class="go${st==='c'?' on':''}" data-set="${h.id}|c">${st==='c'?'Clean today ✓':`Clean today · +${+h.pay||PAY.clean}`}</button>
         <button type="button" class="slip${st==='s'?' on':''}" data-set="${h.id}|s">${st==='s'?'Slipped today':'I slipped'}</button>
         <button type="button" class="crave" data-crave="${h.id}" ${cr>=PAY.craveCap?'disabled':''}>Resisted a craving${cr?` (${cr} today)`:''} · +${PAY.crave}</button>
       </div>
@@ -291,7 +344,8 @@ function vToday(E){
       <details class="ed"><summary>Edit or retire</summary>
         <form class="form" data-edit="${h.id}">
           <label>Habit<input name="name" value="${esc(h.name)}" required maxlength="60"></label>
-          <label>It used to cost me per day ($)<input name="cost" type="number" min="0" step="0.5" inputmode="decimal" value="${+h.cost||0}"></label>
+          <div class="two"><label>It cost me per day ($)<input name="cost" type="number" min="0" step="0.5" inputmode="decimal" value="${+h.cost||0}"></label>
+          <label>Tickets per clean day<input name="pay" type="number" min="1" max="500" step="1" inputmode="numeric" value="${+h.pay||PAY.clean}"></label></div>
           <div class="two"><button type="submit">Save</button><button type="button" data-arch="${h.id}">Retire habit</button></div>
         </form></details>
     </article>`}).join('');
@@ -301,14 +355,28 @@ function vToday(E){
       <div class="two"><label>Cost per day ($)<input name="cost" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0"></label>
       <label>Already clean (days)<input name="prior" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label></div>
       <button type="submit" class="go">Add habit</button></form></article>`;
+  const acts=(S.acts||[]).filter(a=>!a.archived).map(a=>{
+    const l=(S.alog||{})[a.id]||{},on=!!l[t],via=!on&&E.did(a.id,t);
+    const cells=Array.from({length:7},(_,i)=>{const d=add(t,i-6),c=l[d]?'c':E.did(a.id,d)?'v':'';
+      return`<button type="button" class="${c}${d===t?' t':''}" data-act="${a.id}|${d}" aria-label="${nice(d)}: ${c==='c'?'done':c==='v'?'done through another activity':'not done'}, tap to change">${pd(d).getDate()}</button>`}).join('');
+    const qs=(S.quests||[]).filter(q=>!q.archived&&q.acts.length===1&&q.acts[0]===a.id&&q.period==='d');
+    return`<article class="card act"><div class="row1"><h3>${esc(a.name)}</h3>${qs.length?`<span class="pay">+${fmt(qs.reduce((x,q)=>x+q.pay,0))}</span>`:''}</div>
+      ${a.note?`<p class="hn">${esc(a.note)}</p>`:''}
+      <div class="days d7">${cells}</div>
+      <button type="button" class="go${on||via?' on':''}" data-act="${a.id}|${t}">${on?`${esc(a.verb)} today ✓`:via?'Done today through hockey':`${esc(a.verb)} today`}</button></article>`}).join('');
+  const qd=(S.quests||[]).filter(q=>!q.archived&&q.period==='d'),qn=qd.filter(q=>E.hit(q,t)).length;
   const ac=E.allClean(t);
   return`<h2>Today, ${pd(t).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h2>
-    <p class="lede">${hs.length?ac?`Every habit clean today. Daily goal paid: +${PAY.allDay}.`:`Check in on every habit to collect the daily +${PAY.allDay}.`:'Add the first habit you want to quit.'}</p>
-    <div class="grid">${cards}${add1}</div>`;
+    <p class="lede">${hs.length?ac?`Clean on every habit today. Daily goal paid: +${PAY.allDay}.`:`Check in on every habit to collect the daily +${PAY.allDay}.`:'Add the first habit you want to quit.'}</p>
+    <h3 class="sh">Quitting</h3>
+    <div class="grid">${cards}${add1}</div>
+    <h3 class="sh">Building up</h3>
+    <p class="lede">${qd.length?`${qn} of ${qd.length} daily quests done. Weekly and monthly quests are on the Quests tab.`:'Log the healthy habits you do each day.'}</p>
+    <div class="grid ag">${acts}</div>`;
 }
 
 function goalRow(name,per,pay,have,need,done,ctl=''){
-  return`<div class="goal${done?' done':''}"><div><span class="per">${PER[per]}</span>${esc(name)}</div><div class="pay">${done?'Paid ':'+'}${fmt(pay)}</div>
+  return`<div class="goal${done?' done':''}"><div>${esc(name)}</div><div class="pay">${done?'Paid ':'+'}${fmt(pay)}</div>
     <div class="bar"><i style="width:${Math.min(100,need?have/need*100:0)}%"></i></div>${ctl||`<div class="ctl">${have} of ${need}</div>`}</div>`}
 function vGoals(E){
   const t=today(),w=monday(t),m=mkey(t),hs=S.habits.filter(h=>!h.archived);
@@ -316,24 +384,37 @@ function vGoals(E){
   let wc=0,mc=0;for(let d=w;d<=t;d=add(d,1))if(E.allClean(d))wc++;for(let d=m+'-01';d<=t;d=add(d,1))if(E.allClean(d))mc++;
   const tc=E.allClean(t)?1:0,tOK=tc||hs.every(h=>(S.days[h.id]||{})[t]!=='s');
   const wAlive=wc-tc===wd-1&&tOK,mAlive=mc-tc===md-1&&tOK;
-  const built=hs.length?[
-    goalRow('Clean on every habit today','d',PAY.allDay,E.allClean(t)?1:0,1,E.allClean(t)),
-    goalRow(wAlive?'Perfect week: clean every day, Monday to Sunday':'Perfect week (missed this one, next Monday is a fresh start)','w',PAY.week,wc,7,wc===7),
-    goalRow(mAlive?`Perfect month: clean all ${mlen} days`:'Perfect month (missed this one, the 1st is a fresh start)','m',PAY.month,mc,mlen,mc===mlen)].join(''):'<p class="empty">Add a habit on Today to unlock the built-in goals.</p>';
+  const first={d:t,w,m:m+'-01'},last={d:t,w:add(w,6),m:mlast(m)},left={d:'today',w:'this week',m:'this month'};
+  const built={
+    d:hs.length?goalRow('Clean on every quit habit today','d',PAY.allDay,tc,1,tc):'',
+    w:hs.length?goalRow(wAlive?'Perfect week: clean on every quit habit, Monday to Sunday':'Perfect week (missed this one; Monday is a fresh start)','w',PAY.week,wc,7,wc===7):'',
+    m:hs.length?goalRow(mAlive?`Perfect month: clean all ${mlen} days`:'Perfect month (missed this one; the 1st is a fresh start)','m',PAY.month,mc,mlen,mc===mlen):''};
+  const sec=p=>{
+    const qs=(S.quests||[]).filter(q=>!q.archived&&q.period===p);
+    const rows=qs.map(q=>{let n=0;for(let d=first[p];d<=t;d=add(d,1))if(E.hit(q,d))n++;
+      const nm=q.acts.map(a=>(S.acts.find(x=>x.id===a)||{}).name||a).join(' + ');
+      return goalRow(q.name,p,q.pay,Math.min(n,q.target),q.target,n>=q.target,
+        `<div class="ctl"><span>${q.target===1&&p==='d'?(n?'Done':'Not yet'):`${Math.min(n,q.target)} of ${q.target} day${q.target>1?'s':''} ${left[p]}`} · logs ${esc(nm)}</span><button type="button" class="rm" data-qarch="${q.id}">Remove</button></div>`)}).join('');
+    const tot=(p==='d'?PAY.allDay:p==='w'?PAY.week:PAY.month)*(hs.length?1:0)+qs.reduce((x,q)=>x+q.pay,0);
+    return`<div class="sec"><h2>${PER[p]}</h2><p class="lede">Up to +${fmt(tot)} ${left[p]}.${p!=='d'?` Resets ${p==='w'?'Monday':'on the 1st'}.`:''}</p><div class="gl">${built[p]}${rows}</div></div>`};
   const miles=hs.map(h=>{const r=E.streak[h.id],nm=MILE.find(([x])=>x>r);return nm?`<div class="goal"><div>${esc(h.name)}: reach a ${nm[0]}-day streak</div><div class="pay">+${fmt(nm[1])}</div><div class="bar"><i style="width:${r/nm[0]*100}%"></i></div><div class="ctl">${r} of ${nm[0]} days</div></div>`:''}).join('');
-  const own=S.goals.filter(g=>!g.archived).map(g=>{const k=pkey(g.period,t),n=(S.glog[g.id]||{})[k]||0;
-    return goalRow(g.name,g.period,PAY.goal[g.period],Math.min(n,g.target),g.target,n>=g.target,
-      `<div class="ctl"><button type="button" data-g="${g.id}|-1" aria-label="Remove one" ${n?'':'disabled'}>−</button><button type="button" data-g="${g.id}|1" aria-label="Add one">+</button><span>${n} of ${g.target} ${g.period==='d'?'today':g.period==='w'?'this week':'this month'}</span><button type="button" data-garch="${g.id}" style="margin-left:auto">Remove</button></div>`)}).join('');
-  return`<h2>Goals</h2><p class="lede">Payouts climb with the time they take: daily ${PAY.allDay}, weekly ${PAY.week}, monthly ${fmt(PAY.month)}.</p>
-    <div class="gl">${built}</div>
+  const opts=(S.acts||[]).filter(a=>!a.archived).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+  return`<h2>Quests</h2><p class="lede">Log your habits on Today and these fill themselves in. The longer the stretch, the bigger the payout.</p>
+    ${sec('d')}${sec('w')}${sec('m')}
     <div class="sec"><h2>Streak milestones</h2><p class="lede">${MILE.map(([d,p])=>`${d} days +${fmt(p)}`).join(' · ')}</p><div class="gl">${miles||'<p class="empty">No habits yet.</p>'}</div></div>
-    <div class="sec"><h2>Your own goals</h2><p class="lede">Habits you're building to replace the old ones. Daily pays ${PAY.goal.d}, weekly ${PAY.goal.w}, monthly ${PAY.goal.m}.</p>
-    <div class="gl">${own||'<p class="empty">No goals of your own yet.</p>'}</div>
-    <form class="form card" id="addG" style="margin-top:14px"><h3>New goal</h3>
-      <label>Goal<input name="name" required maxlength="60" placeholder="e.g. Read before bed"></label>
-      <div class="two"><label>How often<select name="period"><option value="d">Daily</option><option value="w" selected>Weekly</option><option value="m">Monthly</option></select></label>
-      <label>Times per period<input name="target" type="number" min="1" max="99" value="3" inputmode="numeric"></label></div>
-      <button type="submit" class="go">Add goal</button></form></div>`;
+    <div class="sec grid">
+    <form class="form card" id="addQ"><h3>New quest</h3>
+      <label>Quest<input name="name" required maxlength="60" placeholder="e.g. Meditate 3 days"></label>
+      <label>Counts days you logged<select name="act">${opts}</select></label>
+      <div class="two"><label>Period<select name="period" id="qPer"><option value="d">Daily</option><option value="w" selected>Weekly</option><option value="m">Monthly</option></select></label>
+      <label>Days needed<input name="target" type="number" min="1" max="31" value="3" inputmode="numeric"></label></div>
+      <label>Tickets<input name="pay" id="qPay" type="number" min="1" max="10000" inputmode="numeric" placeholder="${PAY.goal.w}"></label>
+      <button type="submit" class="go">Add quest</button></form>
+    <form class="form card" id="addA"><h3>New healthy habit</h3>
+      <label>Habit<input name="name" required maxlength="40" placeholder="e.g. Stretch"></label>
+      <label class="chk"><input type="checkbox" name="ex"> Also counts as a workout</label>
+      <p class="lede" style="margin:0">It appears on Today. Add a quest for it to start earning.</p>
+      <button type="submit" class="go">Add habit</button></form></div>`;
 }
 
 function vPrizes(E){
@@ -345,7 +426,7 @@ function vPrizes(E){
       <button type="button" class="redeem" data-buy="${p.id}" ${ok?'':'disabled'}>Claim it</button>
       <button type="button" class="rm" data-parch="${p.id}">Remove from counter</button></div>`}).join('');
   return`<h2>Prize counter</h2><p class="lede">Real things, priced in tickets. When you claim one, go get it for real. Prices default to ${S.rate} tickets per dollar.</p>
-    <div class="tiers"><div><b>Treats</b>under $30: a week or so of clean days</div><div><b>Splurges</b>$30 to $300: a few weeks to a couple of months</div><div><b>Big ones</b>$300 and up: the long game, trips and the like</div></div>
+    <div class="tiers"><div><b>Treats</b>under $30: a few good days</div><div><b>Splurges</b>$30 to $300: one to four good weeks</div><div><b>Big ones</b>$300 and up: the long game, trips and the like</div></div>
     <div class="grid">${cards||'<p class="empty">The counter is empty. Add something you want.</p>'}
     <form class="form card addc" id="addP"><h3>Add a prize</h3>
       <label>What do you want?<input name="name" required maxlength="60" placeholder="e.g. Ramen with friends"></label>
@@ -363,7 +444,7 @@ function vLedger(E){
     <div><b>${usd(saved)}</b><span>not spent on old habits</span></div><div><b>${S.spent.length}</b><span>prize${S.spent.length===1?'':'s'} claimed${spentUsd?`, about ${usd(spentUsd)}`:''}</span></div></div>
     <div class="scroll"><table class="led"><tbody>${rows.map(r=>`<tr><td>${nice(r.d)}</td><td>${esc(r.lab)}${r.id?` <button type="button" data-refund="${r.id}" style="min-height:32px;margin-left:6px">Undo</button>`:''}</td><td class="${r.amt<0?'neg':''}">${r.amt>0?'+':''}${fmt(r.amt)}</td></tr>`).join('')||'<tr><td></td><td>Nothing yet.</td><td></td></tr>'}</tbody></table></div>
     <div class="sec"><h2>Settings</h2>
-      <form class="form card" id="setR"><label>Tickets per dollar, for new prize prices<input name="rate" type="number" min="1" max="1000" value="${S.rate}" inputmode="numeric"></label>
+      <form class="form card" id="setR"><label>Tickets per dollar (reprices every prize)<input name="rate" type="number" min="1" max="1000" value="${S.rate}" inputmode="numeric"></label>
       <button type="submit">Save rate</button></form>
       <div class="card form" style="margin-top:14px"><h3>Backup</h3>
         <div class="two"><button type="button" id="copy">Copy backup</button><button type="button" id="imp">Restore from pasted backup</button></div>
@@ -397,26 +478,27 @@ V.addEventListener('click',async e=>{
   else if(D.cyc){const[h,d]=D.cyc.split('|');act(()=>{const l=S.days[h]=S.days[h]||{};l[d]=!l[d]?'c':l[d]==='c'?'s':undefined;if(!l[d])delete l[d]})}
   else if(D.crave){const t=today();act(()=>{const c=S.crave[D.crave]=S.crave[D.crave]||{};c[t]=Math.min(PAY.craveCap,(c[t]||0)+1)})}
   else if(D.arch){const h=S.habits.find(x=>x.id===D.arch);if(await ask(`Retire ${h.name}?`,'It leaves Today. Tickets it already earned stay in your balance.','Retire'))act(()=>h.archived=add(today(),1))}
-  else if(D.g){const[id,n]=D.g.split('|'),g=S.goals.find(x=>x.id===id),k=pkey(g.period,today());act(()=>{const l=S.glog[id]=S.glog[id]||{};l[k]=Math.max(0,(l[k]||0)+ +n)})}
-  else if(D.garch){act(()=>S.goals.find(x=>x.id===D.garch).archived=true)}
+  else if(D.act){const[id,d]=D.act.split('|');act(()=>{const l=S.alog[id]=S.alog[id]||{};if(l[d])delete l[d];else l[d]=1})}
+  else if(D.qarch){const q=S.quests.find(x=>x.id===D.qarch);if(await ask(`Remove ${q.name}?`,'Tickets it already paid stay in your balance.','Remove'))act(()=>q.archived=add(today(),1))}
   else if(D.parch){act(()=>S.prizes.find(x=>x.id===D.parch).archived=true)}
   else if(D.buy){const p=S.prizes.find(x=>x.id===D.buy);
     if(await ask(`Claim ${p.name}?`,`${fmt(p.cost)} tickets come off your balance. Then go and get it, you earned it.`,'Claim it')){
       act(()=>S.spent.push({id:uid(),prizeId:p.id,name:p.name,cost:p.cost,usd:p.usd,on:today()}));toast(`<b>Claimed!</b> Enjoy ${esc(p.name)}.`)}}
   else if(D.refund){const r=S.spent.find(x=>x.id===D.refund);if(await ask(`Undo claiming ${r.name}?`,`${fmt(r.cost)} tickets go back on your balance.`,'Undo'))act(()=>S.spent=S.spent.filter(x=>x!==r))}
   else if(b.id==='copy'){try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Backup copied')}catch(err){$('#bk').value=JSON.stringify(S);$('#bk').select();toast('Select all and copy the text below')}}
-  else if(b.id==='imp'){try{const n=JSON.parse($('#bk').value);if(!n||!Array.isArray(n.habits))throw 0;if(await ask('Restore this backup?','It replaces everything here.','Restore')){S=n;delete S.sample;persist();render();toast('Backup restored')}}catch(err){toast('That backup could not be read')}}
+  else if(b.id==='imp'){try{const n=JSON.parse($('#bk').value);if(!n||!Array.isArray(n.habits))throw 0;up(n);if(await ask('Restore this backup?','It replaces everything here.','Restore')){S=n;delete S.sample;persist();render();toast('Backup restored')}}catch(err){toast('That backup could not be read')}}
   else if(b.id==='wipe'){if(await ask('Start over from zero?','Habits, tickets and claimed prizes are all cleared. Copy a backup first if you might want them.','Clear everything')){S=fresh(S.rate);persist();render()}}
 });
 V.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,F=Object.fromEntries(new FormData(f));
   if(f.id==='addH')act(()=>{const id=uid();S.habits.push({id,name:F.name.trim(),cost:+F.cost||0,created:today(),prior:Math.max(0,parseInt(F.prior)||0)});S.days[id]={};S.crave[id]={}});
-  else if(f.dataset.edit)act(()=>{const h=S.habits.find(x=>x.id===f.dataset.edit);h.name=F.name.trim();h.cost=+F.cost||0});
-  else if(f.id==='addG')act(()=>S.goals.push({id:uid(),name:F.name.trim(),period:F.period,target:Math.max(1,parseInt(F.target)||1)}));
+  else if(f.dataset.edit)act(()=>{const h=S.habits.find(x=>x.id===f.dataset.edit);h.name=F.name.trim();h.cost=+F.cost||0;h.pay=Math.max(1,parseInt(F.pay)||PAY.clean)});
+  else if(f.id==='addQ')act(()=>S.quests.push({id:uid(),name:F.name.trim(),period:F.period,acts:[F.act],target:Math.max(1,parseInt(F.target)||1),pay:Math.max(1,parseInt(F.pay)||PAY.goal[F.period])}));
+  else if(f.id==='addA')act(()=>S.acts.push({id:uid(),name:F.name.trim(),verb:F.name.trim(),counts:F.ex?['ex']:[],note:F.ex?'Also counts as a workout':''}));
   else if(f.id==='addP')act(()=>S.prizes.push({id:uid(),name:F.name.trim(),usd:+F.usd||0,cost:Math.max(1,parseInt(F.cost)||Math.round((+F.usd||0)*S.rate)||1)}));
-  else if(f.id==='setR'){act(()=>S.rate=Math.max(1,parseInt(F.rate)||25));toast('Rate saved')}
+  else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, prizes repriced')}
 });
-V.addEventListener('input',e=>{if(e.target.id==='pUsd'){const c=$('#pCost');if(c)c.placeholder=e.target.value?fmt(Math.round(+e.target.value*S.rate)):'auto'}});
+V.addEventListener('input',e=>{if(e.target.id==='qPer'){const q=$('#qPay');if(q)q.placeholder=PAY.goal[e.target.value]}if(e.target.id==='pUsd'){const c=$('#pCost');if(c)c.placeholder=e.target.value?fmt(Math.round(+e.target.value*S.rate)):'auto'}});
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 let day=today();setInterval(()=>{if(today()!==day){day=today();render()}},60000);
 render();
