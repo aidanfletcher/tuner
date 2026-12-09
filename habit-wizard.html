@@ -9,7 +9,7 @@
 <style>
 /* VOICE everyday, storybook: a wise old wizard who is proud of you, never preachy
    IDEA a 1970s fantasy paperback cover: you are the wizard, habits are wards and spells, rewards cost rune stones
-   PICTURE a painted night scene of a wizard watching sparkling stars by a stone tower; scrolls float up into the XP bar
+   PICTURE your painted night scene of a wizard watching sparkling stars by a ruined tower; scrolls float up into the XP bar
    COLOUR ultramarine starry sky, candle gold, parchment cards on dark blue stone, moss green, cobalt and rust robes
    TYPE Caprasimo (chunky 70s display) for titles and figures, Alegreya for text
    LAYOUT painted scene band with title and tabs, a pinned rune and XP bar, then one working column; phone stacks the same */
@@ -24,9 +24,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 input,select,textarea{font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid #d6bf8e;background:#fbf3dc;color:#3a2614;padding:0 12px}
 textarea{padding:10px 12px;width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace}
 .top{position:relative;overflow:hidden;background:#14247e;color:var(--ink);padding:22px max(4vw,16px) 0;min-height:250px;display:flex}
-.top>svg{position:absolute;inset:0;width:100%;height:100%}
+.top>.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% 100%}
+.top::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,16,60,.5),rgba(10,16,60,0) 55%)}
 .in{max-width:1000px;margin:0 auto;width:100%}
-.top .in{position:relative;display:flex;flex-direction:column}
+.top .in{position:relative;z-index:1;display:flex;flex-direction:column}
 .tw{max-width:min(62%,520px)}
 h1{font:400 clamp(36px,6vw,52px)/1.02 Caprasimo,Georgia,serif;margin:0;letter-spacing:-.01em;text-shadow:0 3px 0 #0e1a5c,0 0 22px rgba(14,26,92,.9)}
 .sub{margin:6px 0 0;font-weight:700;text-shadow:0 1px 2px #0e1a5c}
@@ -52,8 +53,6 @@ h1{font:400 clamp(36px,6vw,52px)/1.02 Caprasimo,Georgia,serif;margin:0;letter-sp
 @keyframes pop{0%{transform:translateY(8px);opacity:0}20%{transform:translateY(-6px);opacity:1}80%{opacity:1}100%{transform:translateY(-20px);opacity:0}}
 .bub{position:fixed;z-index:20;pointer-events:none;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(255,236,180,.6),rgba(255,210,122,.15) 70%);border:1.5px solid var(--gold);box-shadow:0 0 14px rgba(255,210,122,.7);animation:rise 1.2s ease-in both}
 @keyframes rise{0%{transform:translate(0,0) scale(.6);opacity:0}12%{transform:translate(0,-12px) scale(1);opacity:1}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
-@keyframes twinkle{0%,100%{opacity:.5}50%{opacity:1}}
-.glint{animation:twinkle 3.4s ease-in-out infinite}
 main{padding:24px max(4vw,16px) 64px}
 h2{font:400 30px/1.1 Caprasimo,Georgia,serif;margin:0 0 4px;color:var(--gold)}
 h3{font-size:19px;margin:0}
@@ -147,41 +146,12 @@ dialog::backdrop{background:rgba(8,12,40,.7)}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .sync{font-size:14px;color:var(--mute);margin-top:28px}
 @media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.days button{min-height:26px}.tw{max-width:72%}.top{min-height:280px}}
-@media(prefers-reduced-motion:reduce){.toast,.bar i{transition:none}.glint,.pop{animation:none}}
+@media(prefers-reduced-motion:reduce){.toast,.bar i{transition:none}.pop{animation:none}}
 </style>
 </head>
 <body>
 <header class="top">
-  <svg viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14247e"/><stop offset=".55" stop-color="#2f58d8"/><stop offset=".86" stop-color="#b5a3e6"/></linearGradient>
-      <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
-      <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#cfe0ff" stop-opacity=".8"/><stop offset="1" stop-color="#7fa6ff" stop-opacity="0"/></radialGradient>
-      <path id="spark" d="M0 -16 L1.8 -1.8 L16 0 L1.8 1.8 L0 16 L-1.8 1.8 L-16 0 L-1.8 -1.8Z" fill="#f4f8ff"/>
-    </defs>
-    <rect width="1200" height="300" fill="url(#sky)"/>
-    <g filter="url(#soft)" opacity=".75"><ellipse cx="120" cy="10" rx="220" ry="40" fill="#9a4a2a"/><ellipse cx="560" cy="0" rx="260" ry="44" fill="#8e4026"/><ellipse cx="1050" cy="30" rx="220" ry="50" fill="#9a4a2a"/><ellipse cx="820" cy="40" rx="90" ry="22" fill="#2a3fb0"/></g>
-    <g id="stars"></g>
-    <g class="glint"><circle cx="600" cy="112" r="20" fill="url(#glow)"/><use href="#spark" x="600" y="112"/></g>
-    <g class="glint" style="animation-delay:1.1s"><circle cx="660" cy="160" r="13" fill="url(#glow)"/><use href="#spark" transform="translate(660 160) scale(.7)"/></g>
-    <g class="glint" style="animation-delay:2s"><circle cx="545" cy="175" r="11" fill="url(#glow)"/><use href="#spark" transform="translate(545 175) scale(.55)"/></g>
-    <g class="glint" style="animation-delay:.6s"><circle cx="930" cy="70" r="10" fill="url(#glow)"/><use href="#spark" transform="translate(930 70) scale(.5)"/></g>
-    <path d="M0 228 C160 210 320 220 480 224 C680 230 880 212 1200 222 L1200 300 L0 300Z" fill="#8f86c9"/>
-    <path d="M0 246 C200 232 380 240 560 248 C760 256 960 240 1200 246 L1200 300 L0 300Z" fill="#5e7a35"/>
-    <path d="M300 256 C380 246 460 250 540 258 L540 300 L300 300Z" fill="#2e4a22"/>
-    <g transform="translate(430 0)"><rect x="0" y="150" width="44" height="112" fill="#c49a74"/><rect x="29" y="150" width="15" height="112" fill="#9c7456"/><path d="M-3 150h50v-10h-7v6h-7v-6h-7v6h-7v-6h-7v6h-7v-6h-8z" fill="#c49a74"/><rect x="14" y="172" width="5" height="11" fill="#3a2614"/><rect x="19" y="210" width="5" height="11" fill="#3a2614"/></g>
-    <path d="M0 266 L600 258 L1200 264 L1200 300 L0 300Z" fill="#a8805c"/>
-    <path d="M0 276h1200M0 288h1200" stroke="#7a5638" stroke-width="1.6"/>
-    <g transform="translate(735 4) scale(1.2)">
-      <path d="M-24 238 C-26 200 -20 168 -12 150 L12 150 C20 168 26 200 24 238Z" fill="#5f6b22"/>
-      <path d="M-12 150 C-8 180 -10 210 -14 238 M2 152 C4 186 2 214 4 238 M12 152 C16 184 18 210 16 238" stroke="#7d8a34" stroke-width="2.2" fill="none"/>
-      <path d="M12 150 C20 168 26 200 24 238 L14 238 C16 205 12 175 6 152Z" fill="#4a5419"/>
-      <path d="M-10 146 C-12 156 -14 162 -10 168 M10 146 C12 156 14 162 10 168" stroke="#e8e4da" stroke-width="3" fill="none"/>
-      <ellipse cx="0" cy="144" rx="30" ry="6" fill="#55601d"/>
-      <path d="M-12 143 C-10 124 -4 112 4 104 C10 98 20 96 32 100 C22 102 14 108 12 118 C11 128 12 136 12 143Z" fill="#6b7828"/>
-      <path d="M4 104 C10 98 20 96 32 100 C22 101 15 106 12 112Z" fill="#7f8d33"/>
-    </g>
-  </svg>
+  <img class="art" src="habit-wizard-header.jpg" alt="" width="2576" height="644">
   <div class="in">
     <div class="tw">
       <h1>Habit Wizard</h1>
@@ -619,7 +589,6 @@ V.addEventListener('submit',e=>{
   else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, rewards repriced')}
 });
 V.addEventListener('input',e=>{if(e.target.id==='qPer'){const q=$('#qPay');if(q)q.placeholder=PAY.goal[e.target.value]}if(e.target.id==='pUsd'){const c=$('#pCost');if(c)c.placeholder=e.target.value?fmt(Math.round(+e.target.value*S.rate)):'auto'}});
-{let q=7,h='';const rn=()=>(q=q*16807%2147483647)/2147483647;for(let i=0;i<120;i++)h+=`<circle cx="${(rn()*1200).toFixed(0)}" cy="${(8+rn()*200).toFixed(0)}" r="${(.6+rn()*1.4).toFixed(1)}" fill="#eef4ff" opacity="${(.4+rn()*.55).toFixed(2)}"/>`;$('#stars').innerHTML=h}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 let day=today();setInterval(()=>{if(today()!==day){day=today();render()}},60000);
 render();
