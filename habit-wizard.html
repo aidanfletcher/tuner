@@ -96,6 +96,8 @@ h3{font-size:19px;margin:0}
 .todo .rm,.goal .rm,.prz .rm{min-height:36px;border:0;background:none;color:var(--mute);font-weight:500;text-decoration:underline;padding:0 4px}
 .goal .rm{margin-left:auto}
 .todo.fin b{text-decoration:line-through;color:var(--mute)}
+.todo.proj{grid-template-columns:minmax(0,1fr) auto auto auto auto}
+.todo .pay small{font:700 14px Alegreya,serif;color:var(--mute)}
 .addc,.addt{--ink:#fff6e0;--mute:#c8cdf0;--line:rgba(255,246,224,.3);background:rgba(241,226,191,.07);color:var(--ink);box-shadow:none;border:1.5px dashed rgba(255,246,224,.45)}
 .addt{grid-template-columns:minmax(0,1fr) auto auto}
 .dl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
@@ -154,7 +156,7 @@ dialog{border-radius:16px;padding:22px;max-width:min(92vw,420px)}
 dialog::backdrop{background:rgba(8,12,40,.7)}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .sync{font-size:14px;color:var(--mute);margin-top:28px}
-@media(max-width:600px){.todo{grid-template-columns:minmax(0,1fr) auto}.todo .rm{justify-self:start}.addt{grid-template-columns:minmax(0,1fr) auto}.addt input{grid-column:1/-1}.two{grid-template-columns:minmax(0,1fr)}.days button{min-height:26px}.tw{max-width:72%}.top{min-height:280px}}
+@media(max-width:600px){.todo,.todo.proj{grid-template-columns:minmax(0,1fr) auto}.todo .rm{justify-self:start}.addt{grid-template-columns:minmax(0,1fr) auto}.addt input{grid-column:1/-1}.two{grid-template-columns:minmax(0,1fr)}.days button{min-height:26px}.tw{max-width:72%}.top{min-height:280px}}
 @media(prefers-reduced-motion:reduce){.wiz{animation:none}.toast,.bar i{transition:none}.pop{animation:none}}
 </style>
 </head>
@@ -237,9 +239,12 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 /* one-time tasks you've been putting off: payout by how much it matters to you */
 const LV={s:['Small',50],m:['Medium',100],i:['Important',200],x:['Major',400]};
 const TODOS=[['Book a dentist appointment','x'],['Take the car into the auto shop','x'],['Finish Christmas shopping','i'],['Get hockey skates sharpened','s']];
-const todos=()=>TODOS.map(([name,lv])=>({id:uid(),name,lv,pay:LV[lv][1],added:today(),done:null}));
+/* tasks that take a few days: tap each day you work on it, then mark it done. They save no money, so runes are low; scrolls (XP) are paid as usual */
+const PROJ=[{name:'Add clothes to app',dpay:5,dxp:20,pay:50,xp:200}];
+const proj=p=>({id:uid(),...p,lv:'p',log:{},added:today(),done:null});
+const todos=()=>[...TODOS.map(([name,lv])=>({id:uid(),name,lv,pay:LV[lv][1],added:today(),done:null})),...PROJ.map(proj)];
 
-function fresh(rate=40){return{v:9,at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
+function fresh(rate=40){return{v:10,at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
   acts:clone(ACTS),alog:{},quests:clone(QUESTS),
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate})),spent:[]}}
 
@@ -276,6 +281,7 @@ function up(x){
     for(const k of x.todos)if(!k.done&&['book a dentist appointment','take the car into the auto shop'].includes(nm(k))){k.lv='x';k.pay=LV.x[1]}
     if(!x.todos.some(k=>nm(k)==='finish christmas shopping'))x.todos.push({id:uid(),name:'Finish Christmas shopping',lv:'i',pay:LV.i[1],added:today(),done:null});
     x.v=9}
+  if(x.v<10){for(const p of PROJ)if(!x.todos.some(k=>k.name.trim().toLowerCase()===p.name.toLowerCase()))x.todos.push(proj(p));x.v=10}
   return x}
 function reprice(x){for(const p of x.prizes)if(p.usd)p.cost=Math.round(p.usd*x.rate)}
 
@@ -346,9 +352,12 @@ function earnings(){
       if(cnt[k]===q.target)ev.push({d,amt:q.pay,lab:`${PER[q.period]} quest: ${q.name}`,big:q.period!=='d'});
     }
   }
-  for(const k of S.todos)if(k.done&&!k.archived)ev.push({d:k.done,amt:k.pay,lab:`Finally done: ${k.name}`,big:k.pay>=200});
-  const earned=ev.reduce((a,e)=>a+e.amt,0),spent=S.spent.reduce((a,r)=>a+r.cost,0);
-  return{ev,earned,spent,bal:earned-spent,streak,saved,allClean,did,hit};
+  for(const k of S.todos){
+    for(const d in k.log||{})if(d<=t)ev.push({d,amt:k.dpay,xp:k.dxp,lab:`Worked on: ${k.name}`});
+    if(k.done)ev.push({d:k.done,amt:k.pay,xp:k.xp,lab:`Finally done: ${k.name}`,big:(k.xp??k.pay)>=200});
+  }
+  const earned=ev.reduce((a,e)=>a+e.amt,0),xp=ev.reduce((a,e)=>a+(e.xp??e.amt),0),spent=S.spent.reduce((a,r)=>a+r.cost,0);
+  return{ev,earned,xp,spent,bal:earned-spent,streak,saved,allClean,did,hit};
 }
 
 /* ---------- saving: account storage when available, this device otherwise ---------- */
@@ -391,7 +400,7 @@ let tt;
 function toast(html){const t=$('#toast');t.innerHTML=html;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 function ask(title,body,yes){return new Promise(res=>{const d=$('#dlg');$('#dT').textContent=title;$('#dB').textContent=body;$('#dYes').textContent=yes||'Confirm';
   const done=v=>{d.close();$('#dYes').onclick=$('#dNo').onclick=null;res(v)};$('#dYes').onclick=()=>done(true);$('#dNo').onclick=()=>done(false);d.showModal()})}
-/* XP: every rune earned is also a scroll of XP; spending runes never lowers it. Level n needs 250*n*(n-1) scrolls. */
+/* XP: each rune earned is also a scroll of XP (tasks that save no money pay more scrolls than runes); spending runes never lowers it. Level n needs 250*n*(n-1) scrolls. */
 const RANKS=[[1,'Apprentice'],[3,'Hedge wizard'],[5,'Adept'],[8,'Sorcerer'],[11,'Archmage'],[15,'Grand archmage'],[20,'Wizard of legend']];
 /* the pixel wizard; his robes change with each rank */
 const SPRITE=['................KKKK........','..............KKHHhK........','............KKHHhhKK........','...........KHHHhhK..........','...........KLHHhK.......Y...','..........KLHHHhK.....YGGGY.','..........KLHHHhhK...YGggGY.','.........KLHHHHhhK...YGggGY.','.........KLHHHHhhK....YGGY..','........KBBBBBBBBBK....KK...','........KLHHHHHHhhK....Kt...','.....KKKHHHHHHHHHhhKKK.KT...','....KHHHHHHHHHHHHHHhhhKKT...','.....KKhhhhhhhhhhhhhhKK.KT..','........KsSSSSSSSsK.....KT..','........KSESSSSESSK.....KT..','........KSSSSsSSSSK.....KT..','.......KWSSWWWWSSWK.....KT..','.......KWWWWWWWWWWK.....KT..','.....KKCWWWWWWWWWWCKK..KSSK.','....KCCCWWWWWWWWWWCCCKKSSsK.','...KlCCCWWWWWWWWWWCCCCCKKK..','...KlCCCKWWWWWWWWWKCCcK.KT..','..KlCCCCKRWWWWWWWRKCCcK.KT..','..KlCCCCKRRWWWWWRRKCCccKKT..','..KlCCCCKRRWWWWWRRKCCccK.KT.','..KlCCCCKRRRWWWRRrKCCccK.KT.','..KlCCCCKRRRRWRRRrKCCccK.KT.','..KlCCCCKRRRRRRRRrKCCccK.KT.','..KlCCCCKRRRRRRRrrKCCccK.KT.','..KlCCCCCKRRRRRRrKCCCccK.KT.','..KlCCCCCKRRRRRrrKCCCccK.KT.','..KlCCCCCCKRRRRrKCCCCccK.KT.','..KlCCCCCCCKRRrKCCCCcccK.KT.','..KCCCCCCCCKRRrKCCCCcccK.KT.','..KKCCCCCCCKRRrKCCCCccKK.KT.','....KKKKCCCKRRrKCCCKKK...KT.','......KOOOOKKKKKOOOOK....KT.','......KKKKKK...KKKKKK....Kt.'];
@@ -413,7 +422,7 @@ let org=null,anim=0,shown=null;
 const SCROLL='<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="5" y="4" width="12" height="14" rx="1" fill="#fbf3dc"/><rect x="3" y="2" width="16" height="4" rx="2" fill="#d9b673"/><rect x="3" y="16" width="16" height="4" rx="2" fill="#d9b673"/><path d="M8 9h6M8 12h5" stroke="#8a6a3a" stroke-width="1.3"/></svg>';
 function act(fn){
   const e0=earnings();fn();persist();
-  const e1=earnings(),gain=e1.earned-e0.earned,d=e1.bal-e0.bal,from=org;org=null;
+  const e1=earnings(),gain=e1.xp-e0.xp,d=e1.bal-e0.bal,from=org;org=null;
   const fly=gain>0&&from&&!calm.matches;
   if(fly)anim++;
   render();
@@ -485,10 +494,12 @@ function vToday(E){
 function vTodos(){
   const all=S.todos.filter(k=>!k.archived),t=today(),open=all.filter(k=>!k.done||k.done===t).sort((a,b)=>!!a.done-!!b.done||b.pay-a.pay||(a.added<b.added?-1:1)),fin=all.filter(k=>k.done&&k.done!==t).sort((a,b)=>a.done<b.done?1:-1);
   const age=k=>{const n=Math.round((pd(t)-pd(k.added))/864e5);return n<1?'added today':n===1?'on the list 1 day':`on the list ${n} days`};
-  const row=k=>`<div class="todo${k.done?' fin':''}"><div><b>${esc(k.name)}</b><span>${esc(LV[k.lv]?.[0]||'')} · ${k.done?`done ${nice(k.done)}`:age(k)}</span></div>
-    <div class="pay">+${fmt(k.pay)}</div>
+  const row=k=>{const n=Object.keys(k.log||{}).length,w=!!(k.log||{})[t];
+    return`<div class="todo${k.done?' fin':''}${k.log?' proj':''}"><div><b>${esc(k.name)}</b><span>${k.log?`A few days' work · ${n?`worked on ${n} day${n>1?'s':''}`:'not started'} · +${k.dpay} runes, +${k.dxp} scrolls a day`:esc(LV[k.lv]?.[0]||'')} · ${k.done?`done ${nice(k.done)}`:age(k)}</span></div>
+    <div class="pay">+${fmt(k.pay)}${k.log?`<small> runes · +${fmt(k.xp)} scrolls</small>`:''}</div>
+    ${k.log&&!k.done?`<button type="button" class="go${w?' on':''}" data-twork="${k.id}">${w?'Worked on it today ✓':'Worked on it today'}</button>`:''}
     ${k.done?`<button type="button" data-tundo="${k.id}">Undo</button>`:`<button type="button" class="go" data-tdone="${k.id}">Done</button>`}
-    <button type="button" class="rm" data-tdel="${k.id}" aria-label="Remove ${esc(k.name)}">Remove</button></div>`;
+    <button type="button" class="rm" data-tdel="${k.id}" aria-label="Remove ${esc(k.name)}">Remove</button></div>`};
   return`<h3 class="sh">Quest scrolls</h3><p class="lede">One-time things you keep putting off. Finish one and collect its runes.</p>
     <div class="todos">${open.map(row).join('')||'<p class="empty">Nothing hanging over you. Nice.</p>'}
     <form class="todo addt" id="addT"><input name="name" required maxlength="80" aria-label="New task" placeholder="Add a task, e.g. Cancel an unused subscription">
@@ -558,11 +569,11 @@ function vPrizes(E){
 }
 
 function vLedger(E){
-  const me=level(E.earned),saved=Object.values(E.saved).reduce((a,b)=>a+b,0),spentUsd=S.spent.reduce((a,r)=>a+(r.usd||0),0);
-  const rows=[...E.ev.map(e=>({d:e.d,lab:e.lab,amt:e.amt})),...S.spent.map(r=>({d:r.on,lab:`Claimed: ${r.name}`,amt:-r.cost,id:r.id}))]
+  const me=level(E.xp),saved=Object.values(E.saved).reduce((a,b)=>a+b,0),spentUsd=S.spent.reduce((a,r)=>a+(r.usd||0),0);
+  const rows=[...E.ev.map(e=>({d:e.d,lab:e.xp!=null&&e.xp!==e.amt?`${e.lab} (+${fmt(e.xp)} scrolls)`:e.lab,amt:e.amt})),...S.spent.map(r=>({d:r.on,lab:`Claimed: ${r.name}`,amt:-r.cost,id:r.id}))]
     .sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:a.amt<0?-1:1).slice(0,60);
   return`<h2>Grimoire</h2><p class="lede">Every rune in and out. Fix a check-in and this rebalances itself.</p>
-    <div class="figs"><div><b>${fmt(E.earned)}</b><span>scrolls of XP (runes ever earned)</span></div><div><b>${fmt(E.spent)}</b><span>runes spent on rewards</span></div>
+    <div class="figs"><div><b>${fmt(E.xp)}</b><span>scrolls of XP earned</span></div><div><b>${fmt(E.spent)}</b><span>runes spent on rewards</span></div>
     <div><b>${usd(saved)}</b><span>not spent on old habits</span></div><div><b>${S.spent.length}</b><span>prize${S.spent.length===1?'':'s'} claimed${spentUsd?`, about ${usd(spentUsd)}`:''}</span></div></div>
     <div class="scroll ledw"><table class="led"><tbody>${rows.map(r=>`<tr><td>${nice(r.d)}</td><td>${esc(r.lab)}${r.id?` <button type="button" data-refund="${r.id}" style="min-height:32px;margin-left:6px">Undo</button>`:''}</td><td class="${r.amt<0?'neg':''}">${r.amt>0?'+':''}${fmt(r.amt)}</td></tr>`).join('')||'<tr><td></td><td>Nothing yet.</td><td></td></tr>'}</tbody></table></div>
     <div class="sec"><h2>Wardrobe</h2><p class="lede">Your robes change each time you reach a new rank.</p>
@@ -578,7 +589,7 @@ function vLedger(E){
 }
 
 function header(E){
-  if(!anim||!shown)shown={xp:E.earned,bal:E.bal};
+  if(!anim||!shown)shown={xp:E.xp,bal:E.bal};
   const lv=level(shown.xp);
   $('#bal').textContent=fmt(shown.bal);
   if(lv.rank!==wizRank){wizRank=lv.rank;const cv=$('#wiz');drawWiz(cv,lv.rank);cv.setAttribute('aria-label',`Your wizard, dressed as ${an(lv.rank)}`)}
@@ -611,8 +622,9 @@ V.addEventListener('click',async e=>{
   else if(D.arch){const h=S.habits.find(x=>x.id===D.arch);if(await ask(`Retire ${h.name}?`,'It leaves Today. Runes and scrolls it already earned stay yours.','Retire'))act(()=>h.archived=add(today(),1))}
   else if(D.act){const[id,d]=D.act.split('|');act(()=>{const l=S.alog[id]=S.alog[id]||{};if(l[d])delete l[d];else l[d]=1})}
   else if(D.tdone){const k=S.todos.find(x=>x.id===D.tdone);act(()=>k.done=today())}
+  else if(D.twork){const k=S.todos.find(x=>x.id===D.twork),t=today();act(()=>{if(k.log[t])delete k.log[t];else k.log[t]=1})}
   else if(D.tundo){act(()=>S.todos.find(x=>x.id===D.tundo).done=null)}
-  else if(D.tdel){const k=S.todos.find(x=>x.id===D.tdel);if(await ask(`Remove ${k.name}?`,k.done?'Runes it paid stay in your balance.':'It comes off the list without paying anything.','Remove'))act(()=>{if(k.done)k.archived=true;else S.todos=S.todos.filter(x=>x!==k)})}
+  else if(D.tdel){const k=S.todos.find(x=>x.id===D.tdel);const kept=k.done||Object.keys(k.log||{}).length;if(await ask(`Remove ${k.name}?`,kept?'Runes and scrolls it paid stay yours.':'It comes off the list without paying anything.','Remove'))act(()=>{if(kept)k.archived=true;else S.todos=S.todos.filter(x=>x!==k)})}
   else if(D.qarch){const q=S.quests.find(x=>x.id===D.qarch);if(await ask(`Remove ${q.name}?`,'Runes it already paid stay in your balance.','Remove'))act(()=>q.archived=add(today(),1))}
   else if(D.parch){act(()=>S.prizes.find(x=>x.id===D.parch).archived=true)}
   else if(D.buy){const p=S.prizes.find(x=>x.id===D.buy);
