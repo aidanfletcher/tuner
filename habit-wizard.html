@@ -41,7 +41,8 @@ h1{font:400 clamp(36px,6vw,52px)/1.02 Caprasimo,Georgia,serif;margin:0;letter-sp
 .tabs a{flex:none;color:var(--ink);text-decoration:none;font-weight:800;padding:10px 16px;border-radius:12px 12px 0 0;background:rgba(14,22,72,.7)}
 .tabs a[aria-current=page]{background:var(--night);color:var(--gold)}
 .hud{position:sticky;top:0;z-index:4;background:var(--night);border-bottom:2px solid #2f58d8;padding:8px max(4vw,16px)}
-.hud .in{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.hud .in{display:flex;align-items:center;gap:10px 16px}
+.hud .grow{flex:1;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
 .wiz{width:42px;height:58.5px;image-rendering:pixelated;flex:none;animation:bob 1.6s steps(1) infinite}
 @keyframes bob{0%{transform:translateY(0)}50%{transform:translateY(1.5px)}}
 .robes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -78,6 +79,7 @@ h3{font-size:19px;margin:0}
 .days button.c{background:var(--moss);border-color:var(--moss);color:transparent}
 .days button.s{background:var(--hot);border-color:var(--hot);color:#fff6e0}
 .days button.t{border-color:var(--ink)}
+.days button[disabled]{opacity:1;cursor:default}
 .days button.v{background:color-mix(in srgb,var(--moss) 35%,transparent);border-color:transparent;color:var(--ink)}
 .d7{grid-template-columns:repeat(7,minmax(0,1fr));margin:12px 0}
 .act .go{width:100%}
@@ -96,8 +98,6 @@ h3{font-size:19px;margin:0}
 .todo.fin b{text-decoration:line-through;color:var(--mute)}
 .addc,.addt{--ink:#fff6e0;--mute:#c8cdf0;--line:rgba(255,246,224,.3);background:rgba(241,226,191,.07);color:var(--ink);box-shadow:none;border:1.5px dashed rgba(255,246,224,.45)}
 .addt{grid-template-columns:minmax(0,1fr) auto auto}
-@media(max-width:600px){.todo{grid-template-columns:minmax(0,1fr) auto}.todo .rm{justify-self:start}.addt{grid-template-columns:minmax(0,1fr) auto}.addt input{grid-column:1/-1}}
-.days button[disabled]{opacity:1;cursor:default}
 .dl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
 .go{background:var(--vi);border-color:var(--vi);color:#fff6e0;box-shadow:0 3px 0 #1a2590}
@@ -154,8 +154,7 @@ dialog{border-radius:16px;padding:22px;max-width:min(92vw,420px)}
 dialog::backdrop{background:rgba(8,12,40,.7)}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .sync{font-size:14px;color:var(--mute);margin-top:28px}
-@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.days button{min-height:26px}.tw{max-width:72%}.top{min-height:280px}}
-.hud .in{flex-wrap:nowrap}.hud .grow{flex:1;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+@media(max-width:600px){.todo{grid-template-columns:minmax(0,1fr) auto}.todo .rm{justify-self:start}.addt{grid-template-columns:minmax(0,1fr) auto}.addt input{grid-column:1/-1}.two{grid-template-columns:minmax(0,1fr)}.days button{min-height:26px}.tw{max-width:72%}.top{min-height:280px}}
 @media(prefers-reduced-motion:reduce){.wiz{animation:none}.toast,.bar i{transition:none}.pop{animation:none}}
 </style>
 </head>
@@ -202,6 +201,7 @@ const nice=s=>pd(s).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const fmt=n=>Math.round(n).toLocaleString();
 const usd=n=>'$'+(Math.round(n*100)/100).toLocaleString(undefined,{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
 const uid=()=>Math.random().toString(36).slice(2,9);
+const an=s=>(/^[AEIOU]/.test(s)?'an ':'a ')+s;
 
 /* Payouts: daily < weekly < monthly, streak milestones climb, harder quits pay more per day */
 const PAY={clean:10,crave:5,craveCap:3,allDay:25,week:300,month:1500,goal:{d:20,w:150,m:600}};
@@ -237,7 +237,7 @@ const TODOS=[['Book a dentist appointment','i'],['Take the car into the auto sho
 const todos=()=>TODOS.map(([name,lv])=>({id:uid(),name,lv,pay:LV[lv][1],added:today(),done:null}));
 
 function fresh(rate=40){return{v:7,at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
-  acts:clone(ACTS),alog:{},quests:clone(QUESTS),goals:[],glog:{},
+  acts:clone(ACTS),alog:{},quests:clone(QUESTS),
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate})),spent:[]}}
 
 /* older saves: keep their history and earnings, add the quest system and the three habits */
@@ -245,7 +245,7 @@ function up(x){
   if(!x)return x;
   if(!x.acts){
   x.acts=clone(ACTS);x.alog=x.alog||{};x.quests=clone(QUESTS);
-  (x.goals||[]).forEach(g=>g.archived=true);x.goals=x.goals||[];x.glog=x.glog||{};
+  (x.goals||[]).forEach(g=>g.archived=true);
   for(const[name,pay,cost,note]of HABITS){
     const h=x.habits.find(h=>!h.archived&&h.name.trim().toLowerCase()===name.toLowerCase());
     if(h){h.pay=h.pay||pay;h.note=h.note||note}else x.habits.push({id:uid(),name,pay,cost,note,created:today(),prior:0});
@@ -291,8 +291,8 @@ function earnings(){
   const ev=[],t=today(),streak={},saved={};
   for(const h of S.habits){
     const log=S.days[h.id]||{},cr=S.crave[h.id]||{};
-    let run=h.prior||0,first=true,sv=0;
-    for(let d=h.created;d<=t&&(!h.archived||d<h.archived);d=add(d,1)){
+    let run=h.prior||0,sv=0;
+    for(let d=h.created;d<=t&&activeOn(h,d);d=add(d,1)){
       const st=log[d];
       if(st==='c'){run++;sv+=+h.cost||0;ev.push({d,amt:+h.pay||PAY.clean,lab:`Clean day: ${h.name}`});
         for(const[m,p]of MILE)if(run===m)ev.push({d,amt:p,lab:`${m}-day streak: ${h.name}`,big:1});}
@@ -313,17 +313,18 @@ function earnings(){
     if(pd(d).getDay()===0&&wk[w]&&monday(start)<=w&&start<=w)ev.push({d,amt:PAY.week,lab:'Weekly goal: a perfect week',big:1});
     if(d===mlast(m)&&mo[m]&&start<=m+'-01')ev.push({d,amt:PAY.month,lab:'Monthly goal: a perfect month',big:1});
   }
-  for(const g of S.goals){
-    const lg=S.glog[g.id]||{};
+  /* goals from the first version: no longer made, still paid so old history adds up */
+  for(const g of S.goals||[]){
+    const lg=(S.glog||{})[g.id]||{};
     for(const k in lg)if(lg[k]>=g.target){
       const d=g.period==='d'?k:g.period==='w'?(add(k,6)<t?add(k,6):t):(mlast(k)<t?mlast(k):t);
       ev.push({d,amt:PAY.goal[g.period],lab:`${PER[g.period]} goal: ${g.name}`,big:g.period!=='d'});
     }
   }
   const done={};
-  for(const a of S.acts||[]){const l=(S.alog||{})[a.id]||{};for(const d in l)if(l[d]&&d<=t){(done[a.id]??=new Set()).add(d);for(const c of a.counts||[])(done[c]??=new Set()).add(d)}}
+  for(const a of S.acts){const l=S.alog[a.id]||{};for(const d in l)if(l[d]&&d<=t){(done[a.id]??=new Set()).add(d);for(const c of a.counts||[])(done[c]??=new Set()).add(d)}}
   const did=(a,d)=>!!done[a]?.has(d),hit=(q,d)=>q.acts.every(a=>did(a,d));
-  for(const q of S.quests||[]){
+  for(const q of S.quests){
     const cnt={};
     for(const d of [...(done[q.acts[0]]||[])].sort()){
       if(q.archived&&d>=q.archived||!hit(q,d))continue;
@@ -331,9 +332,9 @@ function earnings(){
       if(cnt[k]===q.target)ev.push({d,amt:q.pay,lab:`${PER[q.period]} quest: ${q.name}`,big:q.period!=='d'});
     }
   }
-  for(const k of S.todos||[])if(k.done&&!k.archived)ev.push({d:k.done,amt:k.pay,lab:`Finally done: ${k.name}`,big:k.pay>=200});
+  for(const k of S.todos)if(k.done&&!k.archived)ev.push({d:k.done,amt:k.pay,lab:`Finally done: ${k.name}`,big:k.pay>=200});
   const earned=ev.reduce((a,e)=>a+e.amt,0),spent=S.spent.reduce((a,r)=>a+r.cost,0);
-  return{ev,earned,spent,bal:earned-spent,streak,saved,allClean,wk,mo,did,hit};
+  return{ev,earned,spent,bal:earned-spent,streak,saved,allClean,did,hit};
 }
 
 /* ---------- saving: account storage when available, this device otherwise ---------- */
@@ -407,8 +408,8 @@ function act(fn){
   const n=gain<50?3:gain<150?4:6,els=[];
   for(let i=0;i<n;i++){const el=document.createElement('div'),x=from.x+(i-(n-1)/2)*22;el.className='bub';el.innerHTML=SCROLL;
     el.style.cssText=`left:${x}px;top:${from.y}px;--dx:${Math.round(tx-x)}px;--dy:${Math.round(ty-from.y)}px;animation-delay:${(i*.11).toFixed(2)}s`;document.body.appendChild(el);els.push(el)}
-  setTimeout(()=>{els.forEach(el=>el.remove());anim--;const before=level(shown.xp).n;header(earnings());popGain(d);
-    const after=level(shown.xp),an=/^[AEIOU]/.test(after.rank)?'an':'a';if(after.n>before)toast(after.rank!==level(need(before)).rank?`<b>New robes!</b> Level ${after.n}: you are now ${an} ${after.rank}.`:`<b>Level ${after.n}!</b> Still ${an} ${after.rank}, growing wiser.`)},1200+n*110);
+  setTimeout(()=>{els.forEach(el=>el.remove());anim--;const before=level(shown.xp);header(earnings());popGain(d);
+    const after=level(shown.xp);if(after.n>before.n)toast(after.rank!==before.rank?`<b>New robes!</b> Level ${after.n}: you are now ${an(after.rank)}.`:`<b>Level ${after.n}!</b> Still ${an(after.rank)}, growing wiser.`)},1200+n*110);
 }
 function popGain(d){if(d<=0)return;const r=$('#runes'),p=document.createElement('span');p.className='pop';p.textContent='+'+fmt(d);r.appendChild(p);setTimeout(()=>p.remove(),1500)}
 const route=()=>['today','goals','prizes','ledger'].includes(location.hash.slice(1))?location.hash.slice(1):'today';
@@ -446,16 +447,16 @@ function vToday(E){
       <div class="two"><label>Cost per day ($)<input name="cost" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
       <label>Already clean (days)<input name="prior" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label></div>
       <button type="submit" class="go">Add habit</button></form></article>`;
-  const acts=(S.acts||[]).filter(a=>!a.archived).map(a=>{
-    const l=(S.alog||{})[a.id]||{},on=!!l[t],via=!on&&E.did(a.id,t);
+  const acts=S.acts.filter(a=>!a.archived).map(a=>{
+    const l=S.alog[a.id]||{},on=!!l[t],via=!on&&E.did(a.id,t)&&S.acts.find(x=>(x.counts||[]).includes(a.id)&&(S.alog[x.id]||{})[t]);
     const cells=Array.from({length:7},(_,i)=>{const d=add(t,i-6),c=l[d]?'c':E.did(a.id,d)?'v':'';
       return`<button type="button" class="${c}${d===t?' t':''}" data-act="${a.id}|${d}" aria-label="${nice(d)}: ${c==='c'?'done':c==='v'?'done through another activity':'not done'}, tap to change">${pd(d).getDate()}</button>`}).join('');
-    const qs=(S.quests||[]).filter(q=>!q.archived&&q.acts.length===1&&q.acts[0]===a.id&&q.period==='d');
+    const qs=S.quests.filter(q=>!q.archived&&q.acts.length===1&&q.acts[0]===a.id&&q.period==='d');
     return`<article class="card act"><div class="row1"><h3>${esc(a.name)}</h3>${qs.length?`<span class="pay">+${fmt(qs.reduce((x,q)=>x+q.pay,0))}</span>`:''}</div>
       ${a.note?`<p class="hn">${esc(a.note)}</p>`:''}
       <div class="days d7">${cells}</div>
-      <button type="button" class="go${on||via?' on':''}" data-act="${a.id}|${t}">${on?`${esc(a.verb)} today ✓`:via?'Done today through hockey':`${esc(a.verb)} today`}</button></article>`}).join('');
-  const qd=(S.quests||[]).filter(q=>!q.archived&&q.period==='d'),qn=qd.filter(q=>E.hit(q,t)).length;
+      <button type="button" class="go${on||via?' on':''}" data-act="${a.id}|${t}">${on?`${esc(a.verb)} today ✓`:via?`Done today through ${esc(via.name.toLowerCase())}`:`${esc(a.verb)} today`}</button></article>`}).join('');
+  const qd=S.quests.filter(q=>!q.archived&&q.period==='d'),qn=qd.filter(q=>E.hit(q,t)).length;
   const ac=E.allClean(t);
   return`<h2>Today, ${pd(t).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h2>
     <p class="lede">${hs.length?ac?`Clean on every habit today. Daily goal paid: +${PAY.allDay}.`:`Check in on every habit to collect the daily +${PAY.allDay}.`:'Add the first habit you want to quit.'}</p>
@@ -468,8 +469,8 @@ function vToday(E){
 }
 
 function vTodos(){
-  const all=(S.todos||[]).filter(k=>!k.archived),t=today(),open=all.filter(k=>!k.done||k.done===t).sort((a,b)=>!!a.done-!!b.done||b.pay-a.pay||(a.added<b.added?-1:1)),fin=all.filter(k=>k.done&&k.done!==t).sort((a,b)=>a.done<b.done?1:-1);
-  const age=k=>{const n=Math.round((pd(today())-pd(k.added))/864e5);return n<1?'added today':n===1?'on the list 1 day':`on the list ${n} days`};
+  const all=S.todos.filter(k=>!k.archived),t=today(),open=all.filter(k=>!k.done||k.done===t).sort((a,b)=>!!a.done-!!b.done||b.pay-a.pay||(a.added<b.added?-1:1)),fin=all.filter(k=>k.done&&k.done!==t).sort((a,b)=>a.done<b.done?1:-1);
+  const age=k=>{const n=Math.round((pd(t)-pd(k.added))/864e5);return n<1?'added today':n===1?'on the list 1 day':`on the list ${n} days`};
   const row=k=>`<div class="todo${k.done?' fin':''}"><div><b>${esc(k.name)}</b><span>${esc(LV[k.lv]?.[0]||'')} · ${k.done?`done ${nice(k.done)}`:age(k)}</span></div>
     <div class="pay">+${fmt(k.pay)}</div>
     ${k.done?`<button type="button" data-tundo="${k.id}">Undo</button>`:`<button type="button" class="go" data-tdone="${k.id}">Done</button>`}
@@ -482,7 +483,7 @@ function vTodos(){
     ${fin.length?`<details class="ed"><summary>Done (${fin.length})</summary><div class="todos">${fin.map(row).join('')}</div></details>`:''}`;
 }
 
-function goalRow(name,per,pay,have,need,done,ctl=''){
+function goalRow(name,pay,have,need,done,ctl=''){
   return`<div class="goal${done?' done':''}"><div>${esc(name)}</div><div class="pay">${done?'Paid ':'+'}${fmt(pay)}</div>
     <div class="bar"><i style="width:${Math.min(100,need?have/need*100:0)}%"></i></div>${ctl||`<div class="ctl">${have} of ${need}</div>`}</div>`}
 function vGoals(E){
@@ -491,21 +492,21 @@ function vGoals(E){
   let wc=0,mc=0;for(let d=w;d<=t;d=add(d,1))if(E.allClean(d))wc++;for(let d=m+'-01';d<=t;d=add(d,1))if(E.allClean(d))mc++;
   const tc=E.allClean(t)?1:0,tOK=tc||hs.every(h=>(S.days[h.id]||{})[t]!=='s');
   const wAlive=wc-tc===wd-1&&tOK,mAlive=mc-tc===md-1&&tOK;
-  const first={d:t,w,m:m+'-01'},last={d:t,w:add(w,6),m:mlast(m)},left={d:'today',w:'this week',m:'this month'};
+  const first={d:t,w,m:m+'-01'},left={d:'today',w:'this week',m:'this month'},big={d:PAY.allDay,w:PAY.week,m:PAY.month};
   const built={
-    d:hs.length?goalRow('Clean on every quit habit today','d',PAY.allDay,tc,1,tc):'',
-    w:hs.length?goalRow(wAlive?'Perfect week: clean on every quit habit, Monday to Sunday':'Perfect week (missed this one; Monday is a fresh start)','w',PAY.week,wc,7,wc===7):'',
-    m:hs.length?goalRow(mAlive?`Perfect month: clean all ${mlen} days`:'Perfect month (missed this one; the 1st is a fresh start)','m',PAY.month,mc,mlen,mc===mlen):''};
+    d:hs.length?goalRow('Clean on every quit habit today',PAY.allDay,tc,1,tc):'',
+    w:hs.length?goalRow(wAlive?'Perfect week: clean on every quit habit, Monday to Sunday':'Perfect week (missed this one; Monday is a fresh start)',PAY.week,wc,7,wc===7):'',
+    m:hs.length?goalRow(mAlive?`Perfect month: clean all ${mlen} days`:'Perfect month (missed this one; the 1st is a fresh start)',PAY.month,mc,mlen,mc===mlen):''};
   const sec=p=>{
-    const qs=(S.quests||[]).filter(q=>!q.archived&&q.period===p);
+    const qs=S.quests.filter(q=>!q.archived&&q.period===p);
     const rows=qs.map(q=>{let n=0;for(let d=first[p];d<=t;d=add(d,1))if(E.hit(q,d))n++;
       const nm=q.acts.map(a=>(S.acts.find(x=>x.id===a)||{}).name||a).join(' + ');
-      return goalRow(q.name,p,q.pay,Math.min(n,q.target),q.target,n>=q.target,
+      return goalRow(q.name,q.pay,Math.min(n,q.target),q.target,n>=q.target,
         `<div class="ctl"><span>${q.target===1&&p==='d'?(n?'Done':'Not yet'):`${Math.min(n,q.target)} of ${q.target} day${q.target>1?'s':''} ${left[p]}`} · logs ${esc(nm)}</span><button type="button" class="rm" data-qarch="${q.id}">Remove</button></div>`)}).join('');
-    const tot=(p==='d'?PAY.allDay:p==='w'?PAY.week:PAY.month)*(hs.length?1:0)+qs.reduce((x,q)=>x+q.pay,0);
+    const tot=(hs.length?big[p]:0)+qs.reduce((x,q)=>x+q.pay,0);
     return`<div class="sec"><h2>${PER[p]}</h2><p class="lede">Up to +${fmt(tot)} ${left[p]}.${p!=='d'?` Resets ${p==='w'?'Monday':'on the 1st'}.`:''}</p><div class="gl">${built[p]}${rows}</div></div>`};
   const miles=hs.map(h=>{const r=E.streak[h.id],nm=MILE.find(([x])=>x>r);return nm?`<div class="goal"><div>${esc(h.name)}: reach a ${nm[0]}-day streak</div><div class="pay">+${fmt(nm[1])}</div><div class="bar"><i style="width:${r/nm[0]*100}%"></i></div><div class="ctl">${r} of ${nm[0]} days</div></div>`:''}).join('');
-  const opts=(S.acts||[]).filter(a=>!a.archived).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+  const opts=S.acts.filter(a=>!a.archived).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
   return`<h2>Quests</h2><p class="lede">Log your habits on Today and these fill themselves in. The longer the stretch, the bigger the payout.</p>
     ${sec('d')}${sec('w')}${sec('m')}
     <div class="sec"><h2>Streak milestones</h2><p class="lede">${MILE.map(([d,p])=>`${d} days +${fmt(p)}`).join(' · ')}</p><div class="gl">${miles||'<p class="empty">No habits yet.</p>'}</div></div>
@@ -543,7 +544,7 @@ function vPrizes(E){
 }
 
 function vLedger(E){
-  const saved=Object.values(E.saved).reduce((a,b)=>a+b,0),spentUsd=S.spent.reduce((a,r)=>a+(r.usd||0),0);
+  const me=level(E.earned),saved=Object.values(E.saved).reduce((a,b)=>a+b,0),spentUsd=S.spent.reduce((a,r)=>a+(r.usd||0),0);
   const rows=[...E.ev.map(e=>({d:e.d,lab:e.lab,amt:e.amt})),...S.spent.map(r=>({d:r.on,lab:`Claimed: ${r.name}`,amt:-r.cost,id:r.id}))]
     .sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:a.amt<0?-1:1).slice(0,60);
   return`<h2>Grimoire</h2><p class="lede">Every rune in and out. Fix a check-in and this rebalances itself.</p>
@@ -551,7 +552,7 @@ function vLedger(E){
     <div><b>${usd(saved)}</b><span>not spent on old habits</span></div><div><b>${S.spent.length}</b><span>prize${S.spent.length===1?'':'s'} claimed${spentUsd?`, about ${usd(spentUsd)}`:''}</span></div></div>
     <div class="scroll ledw"><table class="led"><tbody>${rows.map(r=>`<tr><td>${nice(r.d)}</td><td>${esc(r.lab)}${r.id?` <button type="button" data-refund="${r.id}" style="min-height:32px;margin-left:6px">Undo</button>`:''}</td><td class="${r.amt<0?'neg':''}">${r.amt>0?'+':''}${fmt(r.amt)}</td></tr>`).join('')||'<tr><td></td><td>Nothing yet.</td><td></td></tr>'}</tbody></table></div>
     <div class="sec"><h2>Wardrobe</h2><p class="lede">Your robes change each time you reach a new rank.</p>
-      <div class="robes">${RANKS.map(([n,r])=>{const have=level(E.earned).n>=n,cur=level(E.earned).rank===r;return`<div class="card${cur?' now':''}"><canvas width="28" height="39" data-robe="${r}" data-locked="${have?'':'1'}" role="img" aria-label="${r} robes${have?'':', locked'}"></canvas><b>${r}</b><span>${cur?'Wearing now':have?'Unlocked':`Level ${n} · ${fmt(need(n))} scrolls`}</span></div>`}).join('')}</div></div>
+      <div class="robes">${RANKS.map(([n,r])=>{const have=me.n>=n,cur=me.rank===r;return`<div class="card${cur?' now':''}"><canvas width="28" height="39" data-robe="${r}" data-locked="${have?'':'1'}" role="img" aria-label="${r} robes${have?'':', locked'}"></canvas><b>${r}</b><span>${cur?'Wearing now':have?'Unlocked':`Level ${n} · ${fmt(need(n))} scrolls`}</span></div>`}).join('')}</div></div>
     <div class="sec"><h2>Settings</h2>
       <form class="form card" id="setR"><label>Runes per dollar (reprices every reward)<input name="rate" type="number" min="1" max="1000" value="${S.rate}" inputmode="numeric"></label>
       <button type="submit">Save rate</button></form>
@@ -566,7 +567,7 @@ function header(E){
   if(!anim||!shown)shown={xp:E.earned,bal:E.bal};
   const lv=level(shown.xp);
   $('#bal').textContent=fmt(shown.bal);
-  if(lv.rank!==wizRank){wizRank=lv.rank;const cv=$('#wiz');drawWiz(cv,lv.rank);cv.setAttribute('aria-label',`Your wizard, dressed as ${/^[AEIOU]/.test(lv.rank)?'an':'a'} ${lv.rank}`)}
+  if(lv.rank!==wizRank){wizRank=lv.rank;const cv=$('#wiz');drawWiz(cv,lv.rank);cv.setAttribute('aria-label',`Your wizard, dressed as ${an(lv.rank)}`)}
   $('#lvl').textContent=`Level ${lv.n} · ${lv.rank}`;
   $('#xpt').textContent=`${fmt(shown.xp)} / ${fmt(lv.hi)} scrolls`;
   $('#xpfill').style.width=Math.min(100,(shown.xp-lv.lo)/(lv.hi-lv.lo)*100)+'%';
@@ -589,8 +590,8 @@ const V=$('#view');
 V.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const D=b.dataset;{const r=b.getBoundingClientRect();org={x:r.left+r.width/2,y:r.top+r.height/2}}
   if(b.id==='begin'){S=fresh();persist();render();toast('Fresh start. Add your first habit.');return}
-  if(D.set){const[h,v]=D.set.split('|'),t=today();act(()=>{S.days[h]=S.days[h]||{};S.days[h][t]=S.days[h][t]===v?undefined:v;if(!S.days[h][t])delete S.days[h][t]});
-    if(D.set.endsWith('|s')&&(S.days[D.set.split('|')[0]]||{})[today()]==='s')toast('Logged. The ward is rebuilt from tomorrow; your runes and level stay yours.');}
+  if(D.set){const[h,v]=D.set.split('|'),t=today();act(()=>{const l=S.days[h]=S.days[h]||{};if(l[t]===v)delete l[t];else l[t]=v});
+    if(S.days[h][t]==='s')toast('Logged. The ward is rebuilt from tomorrow; your runes and level stay yours.');}
   else if(D.cyc){const[h,d]=D.cyc.split('|');act(()=>{const l=S.days[h]=S.days[h]||{};l[d]=!l[d]?'c':l[d]==='c'?'s':undefined;if(!l[d])delete l[d]})}
   else if(D.crave){const t=today();act(()=>{const c=S.crave[D.crave]=S.crave[D.crave]||{};c[t]=Math.min(PAY.craveCap,(c[t]||0)+1)})}
   else if(D.arch){const h=S.habits.find(x=>x.id===D.arch);if(await ask(`Retire ${h.name}?`,'It leaves Today. Runes and scrolls it already earned stay yours.','Retire'))act(()=>h.archived=add(today(),1))}
@@ -613,7 +614,7 @@ V.addEventListener('submit',e=>{
   if(f.id==='addH')act(()=>{const id=uid();S.habits.push({id,name:F.name.trim(),cost:+F.cost||0,created:today(),prior:Math.max(0,parseInt(F.prior)||0)});S.days[id]={};S.crave[id]={}});
   else if(f.dataset.edit)act(()=>{const h=S.habits.find(x=>x.id===f.dataset.edit);h.name=F.name.trim();h.cost=+F.cost||0;h.pay=Math.max(1,parseInt(F.pay)||PAY.clean)});
   else if(f.id==='addQ')act(()=>S.quests.push({id:uid(),name:F.name.trim(),period:F.period,acts:[F.act],target:Math.max(1,parseInt(F.target)||1),pay:Math.max(1,parseInt(F.pay)||PAY.goal[F.period])}));
-  else if(f.id==='addT')act(()=>{(S.todos=S.todos||[]).push({id:uid(),name:F.name.trim(),lv:F.lv,pay:LV[F.lv][1],added:today(),done:null})});
+  else if(f.id==='addT')act(()=>{S.todos.push({id:uid(),name:F.name.trim(),lv:F.lv,pay:LV[F.lv][1],added:today(),done:null})});
   else if(f.id==='addA')act(()=>S.acts.push({id:uid(),name:F.name.trim(),verb:F.name.trim(),counts:F.ex?['ex']:[],note:F.ex?'Also counts as a workout':''}));
   else if(f.id==='addP')act(()=>S.prizes.push({id:uid(),name:F.name.trim(),usd:+F.usd||0,cost:Math.max(1,parseInt(F.cost)||Math.round((+F.usd||0)*S.rate)||1)}));
   else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, rewards repriced')}
@@ -622,7 +623,7 @@ V.addEventListener('input',e=>{if(e.target.id==='qPer'){const q=$('#qPay');if(q)
 /* phones: slide the painting so the tip of the wizard's hat (68% across it) sits just inside the right edge */
 {const top=$('.top'),art=top.querySelector('.art'),narrow=matchMedia('(max-width:600px)');
  const fit=()=>{if(!narrow.matches){art.style.objectPosition='';return}const w=top.clientWidth,iw=top.clientHeight*2576/644;art.style.objectPosition=`${Math.round(w-8-.679*iw)}px 100%`};
- const fitObs=new ResizeObserver(fit);fitObs.observe(top);narrow.addEventListener('change',fit);fit()}
+ new ResizeObserver(fit).observe(top);narrow.addEventListener('change',fit);fit()}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 let day=today();setInterval(()=>{if(today()!==day){day=today();render()}},60000);
 render();
