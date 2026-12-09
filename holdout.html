@@ -171,7 +171,7 @@ const TIER=c=>c<30?'Treat':c<300?'Splurge':'Big one';
 const PRIZES=[['Fancy coffee run',7],['Lunch out at work',16],['New book or game',40],['New hoodie',65],['Concert tickets',120],['Good sneakers',140],['Weekend getaway',450],['A real trip',1500]];
 /* name, tickets per clean day, $ it used to cost per day (estimate), note */
 const HABITS=[['Vaping',15,9.6,''],['Smoking weed',15,1.32,''],['Eating out',10,12.57,"Meals you claim from the prize counter don't count as a slip."]];
-const ACTS=[{id:'ex',name:'Exercise',verb:'Worked out'},{id:'hk',name:'Hockey',verb:'Played hockey',counts:['ex'],note:'Also counts as a workout'},{id:'med',name:'Meditate',verb:'Meditated'},{id:'read',name:'Read',verb:'Read'},{id:'book',name:'Finish a book',verb:'Finished a book'}];
+const ACTS=[{id:'ex',name:'Exercise',verb:'Worked out'},{id:'hk',name:'Hockey',verb:'Played hockey',counts:['ex'],note:'Also counts as a workout'},{id:'med',name:'Meditate',verb:'Meditated'},{id:'read',name:'Read',verb:'Read'},{id:'gt',name:'Guitar',verb:'Played guitar',note:'Keeping it going: weekly and monthly quests only'},{id:'book',name:'Finish a book',verb:'Finished a book'}];
 /* id, period, name, activities that must all be done that day, days needed in the period, tickets */
 const QUESTS=[
  ['qd-ex','d','Work out (hockey counts)',['ex'],1,20],
@@ -183,14 +183,16 @@ const QUESTS=[
  ['qw-med','w','Meditate 5 days',['med'],5,120],
  ['qw-read','w','Read 5 days',['read'],5,120],
  ['qw-set','w','Full set on 3 days',['ex','med','read'],3,150],
+ ['qw-gt','w','Play guitar 4 days',['gt'],4,60],
  ['qm-ex','m','Work out 16 days',['ex'],16,600],
  ['qm-hk','m','Four hockey games',['hk'],4,400],
  ['qm-med','m','Meditate 20 days',['med'],20,500],
  ['qm-read','m','Read 20 days',['read'],20,500],
+ ['qm-gt','m','Play guitar 16 days',['gt'],16,250],
  ['qm-book','m','Finish a book',['book'],1,400]].map(([id,period,name,acts,target,pay])=>({id,period,name,acts,target,pay}));
 const clone=o=>JSON.parse(JSON.stringify(o));
 
-function fresh(rate=40){return{v:4,at:Date.now(),rate,habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
+function fresh(rate=40){return{v:5,at:Date.now(),rate,habits:HABITS.map(([name,pay,cost,note])=>({id:uid(),name,pay,cost,note,created:today(),prior:0})),days:{},crave:{},
   acts:clone(ACTS),alog:{},quests:clone(QUESTS),goals:[],glog:{},
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate})),spent:[]}}
 
@@ -210,6 +212,9 @@ function up(x){
   if((x.v||1)<3){for(const h of x.habits)if(h.name.trim().toLowerCase()==='vaping'&&+h.cost===4)h.cost=9.6;x.v=3}
   /* v4: weed $40 a month = $1.32 a day; eating out $16 on 5-6 days a week = $12.57 a day */
   if(x.v<4){for(const h of x.habits){const n=h.name.trim().toLowerCase();if(n==='smoking weed'&&+h.cost===10)h.cost=1.32;if(n==='eating out'&&+h.cost===15)h.cost=12.57}x.v=4}
+  /* v5: guitar, a habit to maintain, so it pays weekly and monthly only and less than the habits being built */
+  if(x.v<5){if(!x.acts.some(a=>a.id==='gt'))x.acts.splice(Math.max(0,x.acts.findIndex(a=>a.id==='book')),0,clone(ACTS.find(a=>a.id==='gt')));
+    for(const id of['qw-gt','qm-gt'])if(!x.quests.some(q=>q.id===id))x.quests.push(clone(QUESTS.find(q=>q.id===id)));x.v=5}
   return x}
 function reprice(x){for(const p of x.prizes)if(p.usd)p.cost=Math.round(p.usd*x.rate)}
 
