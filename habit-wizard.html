@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Habit Wizard</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23111a46'/><path d='M7 25 L20 12' stroke='%23c49a74' stroke-width='3.2' stroke-linecap='round'/><path d='M20 12 L23 9' stroke='%23fff6e0' stroke-width='3.2' stroke-linecap='round'/><path d='M24 3 L25 7 L29 8 L25 9 L24 13 L23 9 L19 8 L23 7Z' fill='%23ffd27a'/><circle cx='12' cy='8' r='1.3' fill='%23ffd27a'/><circle cx='27' cy='18' r='1.1' fill='%23ffd27a'/></svg>">
-<meta name="claude:search" content="Habit Wizard is a habit-quitting tracker styled like a 1970s storybook fantasy painting. Check in each day you stay clean of habits you are quitting, cast healthy habits like exercise, meditation and reading, finish one-time quest scrolls, and complete daily, weekly and monthly quests. Earning sends glowing scrolls up into an XP bar that raises your wizard level, and rune stones you earn are spent in a rune shop of real-life rewards like lunch out, clothes or a trip.">
+<meta name="claude:search" content="Habit Wizard is a habit-quitting tracker styled like a 1970s storybook fantasy painting. Check in each day you stay clean of habits you are quitting, cast healthy habits like exercise, meditation and reading, finish one-time quest scrolls, and complete daily, weekly and monthly quests. Earning sends glowing scrolls up into an XP bar that raises your wizard level, and a pixel-art wizard changes robes with each rank, and rune stones you earn are spent in a rune shop of real-life rewards like lunch out, clothes or a trip.">
 <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Alegreya:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday, storybook: a wise old wizard who is proud of you, never preachy
@@ -42,6 +42,14 @@ h1{font:400 clamp(36px,6vw,52px)/1.02 Caprasimo,Georgia,serif;margin:0;letter-sp
 .tabs a[aria-current=page]{background:var(--night);color:var(--gold)}
 .hud{position:sticky;top:0;z-index:4;background:var(--night);border-bottom:2px solid #2f58d8;padding:8px max(4vw,16px)}
 .hud .in{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.wiz{width:42px;height:58.5px;image-rendering:pixelated;flex:none;animation:bob 1.6s steps(1) infinite}
+@keyframes bob{0%{transform:translateY(0)}50%{transform:translateY(1.5px)}}
+.robes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.robes .card{display:grid;justify-items:center;gap:2px;padding:14px 10px;text-align:center}
+.robes canvas{width:56px;height:78px;image-rendering:pixelated;margin-bottom:6px}
+.robes b{font-size:16px}
+.robes span{font-size:14px;color:var(--mute)}
+.robes .now{box-shadow:inset 0 0 0 3px var(--gold),0 6px 18px rgba(8,12,40,.45)}
 .runes{position:relative;display:flex;align-items:center;gap:7px;border:1.5px solid var(--gold);border-radius:999px;padding:4px 14px 4px 7px;white-space:nowrap}
 .runes b{font:400 22px/1 Caprasimo,Georgia,serif}
 .runes span{font-size:14px;font-weight:700}
@@ -147,7 +155,8 @@ dialog::backdrop{background:rgba(8,12,40,.7)}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
 .sync{font-size:14px;color:var(--mute);margin-top:28px}
 @media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.days button{min-height:26px}.tw{max-width:72%}.top{min-height:280px}}
-@media(prefers-reduced-motion:reduce){.toast,.bar i{transition:none}.pop{animation:none}}
+.hud .in{flex-wrap:nowrap}.hud .grow{flex:1;display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.wiz{animation:none}.toast,.bar i{transition:none}.pop{animation:none}}
 </style>
 </head>
 <body>
@@ -166,8 +175,11 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 </header>
 <div class="hud" aria-live="polite">
   <div class="in">
+    <canvas class="wiz" id="wiz" width="28" height="39" role="img" aria-label="Your wizard"></canvas>
+    <div class="grow">
     <div class="runes" id="runes"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 7 L12 2 L21 5 L24 14 L19 23 L8 24 L2 16 Z" fill="#b9a487"/><path d="M5 7 L12 2 L21 5 L13 9 Z" fill="#d8c8a8"/><path d="M19 23 L8 24 L2 16 L13 18Z" fill="#8f7a5e"/><path d="M13 8 L13 19 M13 11 L17 8 M13 14 L9 11" stroke="#7fd8ff" stroke-width="2" stroke-linecap="round" fill="none"/></svg><b id="bal">0</b><span>runes</span></div>
     <div class="xp"><div><span id="lvl">Level 1 · Apprentice</span><span id="xpt">0 / 500 scrolls</span></div><div class="bar" id="xpbar"><i id="xpfill" style="width:0%"></i></div></div>
+    </div>
   </div>
 </div>
 <main><div class="in" id="view"></div></main>
@@ -366,6 +378,19 @@ function ask(title,body,yes){return new Promise(res=>{const d=$('#dlg');$('#dT')
   const done=v=>{d.close();$('#dYes').onclick=$('#dNo').onclick=null;res(v)};$('#dYes').onclick=()=>done(true);$('#dNo').onclick=()=>done(false);d.showModal()})}
 /* XP: every rune earned is also a scroll of XP; spending runes never lowers it. Level n needs 250*n*(n-1) scrolls. */
 const RANKS=[[1,'Apprentice'],[3,'Hedge wizard'],[5,'Adept'],[8,'Sorcerer'],[11,'Archmage'],[15,'Grand archmage'],[20,'Wizard of legend']];
+/* the pixel wizard; his robes change with each rank */
+const SPRITE=['................KKKK........','..............KKHHhK........','............KKHHhhKK........','...........KHHHhhK..........','...........KLHHhK.......Y...','..........KLHHHhK.....YGGGY.','..........KLHHHhhK...YGggGY.','.........KLHHHHhhK...YGggGY.','.........KLHHHHhhK....YGGY..','........KBBBBBBBBBK....KK...','........KLHHHHHHhhK....Kt...','.....KKKHHHHHHHHHhhKKK.KT...','....KHHHHHHHHHHHHHHhhhKKT...','.....KKhhhhhhhhhhhhhhKK.KT..','........KsSSSSSSSsK.....KT..','........KSESSSSESSK.....KT..','........KSSSSsSSSSK.....KT..','.......KWSSWWWWSSWK.....KT..','.......KWWWWWWWWWWK.....KT..','.....KKCWWWWWWWWWWCKK..KSSK.','....KCCCWWWWWWWWWWCCCKKSSsK.','...KlCCCWWWWWWWWWWCCCCCKKK..','...KlCCCKWWWWWWWWWKCCcK.KT..','..KlCCCCKRWWWWWWWRKCCcK.KT..','..KlCCCCKRRWWWWWRRKCCccKKT..','..KlCCCCKRRWWWWWRRKCCccK.KT.','..KlCCCCKRRRWWWRRrKCCccK.KT.','..KlCCCCKRRRRWRRRrKCCccK.KT.','..KlCCCCKRRRRRRRRrKCCccK.KT.','..KlCCCCKRRRRRRRrrKCCccK.KT.','..KlCCCCCKRRRRRRrKCCCccK.KT.','..KlCCCCCKRRRRRrrKCCCccK.KT.','..KlCCCCCCKRRRRrKCCCCccK.KT.','..KlCCCCCCCKRRrKCCCCcccK.KT.','..KCCCCCCCCKRRrKCCCCcccK.KT.','..KKCCCCCCCKRRrKCCCCccKK.KT.','....KKKKCCCKRRrKCCCKKK...KT.','......KOOOOKKKKKOOOOK....KT.','......KKKKKK...KKKKKK....Kt.'];
+const BASE={K:'#1a1430',H:'#6b7828',h:'#4a5419',L:'#8d9b3a',B:'#a5532f',S:'#e9b48a',s:'#c48a62',E:'#2a1a10',W:'#f2ede0',w:'#c9c2b0',C:'#5f6b22',c:'#3f4816',l:'#7d8a34',R:'#2f3fd0',r:'#1f2a90',T:'#8a5a2e',t:'#5e3a1a',G:'#ffd27a',g:'#fff6e0',Y:'#ffb347',O:'#3a2614'};
+const ROBES={'Apprentice':{H:'#8a7a62',h:'#6b5d48',L:'#a3937a',B:'#c9b48a',C:'#7d6e57',c:'#5e5241',l:'#978868',R:'#6b5a44',r:'#4e4130'},
+ 'Hedge wizard':{B:'#8a5a2e',R:'#7a5a3a',r:'#5a4028'},
+ 'Adept':{},
+ 'Sorcerer':{H:'#2f3fd0',h:'#1f2a90',L:'#5468e8',B:'#c9d2ff',C:'#2f3fd0',c:'#1f2a90',l:'#5468e8',R:'#8fa3ff',r:'#6577d9'},
+ 'Archmage':{H:'#5e7a35',h:'#3d5222',L:'#7f9a4a',B:'#ffd27a',C:'#b0552a',c:'#7e3a1a',l:'#cf7040',R:'#6a3fb0',r:'#4b2a85'},
+ 'Grand archmage':{H:'#b8bfd0',h:'#8a91a6',L:'#d9dee9',B:'#ffd27a',C:'#7f93c2',c:'#5c6d99',l:'#a3b4dd',R:'#dfe6f5',r:'#b3bdd6'},
+ 'Wizard of legend':{H:'#1c1a2e',h:'#100e1c',L:'#34305a',B:'#ffd27a',C:'#1c1a2e',c:'#100e1c',l:'#ffd27a',R:'#3b1d6e',r:'#2a1350',G:'#e8fbff',Y:'#7fd8ff'}};
+function drawWiz(cv,rank,locked){const x=cv.getContext('2d'),pal={...BASE,...ROBES[rank]};x.clearRect(0,0,28,39);
+  SPRITE.forEach((row,y)=>{for(let i=0;i<28;i++){const c=row[i];if(c==='.')continue;x.fillStyle=locked?(c==='K'?'#0b1033':'#26326e'):pal[c];x.fillRect(i,y,1,1)}})}
+let wizRank='';
 const need=n=>250*n*(n-1);
 function level(xp){let n=1;while(xp>=need(n+1))n++;return{n,lo:need(n),hi:need(n+1),rank:RANKS.filter(r=>r[0]<=n).pop()[1]}}
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
@@ -383,7 +408,7 @@ function act(fn){
   for(let i=0;i<n;i++){const el=document.createElement('div'),x=from.x+(i-(n-1)/2)*22;el.className='bub';el.innerHTML=SCROLL;
     el.style.cssText=`left:${x}px;top:${from.y}px;--dx:${Math.round(tx-x)}px;--dy:${Math.round(ty-from.y)}px;animation-delay:${(i*.11).toFixed(2)}s`;document.body.appendChild(el);els.push(el)}
   setTimeout(()=>{els.forEach(el=>el.remove());anim--;const before=level(shown.xp).n;header(earnings());popGain(d);
-    const after=level(shown.xp);if(after.n>before)toast(`<b>Level ${after.n}!</b> You are now ${/^[AEIOU]/.test(after.rank)?'an':'a'} ${after.rank}.`)},1200+n*110);
+    const after=level(shown.xp),an=/^[AEIOU]/.test(after.rank)?'an':'a';if(after.n>before)toast(after.rank!==level(need(before)).rank?`<b>New robes!</b> Level ${after.n}: you are now ${an} ${after.rank}.`:`<b>Level ${after.n}!</b> Still ${an} ${after.rank}, growing wiser.`)},1200+n*110);
 }
 function popGain(d){if(d<=0)return;const r=$('#runes'),p=document.createElement('span');p.className='pop';p.textContent='+'+fmt(d);r.appendChild(p);setTimeout(()=>p.remove(),1500)}
 const route=()=>['today','goals','prizes','ledger'].includes(location.hash.slice(1))?location.hash.slice(1):'today';
@@ -525,6 +550,8 @@ function vLedger(E){
     <div class="figs"><div><b>${fmt(E.earned)}</b><span>scrolls of XP (runes ever earned)</span></div><div><b>${fmt(E.spent)}</b><span>runes spent on rewards</span></div>
     <div><b>${usd(saved)}</b><span>not spent on old habits</span></div><div><b>${S.spent.length}</b><span>prize${S.spent.length===1?'':'s'} claimed${spentUsd?`, about ${usd(spentUsd)}`:''}</span></div></div>
     <div class="scroll ledw"><table class="led"><tbody>${rows.map(r=>`<tr><td>${nice(r.d)}</td><td>${esc(r.lab)}${r.id?` <button type="button" data-refund="${r.id}" style="min-height:32px;margin-left:6px">Undo</button>`:''}</td><td class="${r.amt<0?'neg':''}">${r.amt>0?'+':''}${fmt(r.amt)}</td></tr>`).join('')||'<tr><td></td><td>Nothing yet.</td><td></td></tr>'}</tbody></table></div>
+    <div class="sec"><h2>Wardrobe</h2><p class="lede">Your robes change each time you reach a new rank.</p>
+      <div class="robes">${RANKS.map(([n,r])=>{const have=level(E.earned).n>=n,cur=level(E.earned).rank===r;return`<div class="card${cur?' now':''}"><canvas width="28" height="39" data-robe="${r}" data-locked="${have?'':'1'}" role="img" aria-label="${r} robes${have?'':', locked'}"></canvas><b>${r}</b><span>${cur?'Wearing now':have?'Unlocked':`Level ${n} · ${fmt(need(n))} scrolls`}</span></div>`}).join('')}</div></div>
     <div class="sec"><h2>Settings</h2>
       <form class="form card" id="setR"><label>Runes per dollar (reprices every reward)<input name="rate" type="number" min="1" max="1000" value="${S.rate}" inputmode="numeric"></label>
       <button type="submit">Save rate</button></form>
@@ -539,6 +566,7 @@ function header(E){
   if(!anim||!shown)shown={xp:E.earned,bal:E.bal};
   const lv=level(shown.xp);
   $('#bal').textContent=fmt(shown.bal);
+  if(lv.rank!==wizRank){wizRank=lv.rank;const cv=$('#wiz');drawWiz(cv,lv.rank);cv.setAttribute('aria-label',`Your wizard, dressed as ${/^[AEIOU]/.test(lv.rank)?'an':'a'} ${lv.rank}`)}
   $('#lvl').textContent=`Level ${lv.n} · ${lv.rank}`;
   $('#xpt').textContent=`${fmt(shown.xp)} / ${fmt(lv.hi)} scrolls`;
   $('#xpfill').style.width=Math.min(100,(shown.xp-lv.lo)/(lv.hi-lv.lo)*100)+'%';
@@ -552,6 +580,7 @@ function render(){
   document.querySelectorAll('.tabs a').forEach(a=>a.hash==='#'+r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const banner=S.sample?`<div class="note"><span><b>This is example data</b> so you can see how it works. Nothing is saved until you start.</span><button type="button" class="go" id="begin">Start my own</button></div>`:'';
   $('#view').innerHTML=banner+{today:vToday,goals:vGoals,prizes:vPrizes,ledger:vLedger}[r](E);
+  document.querySelectorAll('canvas[data-robe]').forEach(c=>drawWiz(c,c.dataset.robe,!!c.dataset.locked));
   syncNote();
 }
 
