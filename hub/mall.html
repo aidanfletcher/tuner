@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Mall</title>
+<meta name="claude:search" content="A playful holiday gift planner styled like a toy shopping mall. Add the people you are buying for, set a spending limit for each, keep a checklist of gift ideas, log what you bought with a photo and price, and watch the spend meters fill. Bright isometric toy-town look with shop-sign tabs; a Christmas shopping list and gift budget tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a toy shop till — cheerful, chunky, quick to tap.
+   IDEA: each person is a little shop-window card with a price tag limit and a fill-up meter.
+   PICTURE: the mall island from My Town, drawn in the header beside the season meter.
+   COLOUR/TYPE: sky ground, white cards, mint/pink/yellow/cobalt/purple accents; Fredoka + Nunito.
+   LAYOUT: sticky shop-sign tabs, header picture + totals, then a grid of person cards (1 col phone). */
+:root{color-scheme:light dark;
+--mint:#2ec4b6;--pink:#ff5fa2;--sun:#ffd23f;--cob:#3d6bff;--pur:#a77bff;--leaf:#4fd1a5;--cream:#fff6e0;
+--ink:light-dark(#1b2440,#eef3ff);--mut:light-dark(#4f5b7a,#b6c2e2);--card:light-dark(#fff,#1f2a4d);--line:light-dark(#e6ecf7,#2f3b66);
+--field:light-dark(#f4f8ff,#17203d);--sh:0 3px 0 light-dark(rgba(20,60,110,.25),rgba(0,0,0,.45));
+--sky:light-dark(linear-gradient(180deg,#5fc4ff 0,#a9e2ff 340px,#e6f7ff 900px),linear-gradient(180deg,#0f1a3d 0,#1c2b5e 340px,#24346b 900px))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--sky);background-color:light-dark(#e6f7ff,#24346b);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.tab,.lbl,.num{font-family:Fredoka,Nunito,sans-serif;font-weight:600}
+button{font:inherit;font-family:Fredoka,sans-serif;font-weight:600;cursor:pointer;border:0;color:inherit}
+:focus-visible{outline:3px solid var(--cob);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px) 60px}
+/* tabs */
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:12px max(4vw,14px);background:light-dark(rgba(95,196,255,.88),rgba(15,26,61,.9));backdrop-filter:blur(8px)}
+.tab{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--card);box-shadow:var(--sh);font-size:16px;color:var(--ink)}
+.tab .dot{width:12px;height:12px;border-radius:50%}
+.tab[aria-selected=true]{background:var(--ink);color:light-dark(#fff,#1b2440)}
+.tab .soon{font-size:12px;background:var(--cream);color:#7a5a12;border-radius:999px;padding:1px 8px}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:center;padding:18px 0 10px}
+.hero h1{font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0;color:#fff;text-shadow:0 3px 0 #3d8fd6;text-wrap:balance;font-weight:700}
+.hero p{margin:6px 0 0;color:light-dark(#18406b,#c9d8ff);font-weight:700}
+.mallpic{width:100%;max-height:250px}
+.totals{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:16px 18px;margin-top:16px}
+.totrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big{font-family:Fredoka;font-weight:700;font-size:clamp(30px,6vw,42px);line-height:1}
+.of{color:var(--mut);font-weight:700}
+.meter{height:16px;border-radius:999px;background:var(--field);overflow:hidden;margin:10px 0 8px;border:2px solid var(--line)}
+.meter i{display:block;height:100%;border-radius:999px;background:var(--mint);transition:width .4s}
+.meter.over i{background:var(--pink)}
+.chips{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--mut);font-weight:700}
+.chips b{color:var(--ink)}.chips .pc{background:var(--sun);color:#4a3600;border-radius:999px;padding:2px 10px}.chips .pc b{color:#1b2440}
+/* toolbar */
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 14px}
+.seg{display:flex;background:var(--card);border-radius:999px;box-shadow:var(--sh);padding:4px}
+.seg button{min-height:40px;padding:0 14px;border-radius:999px;background:none;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--sun);color:#1b2440}
+.btn{white-space:nowrap;min-height:44px;padding:0 20px;border-radius:999px;background:var(--pink);color:#fff;box-shadow:0 3px 0 #c63b7c;font-size:16px}
+.btn.alt{background:var(--card);color:var(--ink);box-shadow:var(--sh)}
+.btn.mint{background:var(--mint);box-shadow:0 3px 0 #1d8f85}
+.btn:active,.tab:active{transform:translateY(2px);box-shadow:none}
+.spacer{flex:1}
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.card{background:var(--card);border-radius:16px;box-shadow:var(--sh);overflow:hidden}
+.awn{height:14px;background:repeating-linear-gradient(90deg,var(--c) 0 22px,#fff 22px 44px)}
+.chd{display:flex;gap:12px;align-items:center;padding:14px 16px 6px}
+.av{flex:none;width:48px;height:48px;border-radius:14px;background:var(--c);color:#fff;display:grid;place-items:center;font:700 22px Fredoka;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.chd h3{margin:0;font-size:20px;line-height:1.15;overflow-wrap:anywhere}
+.chd .rel{color:var(--mut);font-size:14px;font-weight:700}
+.ib{flex:none;width:44px;height:44px;border-radius:50%;background:var(--field);display:grid;place-items:center;margin-left:auto}
+.ib svg{width:20px;height:20px}
+.money{padding:4px 16px 0}
+.money .totrow{font-size:15px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--cream);color:#6b4d0a;border-radius:999px;padding:4px 12px;font:600 14px Fredoka;min-height:32px}
+.status{font:600 13px Fredoka;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.s-done{background:var(--leaf);color:#0b3d2e}.s-go{background:var(--sun);color:#4a3600}.s-new{background:var(--field);color:var(--mut)}.s-over{background:var(--pink);color:#fff}
+ul.gifts{list-style:none;margin:8px 0 0;padding:0 8px}
+.gift{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px}
+.gift+.gift{border-top:2px dashed var(--line)}
+.chk{flex:none;width:44px;height:44px;border-radius:12px;background:none;display:grid;place-items:center}
+.chk span{width:26px;height:26px;border-radius:8px;border:3px solid var(--line);display:grid;place-items:center}
+.gift.got .chk span{background:var(--mint);border-color:var(--mint)}
+.gift .gt{flex:1;padding:4px 0}
+.gift .gt b{display:block;font-weight:700;overflow-wrap:anywhere}
+
+.gift .gt small{color:var(--mut);font-size:13px}
+.gift .gt a{color:var(--cob);font-weight:700}
+.gift .pr{font:600 16px Fredoka;white-space:nowrap}
+.gift .pr.idea{color:var(--mut)}
+.edit{flex:none;width:36px;height:44px;background:none;color:var(--mut);font-size:22px;line-height:1}
+.empty{color:var(--mut);padding:6px 12px;font-size:15px}
+.add{display:flex;gap:8px;padding:10px 12px 14px}
+input,textarea,select{font:16px Nunito,sans-serif;color:var(--ink);background:var(--field);border:2px solid var(--line);border-radius:14px;min-height:44px;padding:8px 14px;width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--cob);outline:none}
+.add input{border-radius:999px}
+.add .btn{flex:none;padding:0 16px}
+/* empty state + soon panels */
+.panel{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:28px;text-align:center;max-width:620px;margin:24px auto}
+.panel h2{margin:8px 0 4px;font-size:28px}
+.panel p{color:var(--mut);margin:0 auto 16px;max-width:46ch}
+.bought{width:100%;border-collapse:collapse;font-size:15px}
+.bought th{font:600 14px Fredoka;color:var(--mut);text-align:left;padding:8px}
+.bought td{padding:10px 8px;border-top:2px dashed var(--line)}
+.bought td.n{text-align:right;font:600 16px Fredoka;white-space:nowrap}
+/* sheet */
+dialog{border:0;border-radius:22px;padding:0;width:min(460px,94vw);background:var(--card);color:var(--ink);box-shadow:0 6px 0 rgba(20,60,110,.3)}
+dialog::backdrop{background:rgba(27,36,64,.45)}
+.sh{padding:20px}
+.sh h2{margin:0 0 12px;font-size:24px}
+.fld{display:block;margin-bottom:12px}
+.fld span{display:block;font:600 14px Fredoka;color:var(--mut);margin-bottom:4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:44px;height:44px;border-radius:50%;background:var(--c);box-shadow:var(--sh)}
+.sw button[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:2px}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+.del{background:none;color:var(--pink);min-height:44px;padding:0 8px;margin-right:auto}
+.note{font-size:13px;color:light-dark(#18406b,#c9d8ff);text-align:center;margin-top:30px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:light-dark(#fff,#1b2440);padding:10px 16px;border-radius:999px;font:600 15px Fredoka;display:flex;gap:12px;align-items:center;z-index:20;box-shadow:var(--sh)}
+.toast button{background:var(--sun);color:#1b2440;border-radius:999px;min-height:36px;padding:0 14px}
+.notes{white-space:pre-line;color:var(--mut);font-size:15px;background:var(--field);border-radius:12px;padding:8px 12px;margin-top:10px}
+.linkb{background:none;color:var(--cob);font:600 14px Fredoka;min-height:36px;padding:0 4px;text-decoration:underline}
+.sec{display:flex;justify-content:space-between;padding:12px 16px 0;font:600 14px Fredoka;color:var(--mut)}
+.add{align-items:flex-end}.add textarea{border-radius:22px;resize:none;line-height:1.4;padding:10px 16px;overflow:hidden}
+.bx{border-top:2px solid var(--line);background:light-dark(#f5fffd,#1a2a45)}
+.bx details{border-bottom:2px dashed var(--line)}.bx summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:0 16px;cursor:pointer;font:600 15px Fredoka;list-style:none}
+.bx summary::-webkit-details-marker{display:none}
+.bx summary span::before{content:"▸ ";color:var(--mint)}.bx details[open] summary span::before{content:"▾ "}
+.bx summary b{color:#1d8f85}.bx ul{padding-bottom:8px}
+.lead{color:var(--mut);margin:-4px 0 14px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;padding:12px 0;border-bottom:2px dashed var(--line)}.prow:last-child{border:0}
+.specrow{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.seg.spec{box-shadow:none;background:var(--field);border:2px solid var(--line)}.seg.spec button{min-height:40px}
+.prow[data-spec=""] .seg.spec{border-color:var(--sun)}
+.seg.spec button[data-v=specific][aria-pressed=true]{background:var(--cob);color:#fff}.seg.spec button[data-v=vague][aria-pressed=true]{background:var(--pur);color:#fff}
+.rp{display:flex;align-items:center;gap:8px}.buyph{margin-top:14px}.rp small,.vh{color:var(--mut);font-size:13px;font-weight:700}
+.vchip{display:inline-block;width:max-content;margin-left:6px;font:600 12px Fredoka;color:#fff;background:var(--pur);border-radius:999px;padding:1px 8px;vertical-align:2px}
+#cBody{max-height:60vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.cur{display:flex;align-items:center;gap:4px;font:600 18px Fredoka}.cur input{flex:1}
+.big2{font-size:28px}.big2 input{font:600 26px Fredoka;min-height:60px}
+.heart .awn{height:22px;background:#ff5fa2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3.2 1.6-2 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z'/%3E%3C/svg%3E") repeat-x 4px center/18px 18px}
+.heart{box-shadow:0 3px 0 #c63b7c;outline:3px solid #ffc2dc}
+.hav{background:none;box-shadow:none;position:relative;width:52px;height:52px}.hav svg{position:absolute;inset:0;fill:#ff5fa2;filter:drop-shadow(0 3px 0 #c63b7c)}.hav span{position:relative;margin-top:-4px;color:#fff}
+.hmini{width:18px;height:18px;fill:#ff5fa2;vertical-align:-2px}
+.thumb{flex:none;width:56px;height:56px;border-radius:14px;background:var(--field);border:2px dashed var(--line);display:grid;place-items:center;align-content:center;gap:0;color:var(--mut);overflow:hidden;padding:0;font:600 11px Fredoka}
+.thumb svg{width:22px;height:22px}.thumb{position:relative}.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.thumb:has(img){border:0;box-shadow:var(--sh)}
+.thumb.lg{width:96px;height:96px;border-radius:18px}.thumb.lg svg{width:34px;height:34px}
+.phrow{display:flex;gap:14px;align-items:center;margin-bottom:14px}.phb{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.ib.sm{width:44px;height:44px;margin:0}.ib.sm svg{width:18px;height:18px}
+.addb{margin:12px 12px 14px;width:calc(100% - 24px);border:2px dashed var(--line);box-shadow:none}
+.vimg{width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:var(--field);display:block}
+.bought .thumb{width:48px;height:48px}
+.festive{display:none}.fest .festive{display:inline}.fest div.festive{display:block}
+.donechip{background:var(--leaf);color:#0b3d2e;border-radius:999px;padding:2px 12px;font:700 15px Fredoka}
+.lights{position:sticky;top:68px;z-index:4;height:22px;margin-top:-4px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='22'%3E%3Cpath d='M0 4q15 10 30 0t30 0 30 0 30 0' fill='none' stroke='%231b2440' stroke-width='1.5'/%3E%3Cellipse cx='15' cy='13' rx='4' ry='6' fill='%23ff3b3b'/%3E%3Cellipse cx='45' cy='13' rx='4' ry='6' fill='%23ffd23f'/%3E%3Cellipse cx='75' cy='13' rx='4' ry='6' fill='%234fd1a5'/%3E%3Cellipse cx='105' cy='13' rx='4' ry='6' fill='%23ff5fa2'/%3E%3C/svg%3E") repeat-x 0 0/120px 22px}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+#snow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(30px,105vh,0)}}
+.fest .tabs{border-bottom:4px solid #fff}
+.fest .totals{border-top:6px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,repeating-linear-gradient(135deg,#ff3b3b 0 10px,#fff 10px 20px) border-box}
+.occs{display:flex;gap:6px;overflow-x:auto;padding:4px 16px 2px}
+.occs button{flex:none;min-height:36px;padding:0 12px;border-radius:999px;background:var(--field);border:2px solid var(--line);font-size:13px;color:var(--mut)}
+.occs button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
+.occline{font-size:14px;color:var(--mut);font-weight:700;margin:2px 0 6px}.occline b{color:var(--ink);font-family:Fredoka;font-weight:600}
+.nextd{display:flex;gap:14px;align-items:center;margin:8px 0 6px}
+.cal{flex:none;width:64px;border-radius:14px;overflow:hidden;background:#fff;box-shadow:var(--sh);text-align:center;border:2px solid var(--line)}
+.cal small{display:block;background:var(--pink);color:#fff;font:600 13px Fredoka;padding:2px 0}.cal b{display:block;font:700 28px/1.3 Fredoka;color:#1b2440}
+.nd1{display:block;font:600 22px/1.2 Fredoka;overflow-wrap:anywhere}
+.evrow{display:grid;grid-template-columns:1fr 84px 70px 110px 44px;gap:6px;align-items:center;padding:8px 0;border-bottom:2px dashed var(--line)}
+.evrow.fixed{grid-template-columns:1fr 150px}.evname b{display:block;font-family:Fredoka;font-weight:600}.evname small{color:var(--mut);font-size:13px}
+.evrow input,.evrow select{padding:8px 10px}
+.evadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.evadd .btn{min-height:40px;font-size:14px;padding:0 14px}
+@media(max-width:520px){.evrow{grid-template-columns:1fr 1fr 44px}.evrow .evn{grid-column:1/3}.evrow .evm{grid-column:1}.evrow .evd{grid-column:2}.evrow .cur{grid-column:1/3}.evrow [data-rmev]{grid-row:1;grid-column:3}.evrow.fixed{grid-template-columns:1fr 130px}.evrow.fixed .cur{grid-column:2}}
+select.mv{flex:none;width:40px;min-height:40px;padding:0;border-radius:12px;color:transparent;background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f5b7a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h13M13 3l4 4-4 4M20 17H7M11 13l-4 4 4 4'/%3E%3C/svg%3E") center/20px no-repeat;appearance:none;-webkit-appearance:none;cursor:pointer}
+select.mv option{color:#1b2440}
+.genl select.mv{width:auto;max-width:46%;color:var(--ink);background:var(--field);padding:0 8px;font:600 13px Fredoka;appearance:auto;-webkit-appearance:auto}
+.genl .gift{padding:6px 0}
+.genb{display:flex;justify-content:space-between;align-items:center;width:calc(100% - 32px);margin:12px 16px 0;min-height:44px;padding:0 14px;border-radius:14px;background:var(--cream);color:#6b4d0a;font-size:15px}
+.chead{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;background:none;text-align:left;font-family:Nunito,sans-serif;font-weight:400}
+.chead .av{width:48px;height:48px}.cmain{flex:1;display:flex;flex-direction:column;gap:4px}
+.crow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.crow h3{margin:0;font-size:20px;line-height:1.15;overflow-wrap:anywhere}
+.cocc{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mut);font-weight:700}.cocc .num{color:var(--ink);font-family:Fredoka;font-weight:600}
+.chead .meter{display:block;margin:2px 0 0;height:12px}
+.chev{flex:none;width:28px;height:28px;color:var(--mut);transition:transform .25s}.card.open .chev{transform:rotate(180deg)}
+.cbody{border-top:2px dashed var(--line)}
+.cbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 16px 0}
+.sm2{min-height:40px;font-size:14px;padding:0 14px;display:inline-flex;gap:6px;align-items:center}.sm2 svg{width:16px;height:16px}
+[hidden]{display:none!important}
+@media(max-width:700px){.hero{grid-template-columns:1fr;gap:4px}.mallpic{max-height:170px;order:-1}.totals{margin-top:10px}.bar .spacer{display:none}.seg{flex:none}.bar .btn{flex:1 1 140px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}#snow{display:none!important}}
+@keyframes bob{50%{transform:translateY(-6px)}}.float{animation:bob 4s ease-in-out infinite}
+</style>
+</head>
+<body>
+<a href="index.html" id="hubBtn" aria-label="Back to Hub" title="Hub" style="position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:2147483000;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(18,14,36,.82);border:1px solid #8a5cf6;box-shadow:0 0 14px -3px #ff4fd8;color:#4fe3f0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.6" fill="currentColor"/><circle cx="18.9" cy="8" r="1.6" fill="currentColor"/><circle cx="18.9" cy="16" r="1.6" fill="currentColor"/><circle cx="12" cy="20" r="1.6" fill="currentColor"/><circle cx="5.1" cy="16" r="1.6" fill="currentColor"/><circle cx="5.1" cy="8" r="1.6" fill="currentColor"/></svg></a>
+
+<nav class="tabs" role="tablist" aria-label="Mall shops" id="tabs"></nav>
+<div class="lights festive" aria-hidden="true"></div><div id="snow" class="festive" aria-hidden="true"></div>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1>Gift list</h1>
+      <p id="sub"></p>
+      <div class="totals" id="totals"></div>
+    </div>
+    <svg class="mallpic float" viewBox="0 0 420 250" role="img" aria-label="The toy mall island">
+      <defs><g id="tree"><path d="M0-34 14-6H-14Z" fill="#3e9b62"/><path d="M0-22 12 2H-12Z" fill="#2f7f4f"/><rect x="-2" y="2" width="4" height="7" fill="#7a5233"/></g></defs>
+      <path d="M210 120 400 175 210 230 20 175Z" fill="#8a5a36"/><path d="M20 175 210 230v14L20 189Z" fill="#6e4528"/><path d="M400 175 210 230v14l190-55Z" fill="#5a3820"/>
+      <path d="M210 112 400 167 210 222 20 167Z" fill="#3a4466"/><path d="M210 124 370 167 210 210 50 167Z" fill="#f3f6fb"/>
+      <path d="M210 66 300 92v40l-90 26-90-26V92Z" fill="#2ec4b6"/><path d="M120 92 210 118v40l-90-26Z" fill="#23a89c"/>
+      <path d="M210 52 304 79 210 106 116 79Z" fill="#fff"/><path d="M210 62 270 79 210 96 150 79Z" fill="#cfeefe" stroke="#9fd8f5" stroke-width="2"/>
+      <path d="M134 104 200 123v-12l-66-19Z" fill="#ff5fa2"/><text x="150" y="113" transform="rotate(16 167 110)" font-family="Fredoka" font-weight="700" font-size="12" fill="#fff">MALL</text>
+      <path d="M232 128 300 108v-12l-68 20Z" fill="#fff"/><path d="M236 127l8-2v-10l-8 2zm16-5 8-2v-10l-8 2zm16-5 8-2v-10l-8 2z" fill="#3d6bff"/>
+      <path d="M300 112 350 127v28l-50-15Z" fill="#a77bff"/><path d="M300 112l-20 6v28l20-6Z" fill="#8b5ee8"/><ellipse cx="318" cy="112" rx="18" ry="7" fill="#fff"/>
+      <path d="M90 150 130 162v24l-40-12Z" fill="#ffd23f"/><path d="M130 162l26-8v24l-26 8Z" fill="#e6b820"/><path d="M90 150l26-8 40 12-26 8Z" fill="#fff"/>
+      <text x="96" y="165" transform="rotate(16 110 162)" font-family="Fredoka" font-weight="700" font-size="9" fill="#3d6bff">SHOES</text>
+      <path d="M236 170 276 158v22l-40 12Z" fill="#4fd1a5"/><path d="M236 170l-20-6v22l20 6Z" fill="#33b088"/>
+      <text x="241" y="177" transform="rotate(-16 256 172)" font-family="Fredoka" font-weight="700" font-size="9" fill="#fff">GIFTS</text>
+      <rect x="182" y="168" width="18" height="14" rx="2" fill="#ff5fa2"/><rect x="189" y="168" width="4" height="14" fill="#ffd23f"/><rect x="180" y="165" width="22" height="5" rx="2" fill="#ff7fb6"/>
+      <use href="#tree" x="70" y="170"/><use href="#tree" x="350" y="172"/><use href="#tree" x="300" y="196"/>
+      <g class="festive">
+        <path d="M120 92 210 118 300 92" fill="none" stroke="#1b2440" stroke-width="1.2"/>
+        <circle cx="132" cy="96" r="3.2" fill="#ff3b3b"/><circle cx="150" cy="101" r="3.2" fill="#ffd23f"/><circle cx="168" cy="106" r="3.2" fill="#4fd1a5"/><circle cx="186" cy="111" r="3.2" fill="#3d6bff"/><circle cx="204" cy="116" r="3.2" fill="#ff5fa2"/>
+        <circle cx="222" cy="115" r="3.2" fill="#ff3b3b"/><circle cx="240" cy="110" r="3.2" fill="#ffd23f"/><circle cx="258" cy="104" r="3.2" fill="#4fd1a5"/><circle cx="276" cy="99" r="3.2" fill="#3d6bff"/><circle cx="292" cy="94" r="3.2" fill="#ff5fa2"/>
+        <circle cx="216" cy="138" r="9" fill="none" stroke="#2f7f4f" stroke-width="5"/><circle cx="216" cy="146" r="2.5" fill="#ff3b3b"/>
+        <g transform="translate(160 205)"><path d="M0-62 22-28H-22Z" fill="#3e9b62"/><path d="M0-46 26-8H-26Z" fill="#2f7f4f"/><path d="M0-28 30 12H-30Z" fill="#3e9b62"/><rect x="-4" y="12" width="8" height="8" fill="#7a5233"/>
+          <path d="M0-74l3.5 7 7.5 1-5.5 5 1.5 7.5L0-57l-7 3.5 1.5-7.5-5.5-5 7.5-1z" fill="#ffd23f"/>
+          <circle cx="-8" cy="-30" r="3" fill="#ff3b3b"/><circle cx="10" cy="-18" r="3" fill="#ffd23f"/><circle cx="-14" cy="-2" r="3" fill="#3d6bff"/><circle cx="16" cy="4" r="3" fill="#ff5fa2"/><circle cx="2" cy="-44" r="3" fill="#fff"/></g>
+        <rect x="190" y="208" width="14" height="11" rx="2" fill="#ff3b3b"/><rect x="195" y="208" width="4" height="11" fill="#fff"/><rect x="128" y="210" width="12" height="10" rx="2" fill="#3d6bff"/><rect x="133" y="210" width="3" height="10" fill="#ffd23f"/>
+      </g>
+      <circle cx="40" cy="40" r="4" fill="#fff"/><circle cx="380" cy="60" r="5" fill="#fff"/><circle cx="330" cy="24" r="3" fill="#fff"/><circle cx="90" cy="90" r="3" fill="#fff"/>
+    </svg>
+  </section>
+  <div id="view"></div>
+  <p class="note" id="saveNote">Loading your list…</p>
+</main>
+
+<dialog id="pDlg"><form class="sh" id="pForm">
+  <h2 id="pTitle">Add a person</h2>
+  <label class="fld"><span>Name</span><input id="pName" required maxlength="40" autocomplete="off"></label>
+  <div class="fld"><span>Special dates &amp; spend limits</span>
+    <div class="evrow fixed"><div class="evname"><b>Christmas</b><small>Dec 25 · every year</small></div><label class="cur">$<input id="pLim" type="number" inputmode="decimal" min="0" step="1" placeholder="limit" aria-label="Christmas spend limit"></label></div>
+    <div id="pEvs"></div>
+    <div class="evadd"><button type="button" class="btn alt" data-addev="Birthday">+ Birthday</button><button type="button" class="btn alt" data-addev="Anniversary">+ Anniversary</button><button type="button" class="btn alt" data-addev="">+ Other</button></div>
+  </div>
+  <label class="fld"><span>Who they are</span><input id="pRel" maxlength="30" placeholder="Sister, friend…"></label>
+  <div class="fld"><span>Colour</span><div class="sw" id="pCol"></div></div>
+  <label class="fld"><span>Notes (sizes, likes, hints)</span><textarea id="pNote" rows="2" maxlength="300"></textarea></label>
+  <div class="fld gen" id="pGenBox"><span>General gift ideas</span><p class="lead" style="margin:0 0 6px;font-size:14px">Ideas you collect over time. Move one onto a shopping list when you decide which day it's for.</p>
+    <ul class="gifts genl" id="pGen"></ul>
+    <div class="add" style="padding:8px 0 0"><textarea id="pGenIn" rows="1" placeholder="Add general ideas — one per line" aria-label="New general ideas" maxlength="600"></textarea><button type="button" class="btn" id="pGenAdd">Add</button></div>
+  </div>
+  <div class="acts"><button type="button" class="del" id="pDel">Remove person</button><button type="button" class="btn alt" data-close>Cancel</button><button class="btn">Save</button></div>
+</form></dialog>
+
+<dialog id="gDlg"><form class="sh" id="gForm">
+  <h2 id="gHead">Gift</h2>
+  <div class="phrow"><div id="gPh" class="thumb lg"></div><div class="phb"><button type="button" class="btn alt" id="gPick">Choose photo</button><button type="button" class="linkb" id="gRm">Remove photo</button></div></div>
+  <label class="fld"><span>What is it</span><input id="gTitle" required maxlength="80" autocomplete="off"></label>
+  <div class="row2">
+    <label class="fld"><span>Price ($)</span><input id="gPrice" type="number" inputmode="decimal" min="0" step="0.01"></label>
+    <label class="fld"><span>Status</span><select id="gStat"><option value="idea">Idea (not bought yet)</option><option value="got">Bought</option><option value="wrapped">Bought &amp; wrapped</option></select></label>
+  </div>
+  <label class="fld"><span>Idea type</span><select id="gSpec"><option value="">Not set</option><option value="specific">Specific — this exact one</option><option value="vague">Vague — any kind</option></select></label>
+  <label class="fld"><span>Store</span><input id="gStore" maxlength="40"></label>
+  <label class="fld"><span>Link</span><input id="gLink" type="url" placeholder="https://"></label>
+  <div class="acts"><button type="button" class="del" id="gDel">Delete gift</button><button type="button" class="btn alt" data-close>Cancel</button><button class="btn">Save</button></div>
+</form></dialog>
+
+<dialog id="cDlg"><form class="sh" id="cForm">
+  <h2 id="cTitle">Price check</h2><p class="lead" id="cLead"></p><div id="cBody"></div>
+  <div class="acts"><button type="button" class="btn alt" data-close>Cancel</button><button class="btn" id="cOk">Save</button></div>
+</form></dialog>
+
+<dialog id="vDlg"><div class="sh"><img id="vImg" alt="" class="vimg"><h2 id="vT" style="margin-top:12px"></h2>
+  <div class="acts"><button type="button" class="del" id="vRm">Remove photo</button><button type="button" class="btn alt" id="vCh">Change photo</button><button type="button" class="btn" data-close>Done</button></div></div></dialog>
+<input type="file" id="fileIn" accept="image/*" hidden>
+
+<div class="toast" id="toast" hidden><span id="toastT"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const FEST=new Date().getMonth()==11;document.documentElement.classList.toggle('fest',FEST);
+const COLS=['#ff5fa2','#2ec4b6','#3d6bff','#a77bff','#ffd23f','#4fd1a5','#ff8a3d'];
+/* Tabs are a registry so new shops (purchases, store updates) slot in later. */
+const TABS=[
+ {id:'gifts',name:'Gifts',dot:'#ff5fa2',title:'Gift list'},
+ {id:'bought',name:'Bought',dot:'#2ec4b6',title:'Bought so far'},
+ {id:'stores',name:'Stores',dot:'#3d6bff',title:'Favourite stores',soon:true},
+ {id:'treats',name:'Ice cream',dot:'#ffd23f',title:'Treat yourself',soon:true}];
+/* All records live in one private collection, each tagged with kind:
+   person, gift, settings now; later e.g. purchase, store. */
+let items={};let tab=(location.hash.slice(1)||'gifts');if(!TABS.some(t=>t.id==tab))tab='gifts';
+const openBx=new Set(),openCards=new Set(),openBought=new Set();let filter='all',store=null,editP=null,editG=null,pColour=COLS[0],undoFn=null,toastT;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString(undefined,{minimumFractionDigits:(+n%1?2:0),maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const all=k=>Object.values(items).filter(x=>x.kind==k);
+const people=()=>all('person').sort((a,b)=>(a.created||0)-(b.created||0));
+const giftsOf=id=>all('gift').filter(g=>g.personId==id).sort((a,b)=>(a.created||0)-(b.created||0));
+const isGot=g=>g.status=='got'||g.status=='wrapped';
+/* Occasions: every person has Christmas plus their own dates (p.events).
+   A gift belongs to one occasion instance, key "eventId:year". Older gifts had none: Christmas 2026. */
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const LEGACY='xmas:2026';
+const evsOf=p=>[{id:'xmas',name:'Christmas',m:12,d:25,limit:p.limit??null},...(Array.isArray(p.events)?p.events:[])];
+function nextOf(ev){const t=today();let y=t.getFullYear(),dt=new Date(y,ev.m-1,ev.d);if(dt<t){y++;dt=new Date(y,ev.m-1,ev.d)}return{ev,year:y,date:dt,key:ev.id+':'+y}}
+const occGift=g=>g.occ||LEGACY;
+const isDone=(p,key)=>p.doneFor&&key in p.doneFor?!!p.doneFor[key]:(key==LEGACY&&!!p.done);
+const occsOf=p=>evsOf(p).map(nextOf).sort((a,b)=>a.date-b.date);
+const nextOcc=p=>occsOf(p).find(o=>!isDone(p,o.key))||null;
+const selEv={};
+function curOcc(p){const os=occsOf(p);return(selEv[p.id]&&os.find(o=>o.ev.id==selEv[p.id]))||nextOcc(p)||os[0]}
+const daysTo=dt=>Math.round((dt-today())/864e5);
+const when=o=>{const n=daysTo(o.date);return n==0?'today':n==1?'tomorrow':`in ${n} days`};
+const dstr=o=>MON[o.ev.m-1]+' '+o.ev.d;
+const occGifts=(p,o)=>giftsOf(p.id).filter(g=>occGift(g)==o.key);
+const sum=gs=>gs.filter(isGot).reduce((s,g)=>s+(+g.price||0),0);
+const xmasSeason=()=>{const t=today();return t.getMonth()==11&&t.getDate()<=25};
+function occLabel(g){if(g.occ=='general')return 'General idea';const p=items[g.personId];const[eid,y]=occGift(g).split(':');const ev=p&&evsOf(p).find(e=>e.id==eid);return(ev?ev.name:'Old date')+' '+y}
+function stat(p,o){const gs=occGifts(p,o),sp=sum(gs),lim=+o.ev.limit||0;
+ if(lim&&sp>lim)return['s-over','Over by '+money(sp-lim)];
+ if(isDone(p,o.key))return['s-done','All done'];
+ if(gs.some(isGot))return['s-go','Shopping'];return['s-new','Not started']}
+
+/* ---------- storage: claude db, with local fallback ---------- */
+const LK='mall-v1';
+const local={load(){try{return JSON.parse(localStorage.getItem(LK)||'{}')}catch(e){return{}}},
+ save(){try{localStorage.setItem(LK,JSON.stringify(items))}catch(e){}}};
+async function put(x){items[x.id]=x;render();if(store)try{await store.doc(x.id).set(x)}catch(e){note('Could not save — check your connection')}else local.save()}
+async function drop(id){delete items[id];render();if(store)try{await store.doc(id).delete()}catch(e){note('Could not delete — check your connection')}else local.save()}
+function note(t){$('#saveNote').textContent=t}
+function useLocal(msg){if(store)return;items=local.load();render();note(msg)}
+const timer=setTimeout(()=>useLocal('Saved on this device only (cloud saving unavailable).'),10000);
+(async()=>{try{const c=window.claude;if(!c||!c.use){clearTimeout(timer);useLocal('Saved on this device only.');return}
+ const db=await c.use('db'),user=await c.use('user');if(!db||!user)throw 0;
+ const id=await user.id();store=db.collection('data/users/'+id+'/lists/mall');
+ store.onSnapshot(s=>{clearTimeout(timer);const n={};s.docs.forEach(d=>{const v=d.data();if(v&&v.id)n[v.id]={...v}});items=n;render();note('Saved to your account · opens the same on every device')},
+  ()=>{clearTimeout(timer);store=null;useLocal('Saved on this device only (cloud saving unavailable).')});
+}catch(e){clearTimeout(timer);useLocal('Saved on this device only.')}})();
+
+/* ---------- render ---------- */
+function renderTabs(){$('#tabs').innerHTML=TABS.map(t=>`<button class="tab" role="tab" data-tab="${t.id}" aria-selected="${t.id==tab}"><span class="dot" style="background:${t.dot}"></span>${t.name}${t.soon?'<span class="soon">soon</span>':''}</button>`).join('')}
+function renderTotals(){const ps=people(),t=today(),yr=t.getFullYear();
+ if(xmasSeason()){const key='xmas:'+yr,sp=sum(all('gift').filter(g=>occGift(g)==key)),done=ps.filter(p=>isDone(p,key)).length,left=ps.length-done;
+  $('#totals').innerHTML=`<div class="totrow"><span class="lbl">Spent on Christmas</span><span class="big num">${money(sp)}</span></div>
+  <div class="chips"><span class="pc"><b>${done}/${ps.length}</b> people completed</span>${ps.length?(left?`<span><b>${left}</b> still to shop for</span>`:'<span class="donechip">Done!</span>'):''}</div>`;return}
+ const ups=ps.map(p=>({p,o:nextOcc(p)})).filter(x=>x.o).sort((a,b)=>a.o.date-b.o.date),sp=sum(all('gift').filter(g=>occGift(g).split(':')[1]==yr));
+ const n=ups[0],same=n?ups.filter(x=>+x.o.date==+n.o.date):[],then=n?ups.find(x=>+x.o.date>+n.o.date):null;
+ $('#totals').innerHTML=n?`<span class="lbl of">Next important date</span>
+  <div class="nextd"><span class="cal"><small>${MON[n.o.ev.m-1]}</small><b>${n.o.ev.d}</b></span><div><b class="nd1">${same.map(x=>esc(x.p.name)+"'s "+esc(x.o.ev.name)).join(' & ')}</b><span class="of">${when(n.o)}${n.o.ev.limit?' · limit '+money(n.o.ev.limit):''}</span></div></div>
+  ${then?`<div class="chips"><span>Then: <b>${esc(then.p.name)}'s ${esc(then.o.ev.name)}</b> · ${dstr(then.o)}</span></div>`:''}
+  <div class="totrow" style="margin-top:10px"><span class="lbl">Spent in ${yr}</span><b class="num">${money(sp)}</b></div>`
+  :`<div class="totrow"><span class="lbl">Spent in ${yr}</span><span class="big num">${money(sp)}</span></div><div class="chips"><span>${ps.length?'Everyone is done — nice!':'Add people to see your next important date.'}</span></div>`}
+const HP='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.7 1.2 5.3 3.2 1.6-2 3.1-3.2 5.3-3.2 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z';
+const isHeart=p=>/^emma\b/i.test((p.name||'').trim());
+const lines=t=>String(t||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-*•\d.)\]]+\s*/,'').trim()).filter(Boolean);
+const tick='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>';
+function card(p){const o=curOcc(p),os=occsOf(p),all_=occGifts(p,o),ideas=all_.filter(g=>!isGot(g)),got=all_.filter(isGot),sp=sum(all_),lim=+o.ev.limit||0,pct=lim?Math.min(100,sp/lim*100):0,[sc,st]=stat(p,o),h=isHeart(p),id=esc(p.id),dn=isDone(p,o.key);
+ const est=ideas.reduce((s,g)=>s+(+g.price||0),0);
+ const op=openCards.has(p.id),ini=esc((p.name||'?').trim().charAt(0).toUpperCase());
+ return `<article class="card${h?' heart':''}${op?' open':''}" style="--c:${esc(h?'#ff5fa2':(p.colour||COLS[0]))}"><div class="awn"></div>
+ <button class="chead" data-card="${id}" aria-expanded="${op}" aria-controls="cb_${id}">
+  ${h?`<span class="av hav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HP}"/></svg><span>${ini}</span></span>`:`<span class="av">${ini}</span>`}
+  <span class="cmain"><span class="crow"><h3>${esc(p.name)}${h?` <svg class="hmini" viewBox="0 0 24 24" aria-label="heart"><path d="${HP}"/></svg>`:''}</h3><span class="status ${dn?'s-done':'s-new'}">${dn?'Completed':'Not completed'}</span></span>
+  <span class="cocc"><span>${esc(o.ev.name)} · ${dstr(o)}</span><span class="num">${money(sp)}${lim?` <span class="of">of ${money(lim)}</span>`:' <span class="of">spent</span>'}</span></span>
+  <span class="meter ${lim&&sp>lim?'over':''}"><i style="width:${lim?pct:0}%"></i></span></span>
+  <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+ </button>
+ <div class="cbody" id="cb_${id}"${op?'':' hidden'}>
+ <div class="cbar"><span class="rel">${esc(p.rel||'')}</span><button class="btn alt sm2" data-editp="${id}">${pen} Edit</button></div>
+ ${os.length>1?`<div class="occs" role="group" aria-label="Special dates">${os.map(x=>`<button data-occ="${id}" data-ev="${esc(x.ev.id)}" aria-pressed="${x.key==o.key}">${esc(x.ev.name)} · ${dstr(x)}${isDone(p,x.key)?' ✓':''}</button>`).join('')}</div>`:''}
+ <div class="money"><div class="occline"><b>${esc(o.ev.name)}</b> · ${dstr(o)} · ${when(o)}</div>
+ <div class="totrow"><span style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="status ${sc}">${st}</span><button class="tag" data-editp="${id}">Limit ${lim?money(lim):'—'}</button></span><button class="btn ${dn?'alt':'mint'}" style="min-height:40px;font-size:14px;padding:0 14px" data-done="${id}" data-key="${esc(o.key)}">${dn?'Reopen':'Mark done'}</button></div>
+ ${p.note?`<div class="notes">${esc(p.note)}</div>${lines(p.note).length>1?`<button class="linkb" data-conv="${id}">Turn these notes into checklist items</button>`:''}`:''}</div>
+ ${(()=>{const n=giftsOf(p.id).filter(g=>occGift(g)=='general').length;return `<button class="genb" data-gen="${id}">General gift ideas${n?` · ${n}`:''} <span aria-hidden="true">›</span></button>`})()}
+ <div class="sec"><span>Ideas to buy${ideas.length?` · ${ideas.length}`:''}</span>${est?`<span>≈ ${money(est)}</span>`:''}</div>
+ <ul class="gifts">${ideas.length?ideas.map(g=>`<li class="gift"><button class="chk" data-buy="${esc(g.id)}" aria-label="Bought ${esc(g.title)}"><span></span></button>${g.spec=='specific'?thumb(g):''}
+  <div class="gt"><b>${esc(g.title)}</b>${g.spec=='vague'?'<span class="vchip">vague · any kind</span>':''}${g.store||/^https:\/\//.test(g.link||'')?`<small>${esc(g.store||'')}${/^https:\/\//.test(g.link||'')?` <a href="${esc(g.link)}" target="_blank" rel="noopener">link ↗</a>`:''}</small>`:''}</div>
+  <span class="pr idea">${g.price?money(g.price):'<button class="linkb" data-editg="'+esc(g.id)+'">add price</button>'}</span>${moveSel(p,g)}<button class="edit" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">⋯</button></li>`).join(''):`<li class="empty">${got.length?'All bought — nothing left on the list!':'No ideas yet — add some below.'}</li>`}</ul>
+ <form class="add" data-add="${id}"><textarea name="t" rows="1" placeholder="Add gift ideas — one per line" aria-label="New gift ideas for ${esc(p.name)}" maxlength="600"></textarea><button class="btn" aria-label="Add ideas">Add</button></form>
+ <div class="bx">${got.length?`<details data-bx="${id}"${openBx.has(p.id)?' open':''}><summary><span>Already bought · ${esc(o.ev.name)} · ${got.length}</span><b>${money(sp)}</b></summary><ul class="gifts">${got.map(g=>`<li class="gift got">${thumb(g)}
+  <div class="gt"><b>${esc(g.title)}</b><small>${g.status=='wrapped'?'Wrapped':'Bought'}${g.store?' · '+esc(g.store):''}${g.est!=null&&g.est!=g.price?' · planned '+money(g.est):''}</small></div>
+  <span class="pr">${money(g.price)}</span><button class="ib sm" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">${pen}</button></li>`).join('')}</ul></details>`:''}
+  <button class="btn alt addb" data-newbuy="${id}">+ Add something I already bought</button></div></div></article>`}
+const pen='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function photoSrc(g){if(g.photoId)return '/_blob/'+encodeURIComponent(g.photoId);return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(g.photo||'')?g.photo:''}
+function thumb(g){const src=photoSrc(g);return `<button class="thumb" data-pic="${esc(g.id)}" aria-label="${src?'View photo of':'Add a photo of'} ${esc(g.title)}">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:cam+'<span>Photo</span>'}</button>`}
+function renderGifts(){const ps=people();
+ if(!ps.length)return `<div class="panel"><h2>Who's on your list?</h2><p>Add everyone you buy for, their special dates and a spend limit for each, then start collecting gift ideas.</p><button class="btn" data-newp>Add your first person</button></div>`;
+ const XK='xmas:'+today().getFullYear(),ss=xmasSeason();if(!ss)filter='all';const nd=p=>{const o=nextOcc(p);return o?+o.date:Infinity};
+ const list=ps.filter(p=>filter=='all'||(filter=='todo'?!isDone(p,XK):isDone(p,XK))).sort((a,b)=>nd(a)-nd(b)||(a.created||0)-(b.created||0));
+ return `<div class="bar"><div class="seg" role="group" aria-label="Filter"${ss?'':' hidden'}>${[['all','Everyone'],['todo','To shop'],['done','Done']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${filter==k}">${l}</button>`).join('')}</div><span class="spacer"></span>${openCards.size?'<button class="btn alt" data-closeall>Close all cards</button>':''}<button class="btn" data-newp>+ Add person</button></div>
+ <div class="grid">${list.map(card).join('')||'<p class="empty">Nobody here.</p>'}</div>`}
+function renderBought(){const gs=all('gift').filter(isGot);
+ if(!gs.length)return `<div class="panel"><h2>Nothing bought yet</h2><p>Tick a gift on the Gifts tab, or use "Add something I already bought" on a person's card, and it lands here.</p></div>`;
+ const nd=p=>{const o=nextOcc(p);return o?+o.date:Infinity};
+ const groups=people().map(p=>({p,gs:gs.filter(g=>g.personId==p.id).sort((a,b)=>(b.updated||0)-(a.updated||0))})).filter(x=>x.gs.length).sort((a,b)=>nd(a.p)-nd(b.p));
+ return `<div class="bar">${openBought.size?'<button class="btn alt" data-closebought>Close all</button>':''}</div><div class="grid">${groups.map(({p,gs})=>{const id=esc(p.id),op=openBought.has(p.id),h=isHeart(p),ini=esc((p.name||'?').trim().charAt(0).toUpperCase());
+  return `<article class="card${h?' heart':''}${op?' open':''}" style="--c:${esc(h?'#ff5fa2':(p.colour||COLS[0]))}"><div class="awn"></div>
+  <button class="chead" data-bgrp="${id}" aria-expanded="${op}">${h?`<span class="av hav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HP}"/></svg><span>${ini}</span></span>`:`<span class="av">${ini}</span>`}
+   <span class="cmain"><span class="crow"><h3>${esc(p.name)}</h3></span><span class="cocc"><span>${gs.length} gift${gs.length==1?'':'s'} bought</span><span class="num">${money(sum(gs))}</span></span></span>
+   <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div class="cbody"${op?'':' hidden'}><ul class="gifts" style="padding-bottom:8px">${gs.map(g=>`<li class="gift got">${thumb(g)}<div class="gt"><b>${esc(g.title)}</b><small>${esc(occLabel(g))}${g.store?' · '+esc(g.store):''}${g.status=='wrapped'?' · wrapped':''}</small></div>
+   <span class="pr">${money(g.price)}</span><button class="ib sm" data-editg="${esc(g.id)}" aria-label="Edit ${esc(g.title)}">${pen}</button></li>`).join('')}</ul></div></article>`}).join('')}</div>`}
+function renderSoon(t){return `<div class="panel"><h2>${t.name} · opening soon</h2><p>${t.id=='stores'?'Your favourite shops, their news and links will live here.':'A little corner for things you want for yourself.'}</p></div>`}
+function render(){if($('#pDlg').open)renderGen();renderTabs();const t=TABS.find(x=>x.id==tab);$('h1').textContent=FEST&&tab=='gifts'?'Holiday gift list':t.title;$('#sub').textContent=(FEST?'Holidays '+new Date().getFullYear()+' · ':'')+(tab=='gifts'?(FEST?"who's left to shop for":"Who's left to shop for"):tab=='bought'?(FEST?'everything ticked off':'Everything ticked off'):(FEST?'coming to the mall':'Coming to the mall'));
+ renderTotals();$('#view').innerHTML=tab=='gifts'?renderGifts():tab=='bought'?renderBought():renderSoon(t)}
+
+/* ---------- actions ---------- */
+function parseQuick(s){const m=s.trim().match(/^(.*?)(?:\s+\$?(\d+(?:\.\d{1,2})?))?$/);return{title:(m[1]||s).trim(),price:m[2]?+m[2]:null}}
+function toast(t,fn){$('#toastT').textContent=t;undoFn=fn;$('#undo').hidden=!fn;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').hidden=true,5000)}
+function openP(p){editP=p;$('#pTitle').textContent=p?'Edit '+p.name:'Add a person';$('#pName').value=p?.name||'';$('#pRel').value=p?.rel||'';$('#pLim').value=p?.limit??'';$('#pEvs').innerHTML=(p?.events||[]).map(evRow).join('');$('#pNote').value=p?.note||'';
+ pColour=p?.colour||COLS[people().length%COLS.length];drawSw();$('#pGenIn').value='';renderGen();$('#pDel').hidden=!p;$('#pDlg').showModal()}
+function evRow(e){e=e||{};return `<div class="evrow" data-eid="${esc(e.id||'e_'+uid())}">
+ <input class="evn" value="${esc(e.name||'')}" placeholder="Name, e.g. Birthday" maxlength="30" aria-label="Date name">
+ <select class="evm" aria-label="Month">${MON.map((m,i)=>`<option value="${i+1}"${(e.m||1)==i+1?' selected':''}>${m}</option>`).join('')}</select>
+ <input class="evd" type="number" inputmode="numeric" min="1" max="31" value="${esc(e.d||'')}" placeholder="Day" aria-label="Day">
+ <label class="cur">$<input class="evl" type="number" inputmode="decimal" min="0" step="1" value="${esc(e.limit??'')}" placeholder="limit" aria-label="Spend limit"></label>
+ <button type="button" class="ib sm" data-rmev aria-label="Remove this date">✕</button></div>`}
+function moveSel(p,g){const os=occsOf(p),cur=occGift(g);return `<select class="mv" data-mv="${esc(g.id)}" aria-label="Move ${esc(g.title)} to a list">
+ <option value="general"${cur=='general'?' selected':''}>General ideas</option>${os.map(o=>`<option value="${esc(o.key)}"${cur==o.key?' selected':''}>${esc(o.ev.name)} · ${dstr(o)}</option>`).join('')}</select>`}
+function renderGen(){const p=editP&&items[editP.id];$('#pGenBox').hidden=!p;if(!p)return;const gs=giftsOf(p.id).filter(g=>occGift(g)=='general');
+ $('#pGen').innerHTML=gs.length?gs.map(g=>`<li class="gift">${g.spec=='specific'?thumb(g):''}<div class="gt"><b>${esc(g.title)}</b>${g.spec=='vague'?'<span class="vchip">vague</span>':''}${g.price?`<small>≈ ${money(g.price)}</small>`:''}</div>
+  ${moveSel(p,g)}<button type="button" class="edit" data-rmgen="${esc(g.id)}" aria-label="Delete ${esc(g.title)}">✕</button></li>`).join(''):'<li class="empty">No general ideas yet.</li>'}
+function drawSw(){$('#pCol').innerHTML=COLS.map(c=>`<button type="button" style="--c:${c}" data-col="${c}" aria-pressed="${c==pColour}" aria-label="Colour ${c}"></button>`).join('')}
+let dlgPh=null;
+function setDlgPh(){const src=dlgPh?photoSrc(dlgPh):'';$('#gPh').innerHTML=src?`<img src="${esc(src)}" alt="">`:cam;$('#gRm').hidden=!src;$('#gPick').textContent=src?'Change photo':'Choose photo'}
+function openG(g,isNew){editG=g;dlgPh=(g.photoId||g.photo)?{photoId:g.photoId||null,photo:g.photo||null}:null;setDlgPh();$('#gHead').textContent=isNew?'Add a gift you bought':'Edit gift';$('#gDel').hidden=!!isNew;$('#gTitle').value=g.title||'';$('#gSpec').value=g.spec||'';$('#gPrice').value=g.price??'';$('#gStat').value=g.status||'idea';$('#gStore').value=g.store||'';$('#gLink').value=g.link||'';$('#gDlg').showModal()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-tab]');if(!b)return;const d=b.dataset;
+ if(d.tab){tab=d.tab;history.replaceState(null,'','#'+tab);render();scrollTo({top:0})}
+ else if(d.f){filter=d.f;render()}
+ else if('newp' in d)openP(null);
+ else if(d.card){openCards.has(d.card)?openCards.delete(d.card):openCards.add(d.card);render()}
+ else if('closeall' in d){openCards.clear();render()}
+ else if(d.bgrp){openBought.has(d.bgrp)?openBought.delete(d.bgrp):openBought.add(d.bgrp);render()}
+ else if('closebought' in d){openBought.clear();render()}
+ else if(d.editp)openP(items[d.editp]);
+ else if(d.gen){openP(items[d.gen]);requestAnimationFrame(()=>$('#pGenBox').scrollIntoView({block:'start'}))}
+ else if(d.editg)openG(items[d.editg]);
+ else if(d.col){pColour=d.col;drawSw()}
+ else if(d.done){const p=items[d.done],k=d.key,was=isDone(p,k),np={...p,doneFor:{...(p.doneFor||{}),[k]:!was},updated:Date.now()};delete selEv[p.id];put(np);
+  if(!was){const nx=nextOcc(np);toast(p.name+' is done for '+(evsOf(p).find(e=>e.id==k.split(':')[0])?.name||'this date')+'!'+(nx?' Next: '+nx.ev.name+' · '+dstr(nx):''))}}
+ else if(d.occ){selEv[d.occ]=d.ev;render()}
+ else if(d.addev!==undefined){$('#pEvs').insertAdjacentHTML('beforeend',evRow({name:d.addev}));const r=$('#pEvs').lastElementChild;(d.addev?r.querySelector('.evd'):r.querySelector('.evn')).focus()}
+ else if('rmev' in d)b.closest('.evrow').remove();
+ else if(d.rmgen){const g=items[d.rmgen];drop(g.id);toast('Deleted '+g.title,()=>put(g))}
+ else if(d.buy)openBuy(items[d.buy]);
+ else if(d.spec!==undefined&&d.v){setSpec(d.spec,d.v)}
+ else if(d.rowpic!==undefined)pick('row:'+d.rowpic);
+ else if(d.pic){const g=items[d.pic];if(g)photoSrc(g)?openView(g):pick(g.id)}
+ else if(d.newbuy)openG({kind:'gift',id:'g_'+uid(),personId:d.newbuy,occ:curOcc(items[d.newbuy]).key,title:'',price:null,status:'got',store:'',link:'',created:Date.now()},true);
+ else if(d.unbuy){const g=items[d.unbuy];put({...g,status:'idea',price:g.est??g.price,updated:Date.now()});toast(g.title+' is back on the list')}
+ else if(d.conv){const p=items[d.conv];openNew(p.id,lines(p.note),true)}
+ else if('close' in d)b.closest('dialog').close()});
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-add]');if(!f)return;e.preventDefault();const ls=lines(f.t.value);if(!ls.length)return;f.t.value='';f.t.style.height='';openNew(f.dataset.add,ls)});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.bx)d.open?openBx.add(d.dataset.bx):openBx.delete(d.dataset.bx)},true);
+document.addEventListener('input',e=>{if(e.target.matches('.add textarea')){e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+4+'px'}});
+document.addEventListener('change',e=>{const sel=e.target.closest('[data-mv]');if(!sel)return;const g=items[sel.dataset.mv];if(!g)return;const to=sel.value,p=items[g.personId];
+ const o=occsOf(p).find(x=>x.key==to);if(o)selEv[p.id]=o.ev.id;put({...g,occ:to,updated:Date.now()});toast(g.title+' moved to '+(o?o.ev.name:'general ideas'),()=>put(g))});
+$('#pGenAdd').onclick=()=>{const ls=lines($('#pGenIn').value);if(!ls.length||!editP)return;$('#pGenIn').value='';openNew(editP.id,ls,false,'general')};
+/* price sheet: asks a price for new ideas, or confirms what was paid */
+let cMode=null;
+let rowPh=[];
+const specSeg=(i,v)=>`<div class="seg spec" role="group" aria-label="Specific or vague">${[['specific','Specific'],['vague','Vague']].map(([k,l])=>`<button type="button" data-spec="${i}" data-v="${k}" aria-pressed="${v==k}">${l}</button>`).join('')}</div>`;
+function rowPhHtml(i){const ph=rowPh[i],src=ph?photoSrc(ph):'';return `<button type="button" class="thumb" data-rowpic="${i}" aria-label="Photo of the exact one">${src?`<img src="${esc(src)}" alt="">`:cam+'<span>Photo</span>'}</button>`}
+function openNew(pid,ls,fromNote,occ){cMode={type:'new',pid,fromNote,occ:occ||curOcc(items[pid]).key};rowPh=[];const p=items[pid];
+ $('#cTitle').textContent=(ls.length>1?`${ls.length} ideas for ${p.name}`:`New idea for ${p.name}`)+(occ=='general'?' (general)':'');
+ $('#cLead').textContent='For each idea: is it a specific item or a vague idea? Add a guess at the price if you have one.';
+ $('#cBody').innerHTML=ls.map((l,i)=>{const q=parseQuick(l);return `<div class="prow" data-row="${i}" data-spec="">
+  <input class="ct" value="${esc(q.title.slice(0,80))}" aria-label="Idea ${i+1}" maxlength="80"><label class="cur">$<input class="cp" type="number" inputmode="decimal" min="0" step="0.01" value="${q.price??''}" aria-label="Price for idea ${i+1}"></label>
+  <div class="specrow">${specSeg(i,'')}<span class="rp" hidden>${rowPhHtml(i)}<small>Photo of the exact one</small></span><small class="vh" hidden>Any kind — no photo needed</small></div></div>`}).join('');
+ $('#cOk').textContent=ls.length>1?'Add all':'Add idea';$('#cDlg').showModal();$('#cBody .ct')?.blur()}
+function setSpec(i,v){const r=$(`#cBody [data-row="${i}"]`);r.dataset.spec=v;r.querySelector('.seg').outerHTML=specSeg(i,v);r.querySelector('.rp').hidden=v!='specific';r.querySelector('.vh').hidden=v!='vague'}
+function openBuy(g){cMode={type:'buy',g};$('#cTitle').textContent='Got it! '+g.title;
+ $('#cLead').textContent=g.price?`You planned about ${money(g.price)}. What did you actually pay?`:'What did you pay?';
+ rowPh=[(g.photoId||g.photo)?{photoId:g.photoId||null,photo:g.photo||null}:null];
+ $('#cBody').innerHTML=`<label class="cur big2">$<input class="cp" type="number" inputmode="decimal" min="0" step="0.01" value="${g.price??''}" aria-label="Price paid"></label>
+ <div class="rp buyph">${rowPhHtml(0)}<small>${rowPh[0]?'Tap to change the photo':'Add a photo of what you got (optional)'}</small></div>`;
+ $('#cOk').textContent='Confirm';$('#cDlg').showModal();const i=$('#cBody .cp');i.focus();i.select()}
+$('#cForm').addEventListener('submit',e=>{e.preventDefault();const m=cMode;if(!m)return;const now=Date.now();
+ if(m.type=='new'){[...document.querySelectorAll('#cBody .prow')].forEach((r,i)=>{const t=r.querySelector('.ct').value.trim(),v=r.querySelector('.cp').value;const sp=r.dataset.spec||null,ph=sp=='specific'?rowPh[+r.dataset.row]:null;if(t)put({kind:'gift',id:'g_'+uid(),personId:m.pid,occ:m.occ,title:t,price:v===''?null:+v,status:'idea',spec:sp,photoId:ph?.photoId||null,photo:ph?.photo||null,store:'',link:'',created:now+i,updated:now})});
+  if(m.fromNote){const p=items[m.pid];put({...p,note:'',updated:now})}}
+ else{const v=$('#cBody .cp').value,g=m.g;const ph=rowPh[0];put({...g,status:'got',spec:'specific',photoId:ph?.photoId||null,photo:ph?.photo||null,est:g.price??null,price:v===''?(g.price||0):+v,updated:now});toast(g.title+' bought · '+money(v===''?g.price:+v),()=>put(g))}
+ cMode=null;$('#cDlg').close()});
+$('#pForm').addEventListener('submit',e=>{e.preventDefault();const lim=$('#pLim').value;
+ const evs=[...document.querySelectorAll('#pEvs .evrow')].map(r=>{const m=+r.querySelector('.evm').value,dmax=new Date(2024,m,0).getDate(),d=Math.min(dmax,Math.max(1,Math.round(+r.querySelector('.evd').value||0))),l=r.querySelector('.evl').value;
+  return r.querySelector('.evd').value===''?null:{id:r.dataset.eid,name:r.querySelector('.evn').value.trim()||'Special day',m,d,limit:l===''?null:+l}}).filter(Boolean);
+ const p={...(editP||{kind:'person',id:'p_'+uid(),created:Date.now(),done:false}),events:evs,name:$('#pName').value.trim(),rel:$('#pRel').value.trim(),limit:lim===''?null:+lim,colour:pColour,note:$('#pNote').value.trim(),updated:Date.now()};
+ if(!p.name)return;if(!editP)openCards.add(p.id);put(p);$('#pDlg').close()});
+$('#pDel').onclick=()=>{const p=editP,gs=giftsOf(p.id);$('#pDlg').close();drop(p.id);gs.forEach(g=>drop(g.id));toast('Removed '+p.name,()=>{put(p);gs.forEach(put)})};
+$('#gForm').addEventListener('submit',e=>{e.preventDefault();const pr=$('#gPrice').value,ln=$('#gLink').value.trim();
+ const t=$('#gTitle').value.trim()||editG.title;if(!t)return;if($('#gStat').value!='idea')openBx.add(editG.personId);put({...editG,spec:$('#gStat').value!='idea'?'specific':($('#gSpec').value||null),photoId:dlgPh?.photoId||null,photo:dlgPh?.photo||null,title:t,price:pr===''?null:+pr,status:$('#gStat').value,store:$('#gStore').value.trim(),link:/^https:\/\//.test(ln)?ln:(ln?'https://'+ln.replace(/^\w+:\/\//,''):''),updated:Date.now()});$('#gDlg').close()});
+/* photos: shrink on the device, store via assets (falls back to a small inline copy) */
+function loadImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u})}
+function shrink(img,max,q){const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c}
+async function makePhoto(file){const img=await loadImg(file);let as=null;try{as=store&&window.claude?.use?await claude.use('assets'):null}catch(e){}
+ if(as){try{const blob=await new Promise(r=>shrink(img,1200,.82).toBlob(r,'image/jpeg',.82));const r=await as.upload(blob);return{photoId:r.id,photo:null}}catch(e){}}
+ return{photoId:null,photo:shrink(img,360,.72).toDataURL('image/jpeg',.72)}}
+let picFor=null;
+$('#fileIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!picFor)return;const target=picFor;picFor=null;toast('Adding photo…');
+ try{const ph=await makePhoto(f);if(target=='dlg'){dlgPh=ph;setDlgPh()}else if(target.startsWith('row:')){const i=+target.slice(4);rowPh[i]=ph;const b=$(`#cBody [data-rowpic="${i}"]`);if(b)b.outerHTML=rowPhHtml(i)}else{const g=items[target];if(g)put({...g,...ph,updated:Date.now()})}$('#toast').hidden=true}
+ catch(err){toast('That photo could not be read — try a JPEG or PNG')}});
+function pick(t){picFor=t;$('#fileIn').click()}
+$('#gPick').onclick=()=>pick('dlg');$('#gRm').onclick=()=>{dlgPh=null;setDlgPh()};
+let viewG=null;
+function openView(g){viewG=g;$('#vImg').src=photoSrc(g);$('#vT').textContent=g.title;$('#vDlg').showModal()}
+$('#vCh').onclick=()=>{$('#vDlg').close();pick(viewG.id)};
+$('#vRm').onclick=()=>{const g=items[viewG.id];$('#vDlg').close();if(g)put({...g,photoId:null,photo:null,updated:Date.now()})};
+$('#gDel').onclick=()=>{const g=editG;$('#gDlg').close();drop(g.id);toast('Deleted '+g.title,()=>put(g))};
+$('#undo').onclick=()=>{undoFn&&undoFn();$('#toast').hidden=true};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t.id==h)){tab=h;render()}});
+if(FEST){const sn=$('#snow');sn.innerHTML=Array.from({length:26},(_,i)=>`<i style="left:${(i*37)%100}%;animation-duration:${8+(i*7)%9}s;animation-delay:-${(i*3)%11}s;width:${4+i%4*2}px;height:${4+i%4*2}px"></i>`).join('')}
+render();
+}
+</script>
+</body>
+</html>
