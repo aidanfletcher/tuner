@@ -151,14 +151,22 @@ layout();
 /* centre picture: tap + to upload; tap the picture to replace it. Saved in the Hub's private folder, so it stays */
 {
   const img=ctr.querySelector('img'),plus=ctr.querySelector('.plus'),inp=document.getElementById('picIn'),dlg=document.getElementById('picDlg'),note=document.getElementById('note');
-  let db=null,assets=null,ref=null,cur=null;
-  const say=t=>{note.textContent=t;note.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>note.style.display='none',2800)};
-  const show=id=>{cur=id||null;ctr.classList.toggle('has',!!cur);plus.style.display=cur?'none':'';img.hidden=!cur;if(cur)img.src='/_blob/'+encodeURIComponent(cur);else img.removeAttribute('src');
+  let db=null,assets=null,ref=null,cur=null,conn=null;
+  const say=(t,ms)=>{note.textContent=t;note.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>note.style.display='none',ms||2800)};
+  const srcOf=v=>/^data:/.test(v)?v:'/_blob/'+encodeURIComponent(v);
+  const show=v=>{cur=v||null;ctr.classList.toggle('has',!!cur);plus.style.display=cur?'none':'';img.hidden=!cur;if(cur)img.src=srcOf(cur);else img.removeAttribute('src');
     ctr.setAttribute('aria-label',cur?'Centre picture: tap to replace':'Add a picture');ctr.title=cur?'Replace picture':'Add a picture'};
   try{const c=localStorage.getItem('hub.centre');if(c)show(c)}catch(e){}
-  const remember=id=>{try{id?localStorage.setItem('hub.centre',id):localStorage.removeItem('hub.centre')}catch(e){}};
-  (async()=>{const w=window.claude;if(!w||!w.use)return;[db,assets]=await Promise.all([w.use('db'),w.use('assets')]);if(!db)return;
-    ref=db.doc('apps/hub/centre');ref.onSnapshot(sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists)return;const id=sn.exists?sn.data().id:null;show(id);remember(id)},()=>{})})();
+  const remember=v=>{try{v?localStorage.setItem('hub.centre',v):localStorage.removeItem('hub.centre')}catch(e){}};
+  /* connect to the Hub's storage. The app can hand these over late, or not give photo storage at all, so each is asked for on its own, waited for, and retried if missing */
+  const within=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),ms))]);
+  const waitClaude=async ms=>{const end=Date.now()+ms;while(!(window.claude&&window.claude.use)&&Date.now()<end)await new Promise(r=>setTimeout(r,150));return window.claude&&window.claude.use?window.claude:null};
+  const connect=()=>conn||(conn=(async()=>{const w=await waitClaude(8000);if(!w){conn=null;return}
+    const [d,a]=await Promise.all([db?db:within(w.use('db'),12000),assets?assets:within(w.use('assets'),12000)]);
+    assets=a||null;if(d&&!db){db=d;ref=db.doc('apps/hub/centre');
+      ref.onSnapshot(sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists)return;const x=sn.exists?sn.data():null,v=x?(x.id||x.data||null):null;show(v);remember(v)},()=>{})}
+    if(!db||!assets)conn=null})());
+  connect();
   /* crop screen: drag to move, pinch / wheel / slider to zoom; the circle is what shows in the ring */
   const cropper=f=>new Promise(done=>{
     const box=document.getElementById('crop'),st=document.getElementById('cStage'),im=document.getElementById('cImg'),hole=document.getElementById('cHole'),pv=document.getElementById('cPv'),pim=document.getElementById('cPvImg'),zm=document.getElementById('cZoom');
@@ -189,19 +197,27 @@ layout();
     st.addEventListener('pointerdown',down);st.addEventListener('pointermove',move);st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);st.addEventListener('wheel',wheel,{passive:false});zm.addEventListener('input',slide);addEventListener('keydown',key);
     document.getElementById('cNo').onclick=()=>finish(null);
     document.getElementById('cYes').onclick=()=>{const O=640,c=document.createElement('canvas');c.width=c.height=O;const g=c.getContext('2d');g.fillStyle='#150f2c';g.fillRect(0,0,O,O);
-      g.drawImage(im,(cx-D/2-tx)/sc,(cy-D/2-ty)/sc,D/sc,D/sc,0,0,O,O);c.toBlob(bl=>finish(bl),'image/jpeg',.88)};
+      g.drawImage(im,(cx-D/2-tx)/sc,(cy-D/2-ty)/sc,D/sc,D/sc,0,0,O,O);finish(c)};
     im.src=url;
   });
-  ctr.addEventListener('click',()=>{if(!assets||!ref){say('Pictures can be added when the Hub is open on claude.ai while signed in.');return}if(cur)dlg.showModal();else inp.click()});
+  ctr.addEventListener('click',()=>{connect();if(cur)dlg.showModal();else inp.click()});
   document.getElementById('picNew').onclick=()=>{dlg.close();inp.click()};
   document.getElementById('picNo').onclick=()=>dlg.close();
-  document.getElementById('picDel').onclick=async()=>{dlg.close();const old=cur;try{await ref.delete();show(null);remember(null);if(old)assets.delete(old).catch(()=>{});say('Picture removed')}catch(e){say('Could not remove it. Try again.')}};
+  const NOSTORE='The Hub could not reach your saved data just now. Close the Hub, open it again and try once more.';
+  document.getElementById('picDel').onclick=async()=>{dlg.close();const old=cur;await connect();if(!ref){say(NOSTORE,5000);return}
+    try{await ref.delete();show(null);remember(null);if(old&&!/^data:/.test(old)&&assets)assets.delete(old).catch(()=>{});say('Picture removed')}catch(e){say('Could not remove it. Try again.')}};
+  /* small copy kept in the Hub's data: used when photo storage is not available in this app */
+  const inline=c=>{const S=480,k=document.createElement('canvas');k.width=k.height=S;k.getContext('2d').drawImage(c,0,0,S,S);let q=.82,u=k.toDataURL('image/jpeg',q);while(u.length>180000&&q>.4){q-=.12;u=k.toDataURL('image/jpeg',q)}return u};
   inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
-    const blob=await cropper(f);if(!blob){ctr.classList.remove('busy');note.style.display='none';return}
-    ctr.classList.add('busy');say('Adding picture…');
-    try{const r=await assets.upload(blob),old=cur;await ref.set({id:r.id,at:Date.now()});show(r.id);remember(r.id);if(old&&old!==r.id)assets.delete(old).catch(()=>{});say('Picture saved')}
-    catch(e){say((e&&e.code==='unsupported_type'&&e.message)||'Could not save that picture. Try another one.')}
-    ctr.classList.remove('busy')});
+    const cv=await cropper(f);if(!cv){ctr.classList.remove('busy');note.style.display='none';return}
+    ctr.classList.add('busy');say('Adding picture…',15000);
+    try{await connect();if(!ref){say(NOSTORE,5000);return}
+      const old=cur;let v=null;
+      if(assets){try{const blob=await new Promise((r,j)=>cv.toBlob(b=>b?r(b):j(new Error('blob')),'image/jpeg',.88));const r=await assets.upload(blob);v=r&&r.id}catch(e){v=null}}
+      if(v)await ref.set({id:v,at:Date.now()});else{v=inline(cv);await ref.set({data:v,at:Date.now()})}
+      show(v);remember(v);if(old&&old!==v&&!/^data:/.test(old)&&assets)assets.delete(old).catch(()=>{});say('Picture saved')}
+    catch(e){say('Could not save that picture. Try again.')}
+    finally{ctr.classList.remove('busy')}});
 }
 const ro=new ResizeObserver(layout);ro.observe(document.querySelector('main'));
 const t=document.getElementById('time'),dt=document.getElementById('date'),g=document.getElementById('greet');
