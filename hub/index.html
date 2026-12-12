@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hub</title>
-<meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as glowing glass tiles over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a live clock and greeting; tap a tile to open an app. A launcher, start page or app dashboard.">
+<meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as round glowing glass icon buttons over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a live clock and greeting; tap a tile to open an app. A launcher, start page or app dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
 <style>
@@ -22,15 +22,11 @@ h1{margin:0;font-size:clamp(40px,12vw,52px);line-height:1.05;font-weight:700;tex
 .clock{text-align:end}
 #time{font-size:28px;font-weight:600;line-height:1.1;color:var(--cyan);text-shadow:0 0 12px rgba(79,227,240,.6);font-variant-numeric:tabular-nums}
 #date{color:var(--dim);font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:auto}
-.tile{--c:var(--mag);display:flex;flex-direction:column;gap:10px;padding:16px 14px;min-height:132px;border-radius:18px;color:var(--ink);text-decoration:none;background:rgba(22,16,48,.55);border:1px solid rgba(138,92,246,.45);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);transition:border-color .2s,box-shadow .2s,transform .2s}
-.tile:hover,.tile:focus-visible{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 22px -4px var(--c),inset 0 1px 0 rgba(255,255,255,.1);transform:translateY(-2px);outline:none}
-.tile:active{transform:scale(.98)}
-.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--c);filter:drop-shadow(0 0 6px var(--c))}
-.ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.tile b{font-size:18px;font-weight:600;line-height:1.2}
-.tile span{color:var(--dim);font-size:14px;line-height:1.35}
-footer{color:var(--dim);font-size:13px;text-align:center;opacity:.8}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,88px));justify-content:center;gap:22px 28px;margin-top:auto;padding-bottom:8px}
+.tile{--c:var(--mag);display:grid;place-items:center;aspect-ratio:1;border-radius:50%;color:var(--c);background:rgba(22,16,48,.5);border:1px solid rgba(138,92,246,.5);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 16px -6px var(--c);transition:border-color .2s,box-shadow .2s,transform .2s}
+.tile:hover,.tile:focus-visible{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 24px -2px var(--c),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(-2px);outline:none}
+.tile:active{transform:scale(.95)}
+.tile svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px var(--c))}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover,.tile:focus-visible{transform:none}}
 </style>
 </head>
@@ -45,8 +41,7 @@ footer{color:var(--dim);font-size:13px;text-align:center;opacity:.8}
     <div class="clock"><div id="time">--:--</div><div id="date"></div></div>
   </header>
   <nav class="grid" id="grid" aria-label="Apps"></nav>
-  <footer>Tap an app to open it</footer>
-</main>
+  </main>
 <script>
 {
 const ic={
@@ -65,7 +60,7 @@ const apps=[
   {n:'Wardrobe',d:'Clothes and outfits',i:'hanger',c:'var(--cyan)',u:'https://claude.ai/artifact/5RMmtUA5tVJ3kouLMxMUPu'},
   {n:'Books Shelf',d:'Favourite books',i:'book',c:'var(--mag)',u:'https://claude.ai/artifact/AqXaWpW5CmqdmdkNnNcXQg'}
 ];
-document.getElementById('grid').innerHTML=apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}" target="_blank" rel="noopener"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></div><b>${a.n}</b><span>${a.d}</span></a>`).join('');
+document.getElementById('grid').innerHTML=apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}" target="_blank" rel="noopener" aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('');
 const t=document.getElementById('time'),dt=document.getElementById('date'),g=document.getElementById('greet');
 const tick=()=>{
   const now=new Date(),h=now.getHours();
