@@ -55,15 +55,15 @@ const ic={
   book:'<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>'
 };
 const apps=[
-  {n:'Habit Wizard',d:'Daily habits and streaks',i:'hat',c:'#b48cff',u:'https://claude.ai/artifact/3MX5SqZem6jFsyfmBqHpmE'},
-  {n:'Guitar Songbook',d:'Songs, chords and lyrics',i:'guitar',c:'var(--amber)',u:'https://claude.ai/artifact/UhrHzzD2ow1WwFKyTB3oKZ'},
+  {n:'Habit Wizard',d:'Daily habits and streaks',i:'hat',c:'#b48cff',u:'habits.html',in:1},
+  {n:'Guitar Songbook',d:'Songs, chords and lyrics',i:'guitar',c:'var(--amber)',u:'songbook.html',in:1},
   {n:'Morning Brief',d:'Your day at a glance',i:'sun',c:'var(--cyan)',u:'https://claude.ai/artifact/EPVBqzJ2LwgdSAbPfVgHjj'},
   {n:'The Mall',d:'Gift planner and budgets',i:'gift',c:'var(--mag)',u:'https://claude.ai/artifact/BvJMqDEiPUs7yTb4TiGKH1'},
   {n:'Wardrobe',d:'Clothes and outfits',i:'hanger',c:'var(--cyan)',u:'https://claude.ai/artifact/5RMmtUA5tVJ3kouLMxMUPu'},
   {n:'Books Shelf',d:'Favourite books',i:'book',c:'var(--mag)',u:'https://claude.ai/artifact/AqXaWpW5CmqdmdkNnNcXQg'}
 ];
 const ring=document.getElementById('ring');
-ring.innerHTML=apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}" target="_blank" rel="noopener" aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('');
+ring.innerHTML=apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}"${a.in?'':' target="_blank" rel="noopener"'} aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('');
 /* Ring grows with the number of apps: radius keeps a fixed gap between neighbours; buttons shrink only if the ring would outgrow the screen. */
 const layout=()=>{
   const n=apps.length,maxD=Math.min(document.querySelector('main').clientWidth-36,560);
