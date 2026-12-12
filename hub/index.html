@@ -18,13 +18,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch"
 .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,10,30,.82) 0%,rgba(14,10,30,.25) 26%,rgba(14,10,30,.15) 50%,rgba(14,10,30,.55) 78%,rgba(14,10,30,.92) 100%)}
 main{position:relative;max-width:480px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:max(28px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 header{text-align:center;display:grid;gap:6px}
-h1{position:relative;margin:0;white-space:nowrap;font-size:clamp(20px,7.4vw,44px);line-height:1.1;font-weight:700;color:#fff3fd;text-shadow:0 0 14px rgba(255,79,216,.6),0 0 2px rgba(255,79,216,.9);animation:flick 5s infinite}
-h1::before,h1::after{content:attr(data-t);position:absolute;inset:0;color:transparent;pointer-events:none}
-h1::before{-webkit-text-stroke:1.5px #b48cff;opacity:.85;animation:jit 1.9s steps(1) infinite}
-h1::after{-webkit-text-stroke:1px #4fe3f0;opacity:.45;animation:jit2 2.7s steps(1) infinite}
-@keyframes jit{0%{transform:translate(0,0)}12%{transform:translate(-1.5px,1px)}24%{transform:translate(1px,-1px)}36%{transform:translate(0,0)}55%{transform:translate(2px,.5px)}62%{transform:translate(-1px,-.5px)}78%{transform:translate(0,1px)}90%{transform:translate(1.5px,0)}}
-@keyframes jit2{0%{transform:translate(0,0);clip-path:inset(0 0 0 0)}20%{transform:translate(2px,-1px);clip-path:inset(10% 0 55% 0)}35%{transform:translate(-2px,1px);clip-path:inset(60% 0 8% 0)}50%{transform:translate(0,0);clip-path:inset(0 0 0 0)}72%{transform:translate(-1.5px,0);clip-path:inset(35% 0 40% 0)}86%{transform:translate(1px,1px);clip-path:inset(0 0 0 0)}}
-@keyframes flick{0%,100%{opacity:1}41%{opacity:1}42%{opacity:.55}43%{opacity:1}45%{opacity:.75}46%{opacity:1}80%{opacity:1}81%{opacity:.85}82%{opacity:1}}
+h1{position:relative;isolation:isolate;margin:0;white-space:nowrap;font-size:clamp(20px,7.4vw,44px);line-height:1.1;font-weight:700;color:var(--ink);text-shadow:0 0 18px rgba(255,79,216,.55),0 0 2px rgba(255,79,216,.9);animation:flick 7s infinite}
+h1::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;color:transparent;text-shadow:0 0 3px #b48cff,0 0 10px rgba(180,140,255,.8);pointer-events:none;animation:drift 3.6s ease-in-out infinite alternate}
+@keyframes drift{0%{transform:translate(-.7px,.3px);opacity:.65}50%{opacity:1}100%{transform:translate(.7px,-.3px);opacity:.8}}
+@keyframes flick{0%,100%,60%,63%{opacity:1}61%{opacity:.82}62%{opacity:.95}}
 .clock{margin:0;color:var(--dim);font-size:16px}
 #time{color:var(--cyan);font-weight:600;text-shadow:0 0 10px rgba(79,227,240,.6);font-variant-numeric:tabular-nums}
 .ring{position:relative;width:var(--d,280px);height:var(--d,280px);margin:auto auto 8px;flex:none}
@@ -34,7 +31,7 @@ h1::after{-webkit-text-stroke:1px #4fe3f0;opacity:.45;animation:jit2 2.7s steps(
 .tile:hover,.tile:focus-visible{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 24px -2px var(--c),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(-2px);outline:none}
 .tile:active{transform:scale(.95)}
 .tile svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px var(--c))}
-@media(prefers-reduced-motion:reduce){h1,h1::before,h1::after{animation:none}.tile{transition:none}.tile:hover,.tile:focus-visible{transform:none}}
+@media(prefers-reduced-motion:reduce){h1,h1::before{animation:none}.tile{transition:none}.tile:hover,.tile:focus-visible{transform:none}}
 </style>
 </head>
 <body>
