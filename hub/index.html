@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hub</title>
-<meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as round glowing glass icon buttons arranged in a neon ring over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a centred time-of-day greeting with a live clock; tap a tile to open an app. A launcher, start page or app dashboard.">
+<meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as round glowing glass icon buttons arranged in a neon ring over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a centred time-of-day greeting with a live clock and a centre circle for a personal picture; tap a tile to open an app. A launcher, start page or app dashboard.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="favicon.png">
 <link rel="preload" as="image" href="bg.webp" type="image/webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,6 +36,19 @@ h1::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;color:trans
 .zap{stroke:#f3e8ff;stroke-width:3;opacity:0;stroke-linecap:round}
 .tile::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #c9a8ff;box-shadow:0 0 14px 2px rgba(180,140,255,.7),inset 0 0 10px rgba(180,140,255,.5);opacity:0;pointer-events:none}
 .tile.hit::after{animation:hit .55s ease-out}
+.centre{--c:#b48cff;cursor:pointer;padding:0;font:inherit;overflow:hidden}
+.centre .plus{width:46%;height:46%;stroke-width:1.8;opacity:.9}
+.centre img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.centre.has{border-color:var(--c)}
+.centre.busy{opacity:.6}
+dialog.pick{border:1px solid rgba(180,140,255,.6);border-radius:22px;background:rgba(22,16,48,.92);color:var(--ink);padding:18px;width:min(320px,calc(100vw - 32px));box-shadow:0 0 30px -6px #b48cff;font:inherit}
+dialog.pick::backdrop{background:rgba(8,6,18,.6)}
+dialog.pick h2{margin:0 0 4px;font-size:20px}
+dialog.pick p{margin:0 0 14px;color:var(--dim);font-size:15px}
+dialog.pick button{display:block;width:100%;min-height:46px;margin-top:8px;border-radius:14px;border:1px solid rgba(180,140,255,.5);background:rgba(255,255,255,.05);color:var(--ink);font:600 16px "Chakra Petch",system-ui,sans-serif;cursor:pointer}
+dialog.pick button.pri{background:#b48cff;color:#140f28;border-color:#b48cff}
+dialog.pick button:focus-visible{outline:2px solid #4fe3f0;outline-offset:2px}
+.note{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(22,16,48,.95);border:1px solid #b48cff;color:var(--ink);padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;display:none;max-width:calc(100vw - 32px)}
 @keyframes hit{0%{opacity:1;transform:scale(1)}30%{opacity:.5}45%{opacity:.95}100%{opacity:0;transform:scale(1.12)}}
 .ring .tile{position:absolute;width:var(--s,72px)}
 .tile{position:relative}
@@ -56,6 +69,10 @@ h1::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;color:trans
   </header>
   <nav class="ring" id="ring" aria-label="Apps"></nav>
   </main>
+<input type="file" id="picIn" accept="image/*" hidden>
+<dialog class="pick" id="picDlg"><h2>Centre picture</h2><p>Choose a new picture to replace this one.</p>
+<button type="button" class="pri" id="picNew">Choose a new picture</button><button type="button" id="picDel">Remove picture</button><button type="button" id="picNo">Cancel</button></dialog>
+<div class="note" id="note" role="status"></div>
 <script>
 {
 const ic={
@@ -75,17 +92,18 @@ const apps=[
   {n:'Books Shelf',d:'Favourite books',i:'book',c:'var(--mag)',u:'books.html',in:1}
 ];
 const ring=document.getElementById('ring');
-ring.innerHTML='<svg class="wire" id="wire" aria-hidden="true"><circle class="tube-g"/><circle class="tube"/><circle class="zap-g"/><circle class="zap"/></svg>'+apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}"${a.in?'':' target="_blank" rel="noopener"'} aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('');
+ring.innerHTML='<svg class="wire" id="wire" aria-hidden="true"><circle class="tube-g"/><circle class="tube"/><circle class="zap-g"/><circle class="zap"/></svg><button type="button" class="tile centre" id="centre" aria-label="Add a picture" title="Add a picture"><svg class="plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg><img alt="" hidden></button>'+apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}"${a.in?'':' target="_blank" rel="noopener"'} aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('');
 /* Ring grows with the number of apps: radius keeps a fixed gap between neighbours; buttons shrink only if the ring would outgrow the screen. */
-const wire=document.getElementById('wire'),tiles=[...ring.querySelectorAll('.tile')];let W=null;
+const wire=document.getElementById('wire'),tiles=[...ring.querySelectorAll('a.tile')],ctr=document.getElementById('centre');let W=null;
 const layout=()=>{
   const n=apps.length,maxD=Math.min(document.querySelector('main').clientWidth-36,560);
   const k=n>1?1/Math.sin(Math.PI/n):0;
-  let s=76,gap=22,r=(s+gap)/2*k;
-  if(2*r+s>maxD){s=Math.max(48,maxD/(1+k*(1+gap/s)));r=(maxD-s)/2}
-  const d=2*r+s;
+  /* radius: neighbours keep a gap, and the centre circle (same size) keeps clear space around it */
+  let s=76,gap=22,r=Math.max((s+gap)/2*k,s*1.62);
+  let d=2*r+s;if(d>maxD){const f=maxD/d;s=Math.max(44,s*f);r=r*f;d=2*r+s}
   ring.style.setProperty('--d',d+'px');ring.style.setProperty('--s',s+'px');
   W={d,r,C:2*Math.PI*r,n};wire.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',d/2);c.setAttribute('cy',d/2);c.setAttribute('r',r);c.setAttribute('transform',`rotate(-90 ${d/2} ${d/2})`)});
+  ctr.style.left=ctr.style.top=(d/2-s/2)+'px';
   tiles.forEach((el,i)=>{const t=-Math.PI/2+i*2*Math.PI/n;el.style.left=(d/2+r*Math.cos(t)-s/2)+'px';el.style.top=(d/2+r*Math.sin(t)-s/2)+'px'});
 };
 layout();
@@ -106,6 +124,27 @@ layout();
       burst(from,steps,dir);if(Math.random()<.2)setTimeout(()=>burst((from+3)%n,1,dir),250)}
     setTimeout(zapLoop,2600+Math.random()**1.3*5400)};
   setTimeout(hum,2200);setTimeout(zapLoop,1200);
+}
+/* centre picture: tap + to upload; tap the picture to replace it. Saved in the Hub's private folder, so it stays */
+{
+  const img=ctr.querySelector('img'),plus=ctr.querySelector('.plus'),inp=document.getElementById('picIn'),dlg=document.getElementById('picDlg'),note=document.getElementById('note');
+  let db=null,assets=null,ref=null,cur=null;
+  const say=t=>{note.textContent=t;note.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>note.style.display='none',2800)};
+  const show=id=>{cur=id||null;ctr.classList.toggle('has',!!cur);plus.style.display=cur?'none':'';img.hidden=!cur;if(cur)img.src='/_blob/'+encodeURIComponent(cur);else img.removeAttribute('src');
+    ctr.setAttribute('aria-label',cur?'Centre picture: tap to replace':'Add a picture');ctr.title=cur?'Replace picture':'Add a picture'};
+  try{const c=localStorage.getItem('hub.centre');if(c)show(c)}catch(e){}
+  const remember=id=>{try{id?localStorage.setItem('hub.centre',id):localStorage.removeItem('hub.centre')}catch(e){}};
+  (async()=>{const w=window.claude;if(!w||!w.use)return;[db,assets]=await Promise.all([w.use('db'),w.use('assets')]);if(!db)return;
+    ref=db.doc('apps/hub/centre');ref.onSnapshot(sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists)return;const id=sn.exists?sn.data().id:null;show(id);remember(id)},()=>{})})();
+  const shrink=f=>new Promise(ok=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok(b||f),'image/jpeg',.86)};im.onerror=()=>{URL.revokeObjectURL(u);ok(f)};im.src=u});
+  ctr.addEventListener('click',()=>{if(!assets||!ref){say('Pictures can be added when the Hub is open on claude.ai while signed in.');return}if(cur)dlg.showModal();else inp.click()});
+  document.getElementById('picNew').onclick=()=>{dlg.close();inp.click()};
+  document.getElementById('picNo').onclick=()=>dlg.close();
+  document.getElementById('picDel').onclick=async()=>{dlg.close();const old=cur;try{await ref.delete();show(null);remember(null);if(old)assets.delete(old).catch(()=>{});say('Picture removed')}catch(e){say('Could not remove it. Try again.')}};
+  inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;ctr.classList.add('busy');say('Adding picture…');
+    try{const blob=await shrink(f),r=await assets.upload(blob),old=cur;await ref.set({id:r.id,at:Date.now()});show(r.id);remember(r.id);if(old&&old!==r.id)assets.delete(old).catch(()=>{});say('Picture saved')}
+    catch(e){say((e&&e.code==='unsupported_type'&&e.message)||'Could not save that picture. Try another one.')}
+    ctr.classList.remove('busy')});
 }
 const ro=new ResizeObserver(layout);ro.observe(document.querySelector('main'));
 const t=document.getElementById('time'),dt=document.getElementById('date'),g=document.getElementById('greet');
