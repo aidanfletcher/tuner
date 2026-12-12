@@ -112,7 +112,7 @@ dialog::backdrop{background:rgba(27,36,64,.45)}
 .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
 .del{background:none;color:var(--pink);min-height:44px;padding:0 8px;margin-right:auto}
 .note{font-size:13px;color:light-dark(#18406b,#c9d8ff);text-align:center;margin-top:30px;font-weight:700}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:light-dark(#fff,#1b2440);padding:10px 16px;border-radius:999px;font:600 15px Fredoka;display:flex;gap:12px;align-items:center;z-index:20;box-shadow:var(--sh)}
+.toast{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 58px);transform:translateX(-50%);background:var(--ink);color:light-dark(#fff,#1b2440);padding:10px 16px;border-radius:999px;font:600 15px Fredoka;display:flex;gap:12px;align-items:center;z-index:20;box-shadow:var(--sh)}
 .toast button{background:var(--sun);color:#1b2440;border-radius:999px;min-height:36px;padding:0 14px}
 .notes{white-space:pre-line;color:var(--mut);font-size:15px;background:var(--field);border-radius:12px;padding:8px 12px;margin-top:10px}
 .linkb{background:none;color:var(--cob);font:600 14px Fredoka;min-height:36px;padding:0 4px;text-decoration:underline}
@@ -188,7 +188,7 @@ select.mv option{color:#1b2440}
 </style>
 </head>
 <body>
-<a href="index.html" id="hubBtn" aria-label="Back to Hub" title="Hub" style="position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:2147483000;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(18,14,36,.82);border:1px solid #8a5cf6;box-shadow:0 0 14px -3px #ff4fd8;color:#4fe3f0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.6" fill="currentColor"/><circle cx="18.9" cy="8" r="1.6" fill="currentColor"/><circle cx="18.9" cy="16" r="1.6" fill="currentColor"/><circle cx="12" cy="20" r="1.6" fill="currentColor"/><circle cx="5.1" cy="16" r="1.6" fill="currentColor"/><circle cx="5.1" cy="8" r="1.6" fill="currentColor"/></svg></a>
+<a href="index.html" id="hubBtn" aria-label="Back to Hub" title="Hub" style="position:fixed;left:50%;margin-left:-23px;bottom:max(14px,env(safe-area-inset-bottom));z-index:2147483000;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(18,14,36,.82);border:1px solid #8a5cf6;box-shadow:0 0 14px -3px #ff4fd8;color:#4fe3f0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.6" fill="currentColor"/><circle cx="18.9" cy="8" r="1.6" fill="currentColor"/><circle cx="18.9" cy="16" r="1.6" fill="currentColor"/><circle cx="12" cy="20" r="1.6" fill="currentColor"/><circle cx="5.1" cy="16" r="1.6" fill="currentColor"/><circle cx="5.1" cy="8" r="1.6" fill="currentColor"/></svg></a>
 
 <nav class="tabs" role="tablist" aria-label="Mall shops" id="tabs"></nav>
 <div class="lights festive" aria-hidden="true"></div><div id="snow" class="festive" aria-hidden="true"></div>
