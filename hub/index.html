@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hub</title>
-<meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as round glowing glass icon buttons arranged in a neon ring over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a live clock and greeting; tap a tile to open an app. A launcher, start page or app dashboard.">
+<meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as round glowing glass icon buttons arranged in a neon ring over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a centred time-of-day greeting with a live clock; tap a tile to open an app. A launcher, start page or app dashboard.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
@@ -17,12 +17,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch"
 .bg{position:fixed;inset:0;background:url(bg.jpg) center top/cover no-repeat,var(--bg)}
 .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,10,30,.82) 0%,rgba(14,10,30,.25) 26%,rgba(14,10,30,.15) 50%,rgba(14,10,30,.55) 78%,rgba(14,10,30,.92) 100%)}
 main{position:relative;max-width:480px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:max(28px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-h1{margin:0;font-size:clamp(40px,12vw,52px);line-height:1.05;font-weight:700;text-shadow:0 0 18px rgba(255,79,216,.55),0 0 2px rgba(255,79,216,.9)}
-#greet{margin:4px 0 0;color:var(--dim);font-size:17px}
-.clock{text-align:end}
-#time{font-size:28px;font-weight:600;line-height:1.1;color:var(--cyan);text-shadow:0 0 12px rgba(79,227,240,.6);font-variant-numeric:tabular-nums}
-#date{color:var(--dim);font-size:14px}
+header{text-align:center;display:grid;gap:6px}
+h1{margin:0;font-size:clamp(32px,9.5vw,46px);line-height:1.1;font-weight:700;text-wrap:balance;text-shadow:0 0 18px rgba(255,79,216,.55),0 0 2px rgba(255,79,216,.9)}
+.clock{margin:0;color:var(--dim);font-size:16px}
+#time{color:var(--cyan);font-weight:600;text-shadow:0 0 10px rgba(79,227,240,.6);font-variant-numeric:tabular-nums}
 .ring{position:relative;width:var(--d,280px);height:var(--d,280px);margin:auto auto 8px;flex:none}
 .ring::before{content:"";position:absolute;inset:calc(var(--s,72px)/2);border-radius:50%;border:1px solid rgba(138,92,246,.45);box-shadow:0 0 18px -4px rgba(255,79,216,.5),inset 0 0 18px -4px rgba(79,227,240,.4)}
 .ring .tile{position:absolute;width:var(--s,72px)}
@@ -37,11 +35,8 @@ h1{margin:0;font-size:clamp(40px,12vw,52px);line-height:1.05;font-weight:700;tex
 <div class="bg" aria-hidden="true"></div>
 <main>
   <header>
-    <div>
-      <h1>Hub</h1>
-      <p id="greet">Welcome back</p>
-    </div>
-    <div class="clock"><div id="time">--:--</div><div id="date"></div></div>
+    <h1 id="greet">Good Evening Aidan</h1>
+    <p class="clock"><span id="time">--:--</span> · <span id="date"></span></p>
   </header>
   <nav class="ring" id="ring" aria-label="Apps"></nav>
   </main>
@@ -82,7 +77,7 @@ const tick=()=>{
   const now=new Date(),h=now.getHours();
   t.textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   dt.textContent=now.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'});
-  g.textContent=h<5?'Up late':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  g.textContent=(h>=5&&h<12?'Good Morning':h>=12&&h<18?'Good Afternoon':'Good Evening')+' Aidan';
 };
 tick();setInterval(tick,15000);
 }
