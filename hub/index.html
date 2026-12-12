@@ -24,13 +24,22 @@ h1::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;color:trans
 .clock{margin:0;color:var(--dim);font-size:16px}
 #time{color:var(--cyan);font-weight:600;text-shadow:0 0 10px rgba(79,227,240,.6);font-variant-numeric:tabular-nums}
 .ring{position:relative;width:var(--d,280px);height:var(--d,280px);margin:auto;flex:none}
-.ring::before{content:"";position:absolute;inset:calc(var(--s,72px)/2);border-radius:50%;border:1px solid rgba(138,92,246,.45);box-shadow:0 0 18px -4px rgba(255,79,216,.5),inset 0 0 18px -4px rgba(79,227,240,.4)}
+.wire{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.wire circle{fill:none}
+.tube-g{stroke:#b48cff;stroke-width:9;opacity:.14}
+.tube{stroke:#c9a8ff;stroke-width:2;opacity:.8}
+.zap-g{stroke:#b48cff;stroke-width:12;opacity:0;stroke-linecap:round}
+.zap{stroke:#f3e8ff;stroke-width:3;opacity:0;stroke-linecap:round}
+.tile::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #c9a8ff;box-shadow:0 0 14px 2px rgba(180,140,255,.7),inset 0 0 10px rgba(180,140,255,.5);opacity:0;pointer-events:none}
+.tile.hit::after{animation:hit .55s ease-out}
+@keyframes hit{0%{opacity:1;transform:scale(1)}30%{opacity:.5}45%{opacity:.95}100%{opacity:0;transform:scale(1.12)}}
 .ring .tile{position:absolute;width:var(--s,72px)}
+.tile{position:relative}
 .tile{--c:var(--mag);display:grid;place-items:center;aspect-ratio:1;border-radius:50%;color:var(--c);background:rgba(22,16,48,.5);border:1px solid rgba(138,92,246,.5);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 16px -6px var(--c);transition:border-color .2s,box-shadow .2s,transform .2s}
 .tile:hover,.tile:focus-visible{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 24px -2px var(--c),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(-2px);outline:none}
 .tile:active{transform:scale(.95)}
 .tile svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px var(--c))}
-@media(prefers-reduced-motion:reduce){h1,h1::before{animation:none}.tile{transition:none}.tile:hover,.tile:focus-visible{transform:none}}
+@media(prefers-reduced-motion:reduce){h1,h1::before,.tile.hit::after{animation:none}.tile{transition:none}.tile:hover,.tile:focus-visible{transform:none}}
 </style>
 </head>
 <body>
@@ -61,8 +70,9 @@ const apps=[
   {n:'Books Shelf',d:'Favourite books',i:'book',c:'var(--mag)',u:'https://claude.ai/artifact/AqXaWpW5CmqdmdkNnNcXQg'}
 ];
 const ring=document.getElementById('ring');
-ring.innerHTML=apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}"${a.in?'':' target="_blank" rel="noopener"'} aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('');
+ring.innerHTML='<svg class="wire" id="wire" aria-hidden="true"><circle class="tube-g"/><circle class="tube"/><circle class="zap-g"/><circle class="zap"/></svg>'+apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}"${a.in?'':' target="_blank" rel="noopener"'} aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('');
 /* Ring grows with the number of apps: radius keeps a fixed gap between neighbours; buttons shrink only if the ring would outgrow the screen. */
+const wire=document.getElementById('wire'),tiles=[...ring.querySelectorAll('.tile')];let W=null;
 const layout=()=>{
   const n=apps.length,maxD=Math.min(document.querySelector('main').clientWidth-36,560);
   const k=n>1?1/Math.sin(Math.PI/n):0;
@@ -70,9 +80,28 @@ const layout=()=>{
   if(2*r+s>maxD){s=Math.max(48,maxD/(1+k*(1+gap/s)));r=(maxD-s)/2}
   const d=2*r+s;
   ring.style.setProperty('--d',d+'px');ring.style.setProperty('--s',s+'px');
-  [...ring.children].forEach((el,i)=>{const t=-Math.PI/2+i*2*Math.PI/n;el.style.left=(d/2+r*Math.cos(t)-s/2)+'px';el.style.top=(d/2+r*Math.sin(t)-s/2)+'px'});
+  W={d,r,C:2*Math.PI*r,n};wire.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',d/2);c.setAttribute('cy',d/2);c.setAttribute('r',r);c.setAttribute('transform',`rotate(-90 ${d/2} ${d/2})`)});
+  tiles.forEach((el,i)=>{const t=-Math.PI/2+i*2*Math.PI/n;el.style.left=(d/2+r*Math.cos(t)-s/2)+'px';el.style.top=(d/2+r*Math.sin(t)-s/2)+'px'});
 };
 layout();
+/* neon tube: the ring hums with small random dips; now and then a purple burst shoots between apps and lights the one it reaches */
+{
+  const rmq=matchMedia('(prefers-reduced-motion: reduce)'),[tg,tb,zg,zp]=wire.querySelectorAll('circle');
+  const flash=i=>{const t=tiles[(i%W.n+W.n)%W.n];t.classList.remove('hit');void t.offsetWidth;t.classList.add('hit')};
+  const burst=(from,steps,dir)=>{
+    const {C,n}=W,seg=Math.min(C/n*.55,70),p0=from*C/n,travel=dir*steps*C/n,dur=380+steps*260;
+    for(const el of [zg,zp]){el.setAttribute('stroke-dasharray',`${seg} ${C-seg}`);
+      el.animate([{strokeDashoffset:-(p0-(dir>0?seg:0)),opacity:0},{opacity:el===zp?1:.45,offset:.12},{opacity:el===zp?1:.45,offset:.85},{strokeDashoffset:-(p0+travel-(dir>0?seg:0)),opacity:0}],{duration:dur,easing:'cubic-bezier(.4,0,.6,1)'})}
+    flash(from);setTimeout(()=>flash(from+dir*steps),dur*.9);
+  };
+  const hum=()=>{if(!rmq.matches&&!document.hidden&&W){const r=Math.random(),dip=[{opacity:.8},{opacity:.35+Math.random()*.2,offset:.4},{opacity:.8}];
+      tb.animate(dip,{duration:90+Math.random()*80});if(r<.3)setTimeout(()=>tb.animate(dip,{duration:90}),150+Math.random()*120)}
+    setTimeout(hum,1500+Math.random()**1.5*4500)};
+  const zapLoop=()=>{if(!rmq.matches&&!document.hidden&&W){const n=W.n,from=Math.floor(Math.random()*n),steps=1+Math.floor(Math.random()**1.5*Math.min(3,n-1)),dir=Math.random()<.65?1:-1;
+      burst(from,steps,dir);if(Math.random()<.2)setTimeout(()=>burst((from+3)%n,1,dir),250)}
+    setTimeout(zapLoop,2600+Math.random()**1.3*5400)};
+  setTimeout(hum,2200);setTimeout(zapLoop,1200);
+}
 const ro=new ResizeObserver(layout);ro.observe(document.querySelector('main'));
 const t=document.getElementById('time'),dt=document.getElementById('date'),g=document.getElementById('greet');
 /* keep the greeting on one line: shrink only if it would overflow */
