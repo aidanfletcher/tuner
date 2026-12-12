@@ -19,5 +19,7 @@
     const l=document.createElement('link');l.rel='prefetch';l.href=p;document.head.appendChild(l);
     fetch(p,{credentials:'same-origin'}).catch(()=>{});
   },i*250));
+  /* the Hub's background, so coming back to the ring never shows a blank wall */
+  if(here!=='index.html'){const im=new Image();im.decoding='async';setTimeout(()=>{im.src='bg.webp'},600)}
   (window.requestIdleCallback||(f=>setTimeout(f,1200)))(warm,{timeout:2500});
 })();

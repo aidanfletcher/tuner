@@ -6,6 +6,7 @@
 <title>Hub</title>
 <meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as round glowing glass icon buttons arranged in a neon ring over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a centred time-of-day greeting with a live clock; tap a tile to open an app. A launcher, start page or app dashboard.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="favicon.png">
+<link rel="preload" as="image" href="bg.webp" type="image/webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" media="print"><script>{const l=document.currentScript.previousElementSibling;const on=()=>{l.media="all"};l.addEventListener("load",on);if(l.sheet)on();setTimeout(on,3000)}</script>
 <style>
@@ -14,7 +15,10 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
-.bg{position:fixed;inset:0;background:url(bg.jpg) center top/cover no-repeat,var(--bg)}
+.bg{position:fixed;inset:0;background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAArABgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDgVt2ZNwXilFsxGdhq/YEvCAUyB1qzHtMIIU8GulQVrhFXMU25DY2mitWR0DO2wYHrRScIgohp9sxV/mIxyPepYgWJhA2jPLU651NNpjsyoVjzxVGK6eNmyQQexqadVOKNLWk00X1iUxtFNjBPWikcb9PE8YywPIHainOPmNVY7NFWA2jQHdGA3bFVJECtkd6rwE461PMT5Yrk5bam3MpR2LFhffZGcOu5GGCKKy2J3daK3VWSVjinQhKV2f/Z) center top/cover no-repeat,var(--bg)}
+.bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;opacity:0;transition:opacity .35s ease-out}
+.bg img.on{opacity:1}
+.bg::after{z-index:1}
 .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,10,30,.82) 0%,rgba(14,10,30,.25) 26%,rgba(14,10,30,.15) 50%,rgba(14,10,30,.55) 78%,rgba(14,10,30,.92) 100%)}
 main{position:relative;max-width:480px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:max(28px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 header{text-align:center;display:grid;gap:6px}
@@ -43,7 +47,8 @@ h1::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;color:trans
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"></div>
+<div class="bg" aria-hidden="true"><picture><source srcset="bg.webp" type="image/webp"><img id="bgImg" src="bg.jpg" alt="" fetchpriority="high" decoding="async"></picture></div>
+<script>{const i=document.getElementById("bgImg");const on=()=>i.classList.add("on");if(i.complete&&i.naturalWidth){i.style.transition="none";on()}else{i.addEventListener("load",on);i.addEventListener("error",on)}}</script>
 <main>
   <header>
     <h1 id="greet">Good Evening Aidan</h1>
