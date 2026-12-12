@@ -48,6 +48,24 @@ dialog.pick p{margin:0 0 14px;color:var(--dim);font-size:15px}
 dialog.pick button{display:block;width:100%;min-height:46px;margin-top:8px;border-radius:14px;border:1px solid rgba(180,140,255,.5);background:rgba(255,255,255,.05);color:var(--ink);font:600 16px "Chakra Petch",system-ui,sans-serif;cursor:pointer}
 dialog.pick button.pri{background:#b48cff;color:#140f28;border-color:#b48cff}
 dialog.pick button:focus-visible{outline:2px solid #4fe3f0;outline-offset:2px}
+.crop{position:fixed;inset:0;z-index:30;background:#0b0818;display:none;flex-direction:column;color:var(--ink)}
+.crop.on{display:flex}
+.crop .stage{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab}
+.crop .stage:active{cursor:grabbing}
+.crop .stage img{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;pointer-events:none;max-width:none}
+.crop .hole{position:absolute;border-radius:50%;box-shadow:0 0 0 200vmax rgba(8,6,18,.74);border:2px solid #b48cff;pointer-events:none}
+.crop .hole::after{content:"";position:absolute;inset:-2px;border-radius:50%;box-shadow:0 0 16px 1px rgba(180,140,255,.6)}
+.crop .hint{position:absolute;left:0;right:0;top:max(16px,env(safe-area-inset-top));text-align:center;color:var(--dim);font-size:15px;pointer-events:none}
+.crop .bar{display:grid;gap:12px;padding:14px max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-bottom));background:rgba(22,16,48,.95);border-top:1px solid rgba(180,140,255,.35)}
+.crop .row{display:flex;align-items:center;gap:14px}
+.crop .pv{flex:none;position:relative;border-radius:50%;overflow:hidden;border:1px solid #b48cff;background:#150f2c}
+.crop .pv img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none}
+.crop label{flex:1;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+.crop input[type=range]{width:100%;accent-color:#b48cff;height:28px}
+.crop .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.crop button{min-height:46px;border-radius:14px;border:1px solid rgba(180,140,255,.5);background:rgba(255,255,255,.05);color:var(--ink);font:600 16px "Chakra Petch",system-ui,sans-serif;cursor:pointer}
+.crop button.pri{background:#b48cff;color:#140f28;border-color:#b48cff}
+.crop button:focus-visible,.crop input:focus-visible{outline:2px solid #4fe3f0;outline-offset:2px}
 .note{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(22,16,48,.95);border:1px solid #b48cff;color:var(--ink);padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;display:none;max-width:calc(100vw - 32px)}
 @keyframes hit{0%{opacity:1;transform:scale(1)}30%{opacity:.5}45%{opacity:.95}100%{opacity:0;transform:scale(1.12)}}
 .ring .tile{position:absolute;width:var(--s,72px)}
@@ -72,6 +90,11 @@ dialog.pick button:focus-visible{outline:2px solid #4fe3f0;outline-offset:2px}
 <input type="file" id="picIn" accept="image/*" hidden>
 <dialog class="pick" id="picDlg"><h2>Centre picture</h2><p>Choose a new picture to replace this one.</p>
 <button type="button" class="pri" id="picNew">Choose a new picture</button><button type="button" id="picDel">Remove picture</button><button type="button" id="picNo">Cancel</button></dialog>
+<div class="crop" id="crop" role="dialog" aria-modal="true" aria-label="Crop your picture">
+  <div class="stage" id="cStage"><img id="cImg" alt=""><div class="hole" id="cHole"></div><p class="hint">Drag to move · pinch to zoom</p></div>
+  <div class="bar"><div class="row"><div class="pv" id="cPv"><img id="cPvImg" alt=""></div><label for="cZoom">Zoom<input type="range" id="cZoom" min="1" max="4" step="0.01" value="1"></label></div>
+  <div class="btns"><button type="button" id="cNo">Cancel</button><button type="button" class="pri" id="cYes">Use picture</button></div></div>
+</div>
 <div class="note" id="note" role="status"></div>
 <script>
 {
@@ -136,13 +159,47 @@ layout();
   const remember=id=>{try{id?localStorage.setItem('hub.centre',id):localStorage.removeItem('hub.centre')}catch(e){}};
   (async()=>{const w=window.claude;if(!w||!w.use)return;[db,assets]=await Promise.all([w.use('db'),w.use('assets')]);if(!db)return;
     ref=db.doc('apps/hub/centre');ref.onSnapshot(sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists)return;const id=sn.exists?sn.data().id:null;show(id);remember(id)},()=>{})})();
-  const shrink=f=>new Promise(ok=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>ok(b||f),'image/jpeg',.86)};im.onerror=()=>{URL.revokeObjectURL(u);ok(f)};im.src=u});
+  /* crop screen: drag to move, pinch / wheel / slider to zoom; the circle is what shows in the ring */
+  const cropper=f=>new Promise(done=>{
+    const box=document.getElementById('crop'),st=document.getElementById('cStage'),im=document.getElementById('cImg'),hole=document.getElementById('cHole'),pv=document.getElementById('cPv'),pim=document.getElementById('cPvImg'),zm=document.getElementById('cZoom');
+    const url=URL.createObjectURL(f);let w=0,h=0,D=0,cx=0,cy=0,base=1,sc=1,tx=0,ty=0;const pts=new Map();let last=null;
+    const P=()=>parseFloat(getComputedStyle(ring).getPropertyValue('--s'))||76;
+    const clamp=()=>{sc=Math.max(base,Math.min(base*4,sc));tx=Math.min(cx-D/2,Math.max(cx+D/2-w*sc,tx));ty=Math.min(cy-D/2,Math.max(cy+D/2-h*sc,ty))};
+    const draw=()=>{clamp();im.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;const p=P(),k=p/D;pv.style.width=pv.style.height=p+'px';
+      pim.style.width=w+'px';pim.style.height=h+'px';pim.style.transform=`translate(${(tx-(cx-D/2))*k}px,${(ty-(cy-D/2))*k}px) scale(${sc*k})`;zm.value=(sc/base).toFixed(2)};
+    const fit=()=>{const r=st.getBoundingClientRect();const old={D,cx,cy};D=Math.min(r.width-48,r.height-96,360);cx=r.width/2;cy=r.height/2+10;
+      hole.style.width=hole.style.height=D+'px';hole.style.left=(cx-D/2)+'px';hole.style.top=(cy-D/2)+'px';
+      const nb=Math.max(D/w,D/h);if(!old.D){base=nb;sc=nb;tx=cx-w*sc/2;ty=cy-h*sc/2}else{const f2=D/old.D,rel=sc/base;base=nb;sc=nb*rel;tx=cx-(old.cx-tx)*f2;ty=cy-(old.cy-ty)*f2}draw()};
+    const zoomAt=(f2,mx,my)=>{const ns=Math.max(base,Math.min(base*4,sc*f2)),g=ns/sc;tx=mx-(mx-tx)*g;ty=my-(my-ty)*g;sc=ns;draw()};
+    const xy=e=>{const r=st.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+    const down=e=>{st.setPointerCapture(e.pointerId);pts.set(e.pointerId,xy(e));last=null};
+    const move=e=>{if(!pts.has(e.pointerId))return;const prev=[...pts.values()];pts.set(e.pointerId,xy(e));const now=[...pts.values()];
+      if(now.length===1){tx+=now[0][0]-prev[0][0];ty+=now[0][1]-prev[0][1];draw()}
+      else{const d=(a2,b2)=>Math.hypot(a2[0]-b2[0],a2[1]-b2[1]),m=(a2,b2)=>[(a2[0]+b2[0])/2,(a2[1]+b2[1])/2];const pm=m(prev[0],prev[1]),nm=m(now[0],now[1]);
+        tx+=nm[0]-pm[0];ty+=nm[1]-pm[1];zoomAt(d(now[0],now[1])/Math.max(1,d(prev[0],prev[1])),nm[0],nm[1])}};
+    const up=e=>{pts.delete(e.pointerId)};
+    const wheel=e=>{e.preventDefault();const[mx,my]=xy(e);zoomAt(Math.exp(-e.deltaY*.0015),mx,my)};
+    const slide=()=>zoomAt(base*parseFloat(zm.value)/sc,cx,cy);
+    const key=e=>{if(e.key==='Escape')finish(null)};
+    const ro2=new ResizeObserver(()=>{if(w)fit()});
+    const finish=out=>{box.classList.remove('on');st.removeEventListener('pointerdown',down);st.removeEventListener('pointermove',move);st.removeEventListener('pointerup',up);st.removeEventListener('pointercancel',up);st.removeEventListener('wheel',wheel);zm.removeEventListener('input',slide);removeEventListener('keydown',key);ro2.disconnect();
+      document.getElementById('cNo').onclick=document.getElementById('cYes').onclick=null;im.removeAttribute('src');pim.removeAttribute('src');URL.revokeObjectURL(url);ctr.focus();done(out)};
+    im.onload=()=>{w=im.naturalWidth;h=im.naturalHeight;im.style.width=w+'px';im.style.height=h+'px';pim.src=url;box.classList.add('on');D=0;fit();ro2.observe(st);document.getElementById('cYes').focus()};
+    im.onerror=()=>{URL.revokeObjectURL(url);say('That picture could not be opened. Try another one.');done(null)};
+    st.addEventListener('pointerdown',down);st.addEventListener('pointermove',move);st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);st.addEventListener('wheel',wheel,{passive:false});zm.addEventListener('input',slide);addEventListener('keydown',key);
+    document.getElementById('cNo').onclick=()=>finish(null);
+    document.getElementById('cYes').onclick=()=>{const O=640,c=document.createElement('canvas');c.width=c.height=O;const g=c.getContext('2d');g.fillStyle='#150f2c';g.fillRect(0,0,O,O);
+      g.drawImage(im,(cx-D/2-tx)/sc,(cy-D/2-ty)/sc,D/sc,D/sc,0,0,O,O);c.toBlob(bl=>finish(bl),'image/jpeg',.88)};
+    im.src=url;
+  });
   ctr.addEventListener('click',()=>{if(!assets||!ref){say('Pictures can be added when the Hub is open on claude.ai while signed in.');return}if(cur)dlg.showModal();else inp.click()});
   document.getElementById('picNew').onclick=()=>{dlg.close();inp.click()};
   document.getElementById('picNo').onclick=()=>dlg.close();
   document.getElementById('picDel').onclick=async()=>{dlg.close();const old=cur;try{await ref.delete();show(null);remember(null);if(old)assets.delete(old).catch(()=>{});say('Picture removed')}catch(e){say('Could not remove it. Try again.')}};
-  inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;ctr.classList.add('busy');say('Adding picture…');
-    try{const blob=await shrink(f),r=await assets.upload(blob),old=cur;await ref.set({id:r.id,at:Date.now()});show(r.id);remember(r.id);if(old&&old!==r.id)assets.delete(old).catch(()=>{});say('Picture saved')}
+  inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+    const blob=await cropper(f);if(!blob){ctr.classList.remove('busy');note.style.display='none';return}
+    ctr.classList.add('busy');say('Adding picture…');
+    try{const r=await assets.upload(blob),old=cur;await ref.set({id:r.id,at:Date.now()});show(r.id);remember(r.id);if(old&&old!==r.id)assets.delete(old).catch(()=>{});say('Picture saved')}
     catch(e){say((e&&e.code==='unsupported_type'&&e.message)||'Could not save that picture. Try another one.')}
     ctr.classList.remove('busy')});
 }
