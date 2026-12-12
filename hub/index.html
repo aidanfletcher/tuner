@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as round glowing glass icon buttons arranged in a neon ring over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a centred time-of-day greeting with a live clock; tap a tile to open an app. A launcher, start page or app dashboard.">
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" media="print"><script>{const l=document.currentScript.previousElementSibling;const on=()=>{l.media="all"};l.addEventListener("load",on);if(l.sheet)on();setTimeout(on,3000)}</script>
 <style>
 :root{color-scheme:dark;--bg:#120e24;--ink:#f4efff;--dim:#c9bfe6;--mag:#ff4fd8;--cyan:#4fe3f0;--amber:#ffb46a;--violet:#8a5cf6}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
@@ -126,8 +126,9 @@ const flicker=()=>{
   setTimeout(flicker,1800+Math.random()**1.6*5200);
 };
 setTimeout(flicker,1500);
-const gro=new ResizeObserver(fit);gro.observe(document.querySelector('main'));document.fonts&&document.fonts.ready.then(fit);
+const gro=new ResizeObserver(fit);gro.observe(document.querySelector('main'));document.fonts&&(document.fonts.ready.then(fit),document.fonts.addEventListener('loadingdone',fit));
 }
 </script>
+<script src="hub-nav.js" defer></script>
 </body>
 </html>
