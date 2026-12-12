@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hub</title>
-<meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as round glowing glass icon buttons over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a live clock and greeting; tap a tile to open an app. A launcher, start page or app dashboard.">
+<meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as round glowing glass icon buttons arranged in a neon ring over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a live clock and greeting; tap a tile to open an app. A launcher, start page or app dashboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
 <style>
@@ -22,7 +22,9 @@ h1{margin:0;font-size:clamp(40px,12vw,52px);line-height:1.05;font-weight:700;tex
 .clock{text-align:end}
 #time{font-size:28px;font-weight:600;line-height:1.1;color:var(--cyan);text-shadow:0 0 12px rgba(79,227,240,.6);font-variant-numeric:tabular-nums}
 #date{color:var(--dim);font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,88px));justify-content:center;gap:22px 28px;margin-top:auto;padding-bottom:8px}
+.ring{position:relative;width:var(--d,280px);height:var(--d,280px);margin:auto auto 8px;flex:none}
+.ring::before{content:"";position:absolute;inset:calc(var(--s,72px)/2);border-radius:50%;border:1px solid rgba(138,92,246,.45);box-shadow:0 0 18px -4px rgba(255,79,216,.5),inset 0 0 18px -4px rgba(79,227,240,.4)}
+.ring .tile{position:absolute;width:var(--s,72px)}
 .tile{--c:var(--mag);display:grid;place-items:center;aspect-ratio:1;border-radius:50%;color:var(--c);background:rgba(22,16,48,.5);border:1px solid rgba(138,92,246,.5);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 16px -6px var(--c);transition:border-color .2s,box-shadow .2s,transform .2s}
 .tile:hover,.tile:focus-visible{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 24px -2px var(--c),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(-2px);outline:none}
 .tile:active{transform:scale(.95)}
@@ -40,7 +42,7 @@ h1{margin:0;font-size:clamp(40px,12vw,52px);line-height:1.05;font-weight:700;tex
     </div>
     <div class="clock"><div id="time">--:--</div><div id="date"></div></div>
   </header>
-  <nav class="grid" id="grid" aria-label="Apps"></nav>
+  <nav class="ring" id="ring" aria-label="Apps"></nav>
   </main>
 <script>
 {
@@ -60,7 +62,20 @@ const apps=[
   {n:'Wardrobe',d:'Clothes and outfits',i:'hanger',c:'var(--cyan)',u:'https://claude.ai/artifact/5RMmtUA5tVJ3kouLMxMUPu'},
   {n:'Books Shelf',d:'Favourite books',i:'book',c:'var(--mag)',u:'https://claude.ai/artifact/AqXaWpW5CmqdmdkNnNcXQg'}
 ];
-document.getElementById('grid').innerHTML=apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}" target="_blank" rel="noopener" aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('');
+const ring=document.getElementById('ring');
+ring.innerHTML=apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}" target="_blank" rel="noopener" aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('');
+/* Ring grows with the number of apps: radius keeps a fixed gap between neighbours; buttons shrink only if the ring would outgrow the screen. */
+const layout=()=>{
+  const n=apps.length,maxD=Math.min(document.querySelector('main').clientWidth-36,560);
+  const k=n>1?1/Math.sin(Math.PI/n):0;
+  let s=76,gap=22,r=(s+gap)/2*k;
+  if(2*r+s>maxD){s=Math.max(48,maxD/(1+k*(1+gap/s)));r=(maxD-s)/2}
+  const d=2*r+s;
+  ring.style.setProperty('--d',d+'px');ring.style.setProperty('--s',s+'px');
+  [...ring.children].forEach((el,i)=>{const t=-Math.PI/2+i*2*Math.PI/n;el.style.left=(d/2+r*Math.cos(t)-s/2)+'px';el.style.top=(d/2+r*Math.sin(t)-s/2)+'px'});
+};
+layout();
+const ro=new ResizeObserver(layout);ro.observe(document.querySelector('main'));
 const t=document.getElementById('time'),dt=document.getElementById('date'),g=document.getElementById('greet');
 const tick=()=>{
   const now=new Date(),h=now.getHours();
