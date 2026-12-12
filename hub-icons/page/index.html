@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hub icon options</title>
+<meta name="claude:search" content="Five home-screen icon designs for a cyberpunk app hub, shown large and at real phone size on a neon night-city wallpaper. Neon ring, city window, neon H monogram, rainy skyline and app-icon orbit styles in magenta, cyan and violet. An app icon picker or mood board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120e24;--ink:#f4efff;--dim:#c9bfe6;--mag:#ff4fd8;--cyan:#4fe3f0;--vio:#8a5cf6}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
+main{max-width:980px;margin:0 auto;padding:28px max(16px,4vw) 48px}
+h1{margin:0;font-size:clamp(32px,7vw,46px);line-height:1.05;text-shadow:0 0 16px rgba(255,79,216,.5)}
+.lead{color:var(--dim);margin:8px 0 22px;max-width:62ch}
+.phone{border-radius:24px;overflow:hidden;background:url(bg.jpg) center 70%/cover;position:relative;padding:26px 18px 22px;border:1px solid rgba(138,92,246,.5)}
+.phone::before{content:"";position:absolute;inset:0;background:rgba(14,10,30,.35)}
+.row{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;justify-items:center}
+.app{display:grid;justify-items:center;gap:6px;font-size:13px;color:#fff;text-shadow:0 1px 3px #000}
+.app img{width:min(64px,15vw);aspect-ratio:1;border-radius:22.5%;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.cap{position:relative;text-align:center;color:#fff;font-size:13px;margin:14px 0 0;opacity:.85}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;margin-top:22px}
+.card{background:rgba(30,22,62,.7);border:1px solid rgba(138,92,246,.45);border-radius:20px;padding:18px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+.card img{width:120px;aspect-ratio:1;border-radius:22.5%;box-shadow:0 0 22px -6px var(--c)}
+.card h2{margin:0 0 4px;font-size:21px;line-height:1.15;color:var(--c)}
+.card p{margin:0;color:var(--dim);font-size:15px;line-height:1.4}
+.num{font-weight:700;color:var(--ink)}
+.how{margin-top:26px;padding:18px 20px;border-radius:18px;background:rgba(79,227,240,.07);border:1px solid rgba(79,227,240,.35)}
+.how h2{margin:0 0 8px;font-size:20px}
+.how ol{margin:0;padding-left:20px;color:var(--dim)}
+.how li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Hub icon options</h1>
+  <p class="lead">Five icons built from the Hub's colours and ring. The strip shows them at real size on a home screen; the cards below show detail. Tell me the number you like.</p>
+  <section class="phone" aria-label="Icons at home-screen size">
+    <div class="row" id="row"></div>
+    <p class="cap">At home-screen size</p>
+  </section>
+  <div class="grid" id="grid"></div>
+  <section class="how">
+    <h2>Once you've picked</h2>
+    <ol>
+      <li>I'll send you the full-size icon file to save to Photos.</li>
+      <li>In the Shortcuts app, make a shortcut with one action: Open URL, using your Hub link.</li>
+      <li>Tap the shortcut's name, choose Add to Home Screen, then tap the icon and pick Choose Photo.</li>
+    </ol>
+  </section>
+</main>
+<script>
+{
+const opts=[
+  {f:'ring',n:'Neon ring',c:'#ff4fd8',d:'The Hub itself: six glowing app dots on a magenta-to-cyan ring around a bright core.'},
+  {f:'window',n:'City window',c:'#4fe3f0',d:'A crop of your Midjourney city with the ring and HUB lettered over it. Most detailed.'},
+  {f:'neonh',n:'Neon H',c:'#ff4fd8',d:'A pink neon-tube H inside a cyan sign frame, like a shop sign at night. Boldest at small size.'},
+  {f:'skyline',n:'Rainy skyline',c:'#b48cff',d:'A drawn view through the apartment window: rain, magenta moon and lit towers.'},
+  {f:'orbit',n:'App orbit',c:'#ffb46a',d:'The six app icons themselves circling a glowing core. The lines get thin at home-screen size.'}
+];
+document.getElementById('row').innerHTML=opts.map((o,i)=>`<div class="app"><img src="${o.f}.jpg" alt="Option ${i+1}, ${o.n}"><span>${i+1}</span></div>`).join('');
+document.getElementById('grid').innerHTML=opts.map((o,i)=>`<article class="card" style="--c:${o.c}"><img src="${o.f}.jpg" alt=""><div><h2><span class="num">${i+1}</span> · ${o.n}</h2><p>${o.d}</p></div></article>`).join('');
+}
+</script>
+</body>
+</html>
