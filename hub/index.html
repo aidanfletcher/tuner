@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hub</title>
+<meta name="claude:search" content="A phone-sized home screen that links to a set of personal apps, shown as glowing glass tiles over a 90s anime cyberpunk apartment at night with a rainy neon city outside the window. Shows a live clock and greeting; tap a tile to open an app. A launcher, start page or app dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120e24;--ink:#f4efff;--dim:#c9bfe6;--mag:#ff4fd8;--cyan:#4fe3f0;--amber:#ffb46a;--violet:#8a5cf6}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
+.bg{position:fixed;inset:0;background:url(bg.jpg) center top/cover no-repeat,var(--bg)}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,10,30,.82) 0%,rgba(14,10,30,.25) 26%,rgba(14,10,30,.15) 50%,rgba(14,10,30,.55) 78%,rgba(14,10,30,.92) 100%)}
+main{position:relative;max-width:480px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:max(28px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+h1{margin:0;font-size:clamp(40px,12vw,52px);line-height:1.05;font-weight:700;text-shadow:0 0 18px rgba(255,79,216,.55),0 0 2px rgba(255,79,216,.9)}
+#greet{margin:4px 0 0;color:var(--dim);font-size:17px}
+.clock{text-align:end}
+#time{font-size:28px;font-weight:600;line-height:1.1;color:var(--cyan);text-shadow:0 0 12px rgba(79,227,240,.6);font-variant-numeric:tabular-nums}
+#date{color:var(--dim);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:auto}
+.tile{--c:var(--mag);display:flex;flex-direction:column;gap:10px;padding:16px 14px;min-height:132px;border-radius:18px;color:var(--ink);text-decoration:none;background:rgba(22,16,48,.55);border:1px solid rgba(138,92,246,.45);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);transition:border-color .2s,box-shadow .2s,transform .2s}
+.tile:hover,.tile:focus-visible{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 22px -4px var(--c),inset 0 1px 0 rgba(255,255,255,.1);transform:translateY(-2px);outline:none}
+.tile:active{transform:scale(.98)}
+.ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);color:var(--c);filter:drop-shadow(0 0 6px var(--c))}
+.ic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tile b{font-size:18px;font-weight:600;line-height:1.2}
+.tile span{color:var(--dim);font-size:14px;line-height:1.35}
+footer{color:var(--dim);font-size:13px;text-align:center;opacity:.8}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover,.tile:focus-visible{transform:none}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<main>
+  <header>
+    <div>
+      <h1>Hub</h1>
+      <p id="greet">Welcome back</p>
+    </div>
+    <div class="clock"><div id="time">--:--</div><div id="date"></div></div>
+  </header>
+  <nav class="grid" id="grid" aria-label="Apps"></nav>
+  <footer>Tap an app to open it</footer>
+</main>
+<script>
+{
+const ic={
+  hat:'<path d="M4 19h16"/><path d="M6.5 19 11 5.5c.4-1.2 1.9-1.6 2.8-.7L16 7l-2.5.5L17.5 19"/><path d="m9 13 .9.3.3.9.3-.9.9-.3-.9-.3-.3-.9-.3.9z"/>',
+  guitar:'<path d="m14 10 6-6"/><path d="m18.5 2.5 3 3"/><path d="M11.5 9.5c-1.7-1-4-.7-5.3.8-.8.9-.6 2-1.6 2.6-1.5.9-2.2 3.2-.6 4.8l1.3 1.3c1.6 1.6 3.9.9 4.8-.6.6-1 1.7-.8 2.6-1.6 1.5-1.3 1.8-3.6.8-5.3"/><circle cx="9.5" cy="14.5" r="1.4"/>',
+  sun:'<path d="M3 18h18"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M12 6v3M5.6 10.6l2 2M18.4 10.6l-2 2M3 14h2M19 14h2"/><path d="M8 21h8"/>',
+  gift:'<rect x="3.5" y="9" width="17" height="4" rx="1"/><path d="M5 13v7h14v-7M12 9v11"/><path d="M12 9C10.5 5.5 7 5 7 7.2 7 9 12 9 12 9zM12 9c1.5-3.5 5-4 5-1.8C17 9 12 9 12 9z"/>',
+  hanger:'<path d="M12 8.5V8a2 2 0 1 0-2-2"/><path d="M12 8.5 3 15c-.8.6-.4 2 .6 2h16.8c1 0 1.4-1.4.6-2z"/>',
+  book:'<path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>'
+};
+const apps=[
+  {n:'Habit Wizard',d:'Daily habits and streaks',i:'hat',c:'#b48cff',u:'https://claude.ai/artifact/3MX5SqZem6jFsyfmBqHpmE'},
+  {n:'Guitar Songbook',d:'Songs, chords and lyrics',i:'guitar',c:'var(--amber)',u:'https://claude.ai/artifact/UhrHzzD2ow1WwFKyTB3oKZ'},
+  {n:'Morning Brief',d:'Your day at a glance',i:'sun',c:'var(--cyan)',u:'https://claude.ai/artifact/EPVBqzJ2LwgdSAbPfVgHjj'},
+  {n:'The Mall',d:'Gift planner and budgets',i:'gift',c:'var(--mag)',u:'https://claude.ai/artifact/BvJMqDEiPUs7yTb4TiGKH1'},
+  {n:'Wardrobe',d:'Clothes and outfits',i:'hanger',c:'var(--cyan)',u:'https://claude.ai/artifact/5RMmtUA5tVJ3kouLMxMUPu'},
+  {n:'Books Shelf',d:'Favourite books',i:'book',c:'var(--mag)',u:'https://claude.ai/artifact/AqXaWpW5CmqdmdkNnNcXQg'}
+];
+document.getElementById('grid').innerHTML=apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}" target="_blank" rel="noopener"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></div><b>${a.n}</b><span>${a.d}</span></a>`).join('');
+const t=document.getElementById('time'),dt=document.getElementById('date'),g=document.getElementById('greet');
+const tick=()=>{
+  const now=new Date(),h=now.getHours();
+  t.textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  dt.textContent=now.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'});
+  g.textContent=h<5?'Up late':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+};
+tick();setInterval(tick,15000);
+}
+</script>
+</body>
+</html>
