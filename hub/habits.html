@@ -27,26 +27,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
 input,select,textarea{font-size:16px;min-height:44px;border-radius:10px;border:1.5px solid #d6bf8e;background:#fbf3dc;color:#3a2614;padding:0 12px}
 textarea{padding:10px 12px;width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace}
 .top{position:relative;overflow:hidden;background:#14247e;color:var(--ink);padding:22px max(4vw,16px) 0;min-height:250px;display:flex}
-.top>.art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% 100%}
-/* the Grimoire has its own painting: a wizard reading by candlelight at the right edge */
-.top>.art.lib{display:none;object-position:100% 40%}
-/* the Rune shop has a sunny market: the wizard browsing a Rune stall at the right; the left is busy, so the title gets more shade */
-.top>.art.shop{display:none;object-position:100% 35%}
-/* Quests: a wizard reading a map on a hilltop at the far right; his hat touches the top, so the painting is anchored to its top edge */
-.top>.art.quest{display:none;object-position:100% 0%}
-body[data-r=goals] .top>.art{display:none}body[data-r=goals] .top>.art.quest{display:block}
 body[data-r=goals] .top::after{background:linear-gradient(90deg,rgba(10,16,60,.6),rgba(10,16,60,.25) 45%,rgba(10,16,60,0) 65%)}
-body[data-r=prizes] .top>.art{display:none}body[data-r=prizes] .top>.art.shop{display:block}
 body[data-r=prizes] .top::after{background:linear-gradient(90deg,rgba(10,16,60,.72),rgba(10,16,60,.35) 45%,rgba(10,16,60,0) 70%)}
-body[data-r=ledger] .top>.art{display:none}body[data-r=ledger] .top>.art.lib{display:block}
 /* phones: each painting is drawn a little smaller (--z of the banner's height) and its top fades into a matching sky */
 @media(max-width:600px){.top{--z:.8;background:#33303f}body[data-r=ledger] .top{background:#122e48}
 /* the first painting's clouds melt away into its own starry blue */
  body:not([data-r=ledger]):not([data-r=prizes]):not([data-r=goals]) .top{background:radial-gradient(1px 1px at 12% 18%,#fff6e0 99%,transparent),radial-gradient(1px 1px at 31% 8%,#fff6e0 99%,transparent),radial-gradient(1.5px 1.5px at 47% 22%,#ffd27a 99%,transparent),radial-gradient(1px 1px at 63% 6%,#fff6e0 99%,transparent),radial-gradient(1px 1px at 78% 16%,#fff6e0 99%,transparent),radial-gradient(1.5px 1.5px at 91% 9%,#fff6e0 99%,transparent),radial-gradient(1px 1px at 22% 30%,#fff6e0 99%,transparent),radial-gradient(1px 1px at 86% 27%,#ffd27a 99%,transparent),linear-gradient(#142a52,#1a3462)}
- body:not([data-r=ledger]) .top>.art:not(.lib):not(.shop):not(.quest){-webkit-mask-image:linear-gradient(to bottom,transparent,#000 34%);mask-image:linear-gradient(to bottom,transparent,#000 34%)}
- .top>.art{top:auto;bottom:0;height:calc(100% * var(--z));-webkit-mask-image:linear-gradient(to bottom,transparent,#000 22%);mask-image:linear-gradient(to bottom,transparent,#000 22%)}}
+}
 /* phones: the Grimoire wizard sits behind the title, so the title steps back to let him show through */
-@media(max-width:600px){body[data-r=goals] .top{--z:.84;background:#5674c2}body[data-r=goals] .top>.art.quest{-webkit-mask-image:none;mask-image:none}body[data-r=goals] .tw{opacity:.9}
+@media(max-width:600px){body[data-r=goals] .top{--z:.84;background:#5674c2}body[data-r=goals] .tw{opacity:.9}
  body[data-r=prizes] .top{--z:.86;background:#3a2a1e}
  body[data-r=prizes] .top::after{background:linear-gradient(90deg,rgba(10,16,60,.55),rgba(10,16,60,.15) 75%)}body[data-r=prizes] .tw{opacity:.88}body[data-r=prizes] .nb{background:rgba(14,22,72,.5)}
  body[data-r=ledger] .top::after{background:linear-gradient(90deg,rgba(10,16,60,.3),rgba(10,16,60,0) 60%)}body[data-r=ledger] .tw{opacity:.82}body[data-r=ledger] h1{text-shadow:0 2px 0 #0e1a5c}body[data-r=ledger] .nb{background:rgba(14,22,72,.4)}}
@@ -86,10 +75,10 @@ body:not([data-r=today]) .next{display:none}
 @keyframes bob{0%{transform:translateY(0)}50%{transform:translateY(1.5px)}}
 .top .sky,.top .wzt{display:none}
 .wiz-on .top{min-height:clamp(320px,62vh,600px)}
-.wiz-on .top>.art,.wiz-on .tw:not(.wzt){display:none}
+.wiz-on .tw:not(.wzt){display:none}
 .wiz-on .top>.sky{display:block;cursor:pointer;position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .wiz-on .top .wzt{display:block}
-.scn-on .top>.art{display:none!important}
+
 .scn-on .top>.sky{display:block;position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 body.scn-on[data-r=today] .top>.sky{cursor:pointer}
 body.scn-on .top::after{background:linear-gradient(90deg,rgba(10,16,60,.55),rgba(10,16,60,.18) 50%,rgba(10,16,60,0) 68%)!important}
@@ -845,10 +834,6 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-w
 <a href="index.html" id="hubBtn" aria-label="Back to Hub" title="Hub" style="position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:2147483000;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(18,14,36,.82);border:1px solid #8a5cf6;box-shadow:0 0 14px -3px #ff4fd8;color:#4fe3f0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.6" fill="currentColor"/><circle cx="18.9" cy="8" r="1.6" fill="currentColor"/><circle cx="18.9" cy="16" r="1.6" fill="currentColor"/><circle cx="12" cy="20" r="1.6" fill="currentColor"/><circle cx="5.1" cy="16" r="1.6" fill="currentColor"/><circle cx="5.1" cy="8" r="1.6" fill="currentColor"/></svg></a>
 
 <header class="top">
-  <img class="art" src="habit-wizard-header.jpg" alt="" width="2576" height="644" data-keep=".679">
-  <img class="art quest" src="quest-header.jpg" alt="" width="2576" height="644" data-keep=".975" data-y="0%">
-  <img class="art shop" src="shop-header.jpg" alt="" width="2576" height="644" data-keep=".80" data-y="35%">
-  <img class="art lib" src="grimoire-header.jpg" alt="" width="2576" height="644" data-keep=".925" data-y="40%">
   <canvas class="sky" id="scene" width="240" height="100" role="img" aria-label="Your wizard in the forest"></canvas>
   <button type="button" class="expv" id="expV" hidden></button>
   <div class="in">
@@ -2539,7 +2524,7 @@ function evScene(x,cv,t,W,H,GR,A,ps,pal,gone,dot){const id=evtOn(today())?.id||'
 const MERCH=['....KKKK....','...KHHHHK...','..KHHHHHHK..','..KHhhhhHK..','..KHsEsEHK..','..KHSSSSHK..','..KHwwwwHK..','.KHHHwwHHHK.','KHHHHwwHHHHK','KHHHHHHHHHHK','KHHHHHHHHHHK','KHHHHHHHHHHK','KHHHHHHHHHHK','KHHHHHHHHHHK'];
 function updExpV(){const b=$('#expV');if(!b)return;const on=expState()==='away'&&sceneOn();b.hidden=!on;if(!on)return;const pl=curExp()?.place||'the expedition';
   b.innerHTML=expHome?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#fff3c4" stroke="#3a2614" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#3a2614" stroke-width="1.3"/><path d="M5.5 15c2-1 3-4 5.5-4s2 3 4.5 2" fill="none" stroke="#a5532f" stroke-width="1.5" stroke-dasharray="1.6 1.6" stroke-linecap="round"/><path d="M16 8.5l2.4 2.4M18.4 8.5L16 10.9" stroke="#c0392b" stroke-width="1.8" stroke-linecap="round"/></svg><b>See ${esc(pl)}</b>`:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5L12 4l9 7.5" fill="none" stroke="#3a2614" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h13V10" fill="#fff3c4" stroke="#3a2614" stroke-width="2" stroke-linejoin="round"/><path d="M10 19.5v-5h4v5" fill="#a5532f" stroke="#3a2614" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 7V4.5h2V9" fill="none" stroke="#3a2614" stroke-width="1.8" stroke-linejoin="round"/></svg><b>See home</b>';b.setAttribute('aria-label',expHome?`Show your wizard at ${pl}`:'Show the empty home scene, to try out backdrops');b.title=b.getAttribute('aria-label')}
-function setScene(E,r){setTimeout(updExpV);const sc=$('#scene'),anim=r!=='wizard'&&look().banner!=='paint';document.body.classList.toggle('scn-on',anim);
+function setScene(E,r){setTimeout(updExpV);const sc=$('#scene'),anim=r!=='wizard';document.body.classList.toggle('scn-on',anim);
   if(!anim){delete sc.dataset.tab;return}
   const lv=level(E.xp),L=look(),robe=wear(lv.n,lv.rank),pets=companions(lv.n),gone=expState()==='away',who=L.name||'Your wizard';
   if(sc.dataset.tab!==r)Object.assign(wizAct,{k:null,next:performance.now()/1000+5});
@@ -3050,7 +3035,7 @@ function custView(E,lv,L,robe,mine,bg,pets){const pet=pets[0]||null,pon=new Set(
       return`<div class="card gsum"><div class="gst">${STATS.filter(x=>x.id!=='wil').map(x=>`<span class="${tot[x.id]?'on':''}">${x.ico}<b>+${tot[x.id]||0}</b>${x.name}</span>`).join('')}</div>
       ${abs.length?`<div class="gab">${abs.map(id=>{const[nm,d]=GABI[id];return`<div><i class="gabi" aria-hidden="true">✦</i><span><b>${nm}</b> ${d}</span></div>`}).join('')}</div>`:''}
       <p class="hn">Equipped gear can be different from how your wizard looks. Every robe, staff and companion adds to Power, Vitality or Intellect (never Willpower, which only you can train): +1 Common, +2 Uncommon, +3 Rare or Festival, +4 Legendary (level-up gear grows with its level). Legendary and Festival gear also carries its own passive ability, marked ✦, which stacks with your tomes. Stats add treasure luck on expeditions.</p></div>`})()}
-    <div class="bstyle"><span>Tab banners</span><div class="opt seg"><button type="button" data-look="banner|" aria-pressed="${L.banner!=='paint'}">Animated</button><button type="button" data-look="banner|paint" aria-pressed="${L.banner==='paint'}">Paintings</button></div></div>
+    
     ${(custDlg=open?(()=>{const[k,title0]=open,title=eqK?`Equipped ${title0.toLowerCase()}`:title0,all=(eqK?eqSets:sets)[k],real=all.filter(x=>x.src!=='auto'),list=all.filter(x=>k==='title'?(custF==='all'||(custF==='treasure')===(x.src==='ach'))&&!(custHide&&x.locked):show(x));
       return`<div class="cpan" id="cgrid"><div class="cph"><h3 class="lth">${title}<span>${eqK?(k==='pet'||k==='anim'?`${G[k].length} of ${k==='pet'?MAXPETS:MAXACTS} equipped · `:''):k==='pet'?`${pets.length} of ${MAXPETS} with you · `:k==='anim'?`${aon.size} of ${MAXACTS} on · `:''}${real.filter(x=>!x.locked).length} of ${real.length} unlocked</span></h3><button type="button" class="hl cx" data-ck="${eqK?'eq:'+k:k}" aria-label="Close ${title}">Close</button></div>
       <div class="cbar">${k==='title'?`<div class="opt seg">${seg('all','All')}${seg('level',`Level ranks ${real.filter(x=>x.src==='level'&&!x.locked).length}/${LVMAX}`)}${seg('treasure',`Achievements ${real.filter(x=>x.src==='ach'&&!x.locked).length}/${real.filter(x=>x.src==='ach').length}`)}</div>`:`<div class="opt seg">${seg('all','All')}${seg('level','Level-ups')}${seg('treasure',`Treasures ${LOOT.filter(i=>i.kind===k&&has(i.id)).length}/${LOOT.filter(i=>i.kind===k).length}`)}</div>`}
@@ -3368,10 +3353,6 @@ V.addEventListener('submit',e=>{
   else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, rewards repriced')}
 });
 V.addEventListener('input',e=>{if(e.target.name==='cost'){const o=e.target.form?.querySelector('[data-hpv]');if(o)o.innerHTML=hpvText(e.target.value)}if(e.target.id==='qPer'){const q=$('#qPay');if(q)q.placeholder=PAY.goal[e.target.value]}});
-/* phones: slide the painting so the tip of the wizard's hat (68% across it) sits just inside the right edge */
-{const top=$('.top'),narrow=matchMedia('(max-width:600px)');
- const fit=()=>top.querySelectorAll('.art').forEach(art=>{if(!narrow.matches){art.style.objectPosition='';return}const w=top.clientWidth,iw=top.clientHeight*(parseFloat(getComputedStyle(top).getPropertyValue('--z'))||1)*art.getAttribute('width')/art.getAttribute('height');art.style.objectPosition=`${Math.round(w-8-art.dataset.keep*iw)}px ${art.dataset.y||'100%'}`;});
- new ResizeObserver(fit).observe(top);narrow.addEventListener('change',fit);fit()}
 new ResizeObserver(sizeScene).observe($('.top'));
 /* expedition clock: keeps the countdown fresh and notices when he gets home */
 setInterval(()=>{const st=expState();if(st!==expSeen){if(st==='back'&&wizOn()){const t=performance.now()/1000;Object.assign(wizAct,{k:'arrive',from:t,until:t+5})}render()}
