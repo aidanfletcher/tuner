@@ -162,8 +162,10 @@ layout();
   const within=(p,ms)=>Promise.race([Promise.resolve(p).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),ms))]);
   const waitClaude=async ms=>{const end=Date.now()+ms;while(!(window.claude&&window.claude.use)&&Date.now()<end)await new Promise(r=>setTimeout(r,150));return window.claude&&window.claude.use?window.claude:null};
   const connect=()=>conn||(conn=(async()=>{const w=await waitClaude(8000);if(!w){conn=null;return}
-    const [d,a]=await Promise.all([db?db:within(w.use('db'),12000),assets?assets:within(w.use('assets'),12000)]);
-    assets=a||null;if(d&&!db){db=d;ref=db.doc('apps/hub/centre');
+    const [d,a,u]=await Promise.all([db?db:within(w.use('db'),12000),assets?assets:within(w.use('assets'),12000),within(w.use('user'),12000)]);
+    assets=a||null;const uid=u&&u.id?await within(u.id(),8000):null;
+    /* kept in your own private space (like Habit Wizard), which the phone app lets you write; the old shared spot needed owner rights */
+    if(d&&!db){db=d;ref=db.doc(uid?'data/users/'+uid+'/lists/hub/centre':'apps/hub/centre');
       ref.onSnapshot(sn=>{if(sn.metadata&&sn.metadata.fromCache&&!sn.exists)return;const x=sn.exists?sn.data():null,v=x?(x.id||x.data||null):null;show(v);remember(v)},()=>{})}
     if(!db||!assets)conn=null})());
   connect();
@@ -214,9 +216,11 @@ layout();
     try{await connect();if(!ref){say(NOSTORE,5000);return}
       const old=cur;let v=null;
       if(assets){try{const blob=await new Promise((r,j)=>cv.toBlob(b=>b?r(b):j(new Error('blob')),'image/jpeg',.88));const r=await assets.upload(blob);v=r&&r.id}catch(e){v=null}}
-      if(v)await ref.set({id:v,at:Date.now()});else{v=inline(cv);await ref.set({data:v,at:Date.now()})}
+      const put=async x=>{try{await ref.set(x)}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,800+Math.random()*700));await ref.set(x)}else throw e}};
+      if(v){try{await put({id:v,at:Date.now()})}catch(e){v=null}}
+      if(!v){v=inline(cv);await put({data:v,at:Date.now()})}
       show(v);remember(v);if(old&&old!==v&&!/^data:/.test(old)&&assets)assets.delete(old).catch(()=>{});say('Picture saved')}
-    catch(e){say('Could not save that picture. Try again.')}
+    catch(e){say('Could not save that picture'+(e&&e.code?' ('+e.code+(e.message?': '+String(e.message).slice(0,90):'')+')':'')+'. Try again.',8000)}
     finally{ctr.classList.remove('busy')}});
 }
 const ro=new ResizeObserver(layout);ro.observe(document.querySelector('main'));
