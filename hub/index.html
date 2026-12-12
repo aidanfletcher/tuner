@@ -18,10 +18,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch"
 .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,10,30,.82) 0%,rgba(14,10,30,.25) 26%,rgba(14,10,30,.15) 50%,rgba(14,10,30,.55) 78%,rgba(14,10,30,.92) 100%)}
 main{position:relative;max-width:480px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:20px;padding:max(28px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 header{text-align:center;display:grid;gap:6px}
-h1{position:relative;isolation:isolate;margin:0;white-space:nowrap;font-size:clamp(20px,7.4vw,44px);line-height:1.1;font-weight:700;color:var(--ink);text-shadow:0 0 18px rgba(255,79,216,.55),0 0 2px rgba(255,79,216,.9);animation:flick 7s infinite}
+h1{position:relative;isolation:isolate;margin:0;white-space:nowrap;font-size:clamp(20px,7.4vw,44px);line-height:1.1;font-weight:700;color:var(--ink);text-shadow:0 0 18px rgba(255,79,216,.55),0 0 2px rgba(255,79,216,.9)}
 h1::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;color:transparent;text-shadow:0 0 3px #b48cff,0 0 10px rgba(180,140,255,.8);pointer-events:none;animation:drift 3.6s ease-in-out infinite alternate}
 @keyframes drift{0%{transform:translate(-.7px,.3px);opacity:.65}50%{opacity:1}100%{transform:translate(.7px,-.3px);opacity:.8}}
-@keyframes flick{0%,100%,60%,63%{opacity:1}61%{opacity:.82}62%{opacity:.95}}
 .clock{margin:0;color:var(--dim);font-size:16px}
 #time{color:var(--cyan);font-weight:600;text-shadow:0 0 10px rgba(79,227,240,.6);font-variant-numeric:tabular-nums}
 .ring{position:relative;width:var(--d,280px);height:var(--d,280px);margin:auto auto 8px;flex:none}
@@ -85,6 +84,19 @@ const tick=()=>{
   const gt=(h>=5&&h<12?'Good Morning':h>=12&&h<18?'Good Afternoon':'Good Evening')+' Aidan';if(g.textContent!==gt||!g.dataset.t){g.textContent=gt;g.dataset.t=gt;fit()}
 };
 tick();setInterval(tick,15000);
+/* neon flicker: random gaps, sometimes a double blink or a short stutter, like a real tube */
+const rm=matchMedia('(prefers-reduced-motion: reduce)');
+const blink=d=>[{opacity:1},{opacity:d,offset:.4},{opacity:1}];
+const flicker=()=>{
+  if(!rm.matches&&!document.hidden){
+    const r=Math.random();
+    if(r<.55)g.animate(blink(.78+Math.random()*.1),{duration:90+Math.random()*60});
+    else if(r<.85){g.animate(blink(.75),{duration:80});setTimeout(()=>g.animate(blink(.82+Math.random()*.08),{duration:110}),140+Math.random()*120)}
+    else g.animate([{opacity:1},{opacity:.7},{opacity:.95},{opacity:.72},{opacity:.9},{opacity:.8},{opacity:1}],{duration:420+Math.random()*200});
+  }
+  setTimeout(flicker,1800+Math.random()**1.6*5200);
+};
+setTimeout(flicker,1500);
 const gro=new ResizeObserver(fit);gro.observe(document.querySelector('main'));document.fonts&&document.fonts.ready.then(fit);
 }
 </script>
