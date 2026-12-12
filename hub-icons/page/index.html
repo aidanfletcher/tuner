@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hub icon options</title>
-<meta name="claude:search" content="Five home-screen icon designs for a cyberpunk app hub, shown large and at real phone size on a neon night-city wallpaper. Neon ring, city window, neon H monogram, rainy skyline and app-icon orbit styles in magenta, cyan and violet. An app icon picker or mood board.">
+<meta name="claude:search" content="Home-screen icon designs for a cyberpunk app hub, shown large and at real phone size on a neon night-city wallpaper. A neon ring of app dots over a photo city view, a blurred city and a drawn rainy skyline, in magenta, cyan and violet. An app icon picker or mood board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap">
 <style>
@@ -17,7 +17,7 @@ h1{margin:0;font-size:clamp(32px,7vw,46px);line-height:1.05;text-shadow:0 0 16px
 .lead{color:var(--dim);margin:8px 0 22px;max-width:62ch}
 .phone{border-radius:24px;overflow:hidden;background:url(bg.jpg) center 70%/cover;position:relative;padding:26px 18px 22px;border:1px solid rgba(138,92,246,.5)}
 .phone::before{content:"";position:absolute;inset:0;background:rgba(14,10,30,.35)}
-.row{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;justify-items:center}
+.row{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;justify-items:center}
 .app{display:grid;justify-items:center;gap:6px;font-size:13px;color:#fff;text-shadow:0 1px 3px #000}
 .app img{width:min(64px,15vw);aspect-ratio:1;border-radius:22.5%;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 .cap{position:relative;text-align:center;color:#fff;font-size:13px;margin:14px 0 0;opacity:.85}
@@ -36,7 +36,7 @@ h1{margin:0;font-size:clamp(32px,7vw,46px);line-height:1.05;text-shadow:0 0 16px
 <body>
 <main>
   <h1>Hub icon options</h1>
-  <p class="lead">Five icons built from the Hub's colours and ring. The strip shows them at real size on a home screen; the cards below show detail. Tell me the number you like.</p>
+  <p class="lead">Round 2: the neon ring from option 1, on the city backgrounds you liked. The strip shows them at real size on a home screen; the cards below show detail. Tell me the number you like.</p>
   <section class="phone" aria-label="Icons at home-screen size">
     <div class="row" id="row"></div>
     <p class="cap">At home-screen size</p>
@@ -54,11 +54,9 @@ h1{margin:0;font-size:clamp(32px,7vw,46px);line-height:1.05;text-shadow:0 0 16px
 <script>
 {
 const opts=[
-  {f:'ring',n:'Neon ring',c:'#ff4fd8',d:'The Hub itself: six glowing app dots on a magenta-to-cyan ring around a bright core.'},
-  {f:'window',n:'City window',c:'#4fe3f0',d:'A crop of your Midjourney city with the ring and HUB lettered over it. Most detailed.'},
-  {f:'neonh',n:'Neon H',c:'#ff4fd8',d:'A pink neon-tube H inside a cyan sign frame, like a shop sign at night. Boldest at small size.'},
-  {f:'skyline',n:'Rainy skyline',c:'#b48cff',d:'A drawn view through the apartment window: rain, magenta moon and lit towers.'},
-  {f:'orbit',n:'App orbit',c:'#ffb46a',d:'The six app icons themselves circling a glowing core. The lines get thin at home-screen size.'}
+  {f:'ringcity',n:'Ring over the city',c:'#4fe3f0',d:'The neon ring on a sharp crop of your Midjourney city view. Most detail and atmosphere.'},
+  {f:'ringblur',n:'Ring over soft city',c:'#ff4fd8',d:'The same city, softly blurred like a lens out of focus, so the ring stands out most.'},
+  {f:'ringsky',n:'Ring over drawn skyline',c:'#b48cff',d:'The ring over a drawn rainy skyline with a magenta moon. Cleanest and crispest when small.'}
 ];
 document.getElementById('row').innerHTML=opts.map((o,i)=>`<div class="app"><img src="${o.f}.jpg" alt="Option ${i+1}, ${o.n}"><span>${i+1}</span></div>`).join('');
 document.getElementById('grid').innerHTML=opts.map((o,i)=>`<article class="card" style="--c:${o.c}"><img src="${o.f}.jpg" alt=""><div><h2><span class="num">${i+1}</span> · ${o.n}</h2><p>${o.d}</p></div></article>`).join('');
