@@ -29,13 +29,18 @@ h1::before{content:attr(data-t);position:absolute;inset:0;z-index:-1;color:trans
 #time{color:var(--cyan);font-weight:600;text-shadow:0 0 10px rgba(79,227,240,.6);font-variant-numeric:tabular-nums}
 .ring{position:relative;width:var(--d,280px);height:var(--d,280px);margin:auto;flex:none}
 .wire{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.wire circle{fill:none}
-.tube-g{stroke:#b48cff;stroke-width:9;opacity:.14}
-.tube{stroke:#c9a8ff;stroke-width:2;opacity:.8}
-.zap-g{stroke:#b48cff;stroke-width:12;opacity:0;stroke-linecap:round}
-.zap{stroke:#f3e8ff;stroke-width:3;opacity:0;stroke-linecap:round}
-.tile::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid #c9a8ff;box-shadow:0 0 14px 2px rgba(180,140,255,.7),inset 0 0 10px rgba(180,140,255,.5);opacity:0;pointer-events:none}
-.tile.hit::after{animation:hit .55s ease-out}
+.wire circle,.wire path{fill:none}
+.tube-g{stroke:var(--tube,#b48cff);stroke-width:9;opacity:.14;transition:stroke 1.5s}
+.tube{stroke:var(--tube-hi,#c9a8ff);stroke-width:2;opacity:.8;transition:stroke 1.5s}
+.centre,.centre.has{border:1.5px solid var(--tube-hi,#c9a8ff);box-shadow:0 0 14px -2px var(--tube,#b48cff),inset 0 0 10px -4px var(--tube,#b48cff)}
+.cwave{position:absolute;border-radius:50%;border:1.5px solid var(--tube-hi,#c9a8ff);box-shadow:0 0 10px -1px var(--tube,#b48cff),inset 0 0 8px -3px var(--tube,#b48cff);pointer-events:none;opacity:0;animation:cwave 9s cubic-bezier(.3,.5,.5,1) infinite}
+.cwave.w2{animation-delay:-3s}.cwave.w3{animation-delay:-6s}
+@keyframes cwave{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.9);opacity:0}}
+.chg-g{stroke-width:8;opacity:0;stroke-linecap:round}
+.chg{stroke-width:2.5;opacity:0;stroke-linecap:round}
+.rip{position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 14px var(--c),inset 0 0 10px var(--c);pointer-events:none;opacity:0}
+.zap-g{stroke:var(--tube,#b48cff);stroke-width:12;opacity:0;stroke-linecap:round;stroke-linejoin:round}
+.zap{stroke:#f3e8ff;stroke-width:3;opacity:0;stroke-linecap:round;stroke-linejoin:round}
 .centre{--c:#b48cff;cursor:pointer;padding:0;font:inherit;overflow:hidden}
 .centre .plus{width:46%;height:46%;stroke-width:1.8;opacity:.9}
 .centre img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
@@ -67,14 +72,16 @@ dialog.pick button:focus-visible{outline:2px solid #4fe3f0;outline-offset:2px}
 .crop button.pri{background:#b48cff;color:#140f28;border-color:#b48cff}
 .crop button:focus-visible,.crop input:focus-visible{outline:2px solid #4fe3f0;outline-offset:2px}
 .note{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(22,16,48,.95);border:1px solid #b48cff;color:var(--ink);padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;display:none;max-width:calc(100vw - 32px)}
-@keyframes hit{0%{opacity:1;transform:scale(1)}30%{opacity:.5}45%{opacity:.95}100%{opacity:0;transform:scale(1.12)}}
-.ring .tile{position:absolute;width:var(--s,72px)}
+.ring .tile{position:absolute;width:var(--s,72px);touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ring .tile.drag{z-index:6;transform:scale(1.15);transition:transform .15s,box-shadow .15s;border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 30px 0 var(--c)}
+.ring .tile.drop{border-color:var(--c);box-shadow:0 0 0 2px var(--c),0 0 26px -2px var(--c);transform:scale(.92)}
+.ring.swap .tile{transition:left .32s cubic-bezier(.3,.7,.3,1),top .32s cubic-bezier(.3,.7,.3,1),border-color .2s,box-shadow .2s,transform .2s}
 .tile{position:relative}
-.tile{--c:var(--mag);display:grid;place-items:center;aspect-ratio:1;border-radius:50%;color:var(--c);background:rgba(22,16,48,.5);border:1px solid rgba(138,92,246,.5);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 16px -6px var(--c);transition:border-color .2s,box-shadow .2s,transform .2s}
+.tile{--c:var(--mag);display:grid;place-items:center;aspect-ratio:1;border-radius:50%;color:var(--c);background:rgba(22,16,48,.5);border:1px solid rgba(138,92,246,.5);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 16px -6px var(--c),0 0 30px -12px var(--tube,#b48cff);transition:border-color .2s,box-shadow .2s,transform .2s}
 .tile:hover,.tile:focus-visible{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 0 24px -2px var(--c),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(-2px);outline:none}
 .tile:active{transform:scale(.95)}
 .tile svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 5px var(--c))}
-@media(prefers-reduced-motion:reduce){h1,h1::before,.tile.hit::after{animation:none}.tile{transition:none}.tile:hover,.tile:focus-visible{transform:none}}
+@media(prefers-reduced-motion:reduce){h1,h1::before{animation:none}.cwave{display:none}.tile{transition:none}.tile:hover,.tile:focus-visible{transform:none}}
 </style>
 </head>
 <body>
@@ -111,11 +118,13 @@ const apps=[
   {n:'Guitar Songbook',d:'Songs, chords and lyrics',i:'guitar',c:'var(--amber)',u:'songbook.html',in:1},
   {n:'Morning Brief',d:'Your day at a glance',i:'sun',c:'var(--cyan)',u:'https://claude.ai/artifact/EPVBqzJ2LwgdSAbPfVgHjj'},
   {n:'The Mall',d:'Gift planner and budgets',i:'gift',c:'var(--mag)',u:'mall.html',in:1},
-  {n:'Wardrobe',d:'Clothes and outfits',i:'hanger',c:'var(--cyan)',u:'wardrobe.html',in:1},
-  {n:'Books Shelf',d:'Favourite books',i:'book',c:'var(--mag)',u:'books.html',in:1}
+  {n:'Wardrobe',d:'Clothes and outfits',i:'hanger',c:'#5df2a0',u:'wardrobe.html',in:1},
+  {n:'Books Shelf',d:'Favourite books',i:'book',c:'#ff6b81',u:'books.html',in:1}
 ];
+/* your own order of the icons, if you have rearranged them */
+try{const o=JSON.parse(localStorage.getItem('hub.order')||'null');if(Array.isArray(o))apps.sort((a,b)=>{const i=o.indexOf(a.n),j=o.indexOf(b.n);return(i<0?99:i)-(j<0?99:j)})}catch(e){}
 const ring=document.getElementById('ring');
-ring.innerHTML='<svg class="wire" id="wire" aria-hidden="true"><circle class="tube-g"/><circle class="tube"/><circle class="zap-g"/><circle class="zap"/></svg><button type="button" class="tile centre" id="centre" aria-label="Add a picture" title="Add a picture"><svg class="plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg><img alt="" hidden></button>'+apps.map(a=>`<a class="tile" style="--c:${a.c}" href="${a.u}"${a.in?'':' target="_blank" rel="noopener"'} aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('');
+ring.innerHTML='<svg class="wire" id="wire" aria-hidden="true"><circle class="tube-g"/><circle class="tube"/></svg><span class="cwave"></span><span class="cwave w2"></span><span class="cwave w3"></span><button type="button" class="tile centre" id="centre" aria-label="Add a picture" title="Add a picture"><svg class="plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg><img alt="" hidden></button>'+apps.map(a=>`<a class="tile" draggable="false" style="--c:${a.c}" href="${a.u}"${a.in?'':' target="_blank" rel="noopener"'} aria-label="${a.n}" title="${a.n}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[a.i]}</svg></a>`).join('')+'<svg class="wire" id="zapl" aria-hidden="true"></svg>';
 /* Ring grows with the number of apps: radius keeps a fixed gap between neighbours; buttons shrink only if the ring would outgrow the screen. */
 const wire=document.getElementById('wire'),tiles=[...ring.querySelectorAll('a.tile')],ctr=document.getElementById('centre');let W=null;
 const layout=()=>{
@@ -125,20 +134,36 @@ const layout=()=>{
   let s=76,gap=22,r=Math.max((s+gap)/2*k,s*1.62);
   let d=2*r+s;if(d>maxD){const f=maxD/d;s=Math.max(44,s*f);r=r*f;d=2*r+s}
   ring.style.setProperty('--d',d+'px');ring.style.setProperty('--s',s+'px');
-  W={d,r,C:2*Math.PI*r,n};wire.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',d/2);c.setAttribute('cy',d/2);c.setAttribute('r',r);c.setAttribute('transform',`rotate(-90 ${d/2} ${d/2})`)});
+  W={d,r,s,C:2*Math.PI*r,n};wire.querySelectorAll('circle').forEach(c=>{c.setAttribute('cx',d/2);c.setAttribute('cy',d/2);c.setAttribute('r',r);c.setAttribute('transform',`rotate(-90 ${d/2} ${d/2})`)});
   const cs=Math.round(s*1.3);ctr.style.width=ctr.style.height=cs+'px';ctr.style.left=ctr.style.top=(d/2-cs/2)+'px';
+  ring.querySelectorAll('.cwave').forEach(w=>{w.style.width=w.style.height=cs+'px';w.style.left=w.style.top=(d/2-cs/2)+'px'});
   tiles.forEach((el,i)=>{const t=-Math.PI/2+i*2*Math.PI/n;el.style.left=(d/2+r*Math.cos(t)-s/2)+'px';el.style.top=(d/2+r*Math.sin(t)-s/2)+'px'});
 };
 layout();
-/* neon tube: the ring hums with small random dips; now and then a purple burst shoots between apps and lights the one it reaches */
+/* neon tube: the ring hums with small random dips; now and then a purple burst shoots along the ring and flows around each app it meets, over its top or bottom half (50/50), then carries on */
 {
-  const rmq=matchMedia('(prefers-reduced-motion: reduce)'),[tg,tb,zg,zp]=wire.querySelectorAll('circle');
-  const flash=i=>{const t=tiles[(i%W.n+W.n)%W.n];t.classList.remove('hit');void t.offsetWidth;t.classList.add('hit')};
+  const rmq=matchMedia('(prefers-reduced-motion: reduce)'),[tg,tb]=wire.querySelectorAll('circle'),zl=document.getElementById('zapl'),NS='http://www.w3.org/2000/svg';
+  const scratch=document.createElementNS(NS,'path');scratch.setAttribute('visibility','hidden');zl.appendChild(scratch);
+  const len=x=>{scratch.setAttribute('d',x);return scratch.getTotalLength()};
   const burst=(from,steps,dir)=>{
-    const {C,n}=W,seg=Math.min(C/n*.55,70),p0=from*C/n,travel=dir*steps*C/n,dur=380+steps*260;
-    for(const el of [zg,zp]){el.setAttribute('stroke-dasharray',`${seg} ${C-seg}`);
-      el.animate([{strokeDashoffset:-(p0-(dir>0?seg:0)),opacity:0},{opacity:el===zp?1:.45,offset:.12},{opacity:el===zp?1:.45,offset:.85},{strokeDashoffset:-(p0+travel-(dir>0?seg:0)),opacity:0}],{duration:dur,easing:'cubic-bezier(.4,0,.6,1)'})}
-    flash(from);setTimeout(()=>flash(from+dir*steps),dur*.9);
+    const {d,r,s,C,n}=W,c=d/2,rho=s/2+2,dl=2*Math.asin(Math.min(1,rho/(2*r))),gap=Math.PI/n,sw=dir>0?1:0;
+    const P=a=>`${(c+r*Math.cos(a)).toFixed(2)} ${(c+r*Math.sin(a)).toFixed(2)}`,th=j=>-Math.PI/2+j*2*Math.PI/n;
+    /* start in the gap before the first app, go around each app's edge on one side or the other, end in the gap after the last */
+    let p='M'+P(th(from)-dir*gap);
+    const arcs=[];
+    for(let k=0;k<steps;k++){const t=th(from+dir*k),out=Math.random()<.5,a0=P(t-dir*dl),arc=`A${rho} ${rho} 0 ${out?1:0} ${out?sw:1-sw} ${P(t+dir*dl)}`;
+      p+=`A${r} ${r} 0 0 ${sw} ${a0}`;const at=len(p);p+=arc;arcs.push({at,d:'M'+a0+arc,l:len(p)-at,c:apps[((from+dir*k)%n+n)%n].c})}
+    /* tail: run on along the ring almost to the next app before fizzling out */
+    p+=`A${r} ${r} 0 0 ${sw} ${P(th(from+dir*(steps-1))+dir*(2*gap-dl*1.15))}`;
+    const mk=cls=>{const e=document.createElementNS(NS,'path');e.setAttribute('class',cls);e.setAttribute('d',p);zl.appendChild(e);return e};
+    const zg=mk('zap-g'),zp=mk('zap'),L=zp.getTotalLength(),seg=Math.min(C/n*.45,56),dur=200+L/(C/n)*260;
+    const D=dur*1.12,v=(L+seg)/D;
+    /* charge: the half of each icon the burst went round is drawn in that app's colour as it passes, then slowly fades */
+    for(const A of arcs){const t0=A.at/v,tr=A.l/v,T=tr+1900;
+      for(const [cls,pk] of [['chg-g',.4],['chg',.95]]){const e=document.createElementNS(NS,'path');e.setAttribute('class',cls);e.setAttribute('d',A.d);e.style.stroke=A.c;e.style.strokeDasharray=`${A.l} ${A.l}`;zl.insertBefore(e,zl.firstChild);
+        e.animate([{strokeDashoffset:A.l,opacity:pk},{strokeDashoffset:0,opacity:pk,offset:tr/T},{strokeDashoffset:0,opacity:pk*.75,offset:(tr+450)/T},{strokeDashoffset:0,opacity:0}],{duration:T,delay:t0,fill:'backwards'}).onfinish=()=>e.remove()}}
+    for(const el of [zg,zp]){const pk=el===zp?1:.45;el.style.strokeDasharray=`${seg} ${L+seg}`;
+      el.animate([{strokeDashoffset:seg,opacity:0},{opacity:pk,offset:.08},{opacity:pk,offset:.74},{opacity:pk*.45,offset:.8},{opacity:pk*.9,offset:.84},{opacity:pk*.35,offset:.9},{opacity:pk*.6,offset:.94},{strokeDashoffset:-L,opacity:0}],{duration:D,easing:'linear'}).onfinish=()=>el.remove()}
   };
   const hum=()=>{if(!rmq.matches&&!document.hidden&&W){const r=Math.random(),dip=[{opacity:.8},{opacity:.35+Math.random()*.2,offset:.4},{opacity:.8}];
       tb.animate(dip,{duration:90+Math.random()*80});if(r<.3)setTimeout(()=>tb.animate(dip,{duration:90}),150+Math.random()*120)}
@@ -147,6 +172,51 @@ layout();
       burst(from,steps,dir);if(Math.random()<.2)setTimeout(()=>burst((from+3)%n,1,dir),250)}
     setTimeout(zapLoop,2600+Math.random()**1.3*5400)};
   setTimeout(hum,2200);setTimeout(zapLoop,1200);
+  /* hologram glitch: now and then one icon jumps sideways and splits into red and cyan for a split second */
+  const holo=()=>{if(!rmq.matches&&!document.hidden&&tiles.length){const g=tiles[Math.floor(Math.random()*tiles.length)].querySelector('svg'),x=(Math.random()<.5?-1:1)*(1.5+Math.random()*1.5),
+      base='drop-shadow(0 0 5px currentColor)',split=`drop-shadow(${-x}px 0 0 rgba(255,60,120,.85)) drop-shadow(${x}px 0 0 rgba(60,240,255,.85))`;
+      g.animate([{transform:'none',opacity:1,filter:base},{transform:`translateX(${x}px)`,opacity:.55,filter:split,offset:.15},{transform:'none',opacity:1,filter:base,offset:.3},{opacity:.7,offset:.45},{transform:`translateX(${-x*.6}px) skewX(${x*2}deg)`,opacity:.9,filter:split,offset:.6},{transform:'none',opacity:1,filter:base}],{duration:260+Math.random()*180})}
+    setTimeout(holo,2500+Math.random()**1.4*6000)};
+  setTimeout(holo,3000);
+  /* press: a ring of light bursts out of the icon and the tube flares, then the app opens */
+  tiles.forEach(el=>el.addEventListener('click',e=>{
+    if(el.dataset.go){delete el.dataset.go;return}
+    if(rmq.matches||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;
+    const rp=document.createElement('span');rp.className='rip';el.appendChild(rp);
+    rp.animate([{transform:'scale(1)',opacity:.95},{transform:'scale(1.9)',opacity:0}],{duration:520,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>rp.remove();
+    tb.animate([{opacity:1,strokeWidth:3.5},{opacity:.8,strokeWidth:2}],{duration:480,easing:'ease-out'});tg.animate([{opacity:.5},{opacity:.14}],{duration:520,easing:'ease-out'});
+    if(el.target==='_blank')return;
+    e.preventDefault();setTimeout(()=>{el.dataset.go=1;el.click()},230)}));
+  /* centre press: a ring of light pops out of the picture, and a fainter wave rolls out to the tube, which flares when it arrives */
+  ctr.addEventListener('click',()=>{if(rmq.matches||!W)return;
+    const cs=ctr.offsetWidth,mk=()=>{const rp=document.createElement('span');rp.className='rip';rp.style.cssText=`--c:var(--tube,#b48cff);inset:auto;left:${W.d/2-cs/2-3}px;top:${W.d/2-cs/2-3}px;width:${cs+6}px;height:${cs+6}px`;ring.insertBefore(rp,ctr.nextSibling);return rp};
+    const a=mk();a.animate([{transform:'scale(1)',opacity:.95},{transform:'scale(1.6)',opacity:0}],{duration:520,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>a.remove();
+    const w=mk(),k=(2*W.r)/(cs+6),T=650;w.animate([{transform:'scale(1)',opacity:.5},{transform:`scale(${k})`,opacity:.35,offset:.9},{transform:`scale(${k*1.04})`,opacity:0}],{duration:T,easing:'cubic-bezier(.3,.6,.5,1)'}).onfinish=()=>w.remove();
+    setTimeout(()=>{tb.animate([{opacity:1,strokeWidth:3.5},{opacity:.8,strokeWidth:2}],{duration:520,easing:'ease-out'});tg.animate([{opacity:.55},{opacity:.14}],{duration:600,easing:'ease-out'})},T*.88)});
+}
+/* press and hold an icon, then drag it onto another to swap their places; the order is remembered on this device */
+{
+  const save=()=>{try{localStorage.setItem('hub.order',JSON.stringify(apps.map(a=>a.n)))}catch(e){}};
+  let hold=null,eat=false;
+  ring.addEventListener('click',e=>{if(eat){e.preventDefault();e.stopPropagation();eat=false}},true);
+  const start=(el,x0,y0,id)=>{try{el.setPointerCapture(id)}catch(e){}
+    const L=parseFloat(el.style.left),T=parseFloat(el.style.top),s=el.offsetWidth;let tgt=null;
+    el.classList.add('drag');navigator.vibrate&&navigator.vibrate(12);
+    const mv=e=>{e.preventDefault();const x=L+e.clientX-x0,y=T+e.clientY-y0;el.style.left=x+'px';el.style.top=y+'px';
+      let best=null,bd=s*.75;for(const o of tiles){if(o===el)continue;const dd=Math.hypot(parseFloat(o.style.left)-x,parseFloat(o.style.top)-y);if(dd<bd){bd=dd;best=o}}
+      if(best!==tgt){tgt&&tgt.classList.remove('drop');tgt=best;tgt&&tgt.classList.add('drop')}};
+    const up=e=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);
+      eat=true;setTimeout(()=>{eat=false},400);el.classList.remove('drag');ring.classList.add('swap');
+      if(tgt){tgt.classList.remove('drop');if(e.type==='pointerup'){const i=tiles.indexOf(el),j=tiles.indexOf(tgt);[tiles[i],tiles[j]]=[tiles[j],tiles[i]];[apps[i],apps[j]]=[apps[j],apps[i]];save()}}
+      layout();setTimeout(()=>ring.classList.remove('swap'),360)};
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)};
+  tiles.forEach(el=>{
+    el.addEventListener('contextmenu',e=>e.preventDefault());
+    el.addEventListener('pointerdown',e=>{if(e.button)return;const x0=e.clientX,y0=e.clientY,id=e.pointerId;
+      const off=()=>{clearTimeout(hold);hold=null;el.removeEventListener('pointermove',cancel);el.removeEventListener('pointerup',off);el.removeEventListener('pointercancel',off)};
+      const cancel=ev=>{if(Math.hypot(ev.clientX-x0,ev.clientY-y0)>10)off()};
+      clearTimeout(hold);hold=setTimeout(()=>{off();start(el,x0,y0,id)},380);
+      el.addEventListener('pointermove',cancel);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off)})});
 }
 /* centre picture: tap + to upload; tap the picture to replace it. Saved in the Hub's private folder, so it stays */
 {
@@ -229,6 +299,9 @@ const t=document.getElementById('time'),dt=document.getElementById('date'),g=doc
 const fit=()=>{g.style.fontSize='';let fs=parseFloat(getComputedStyle(g).fontSize);while(g.scrollWidth>g.clientWidth&&fs>16){fs-=1;g.style.fontSize=fs+'px'}};
 const tick=()=>{
   const now=new Date(),h=now.getHours();
+  /* glow colour follows the time of day: warm amber morning, pink afternoon, violet evening, blue late night */
+  const tod=h>=5&&h<12?['#ffbf80','#ffd9b0']:h>=12&&h<18?['#ff8ad8','#ffc2ec']:h>=18&&h<22?['#b48cff','#c9a8ff']:['#62b6ff','#aed8ff'];
+  document.documentElement.style.setProperty('--tube',tod[0]);document.documentElement.style.setProperty('--tube-hi',tod[1]);
   t.textContent=now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   dt.textContent=now.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'});
   const gt=(h>=5&&h<12?'Good Morning':h>=12&&h<18?'Good Afternoon':'Good Evening')+' Aidan';if(g.textContent!==gt||!g.dataset.t){g.textContent=gt;g.dataset.t=gt;fit()}

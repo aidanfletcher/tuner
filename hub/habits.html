@@ -164,6 +164,7 @@ h3{font-size:19px;margin:0}
 .todo span{font-size:15px;color:var(--mute)}
 .todo .rm,.goal .rm,.prz .rm{min-height:36px;border:0;background:none;color:var(--mute);font-weight:500;text-decoration:underline;padding:0 4px}
 .goal .rm{margin-left:auto}
+.goal .qbt{margin-left:auto;display:flex;white-space:nowrap}.goal .qbt .rm{margin-left:0}
 .todo.fin b{text-decoration:line-through;color:var(--mute)}
 .todo.proj{grid-template-columns:minmax(0,1fr) auto auto auto auto}
 .todo .pay small{font:700 14px Alegreya,serif;color:var(--mute)}
@@ -241,6 +242,8 @@ button.odds{border:0;background:none;padding:0;min-height:0;font:inherit;cursor:
 .goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 16px;border-radius:14px}
 .goal.done{box-shadow:inset 0 0 0 2.5px var(--moss),0 6px 18px rgba(8,12,40,.45)}
 .goal .pay{text-align:right}
+.goal .qtt{font:400 18px Caprasimo,Georgia,serif;line-height:1.2}.goal .qtt small{display:block;font-family:Alegreya,Georgia,serif;font-size:15px;line-height:1.3;font-weight:400;color:var(--mute);margin-top:2px}
+.qren h3{margin:0 0 4px}.qren label{display:grid;gap:6px;margin:12px 0}.qren input{min-height:44px;font-size:16px;padding:0 10px;border-radius:10px;border:1.5px solid #d6bf8e;background:#fffaf0;color:#3a2614}
 .goal.done .pay{color:var(--moss)}
 .goal .bar{grid-column:1/-1;height:8px}
 .goal .bar i{background:var(--moss)}
@@ -914,6 +917,9 @@ const catOf=p=>p.cat||guessCat(p.name,p.meal);
 let shopTab=null;
 const HABITS=[['Vaping',9.6,''],['Smoking weed',1.32,''],['Eating out',12.57,TREAT_NOTE]];
 const ACTS=[{id:'ex',name:'Exercise',verb:'Worked out'},{id:'hk',name:'Hockey',verb:'Played hockey',counts:['ex'],note:'Also counts as a workout'},{id:'med',name:'Meditate',verb:'Meditated'},{id:'read',name:'Read',verb:'Read'},{id:'st',name:'Stretch',verb:'Stretched'},{id:'gt',name:'Guitar',verb:'Played guitar',note:'Keeping it going: weekly and monthly quests only'},{id:'book',name:'Finish a book',verb:'Finished a book'}];
+const QTITLE={'qd-ex':'The Iron Ritual','qd-med':'Stillwater Vigil','qd-read':'The Lamplit Page','qd-st':'Willow’s Bend','qd-set':'The Threefold Path',
+ 'qw-ex':'Trial of the Forge','qw-hk':'Clash on the Frozen Lake','qw-med':'Week of the Quiet Mind','qw-read':'The Scholar’s Week','qw-st':'Song of the Supple Reed','qw-set':'The Triad Trials','qw-gt':'The Wandering Bard',
+ 'qm-ex':'The Ironclad Moon','qm-hk':'Champion of the Ice','qm-med':'Moon of Deep Stillness','qm-read':'The Great Library','qm-st':'The Long Unfurling','qm-gt':'Ballad of the Long Road','qm-book':'The Final Chapter'};
 /* id, period, name, activities that must all be done that day, days needed in the period, Runes */
 const QUESTS=[
  ['qd-ex','d','Work out',['ex'],1,20],
@@ -934,7 +940,25 @@ const QUESTS=[
  ['qm-read','m','Read 20 days',['read'],20,500],
  ['qm-st','m','Stretch 16 days',['st'],16,300],
  ['qm-gt','m','Play guitar 16 days',['gt'],16,250],
- ['qm-book','m','Finish a book',['book'],1,400]].map(([id,period,name,acts,target,pay])=>({id,period,name,acts,target,pay}));
+ ['qm-book','m','Finish a book',['book'],1,400]].map(([id,period,name,acts,target,pay])=>({id,period,name,acts,target,pay,title:QTITLE[id]}));
+/* every quest gets a storybook title; q.name stays as the plain goal (it is also used in Rune history) */
+const QTHEME=[[/work ?out|exercis|gym|lift|run|jog|cardio|train|push|squat/i,{d:['The Iron Ritual','Dawn of the Forge','The Daily Grind'],w:['Trial of the Forge','The Gauntlet Week','March of the Ironclad'],m:['The Ironclad Moon','Saga of the Unbroken','Month of the Titan']}],
+ [/hockey|skat|puck|\bice\b/i,{d:['Spirit of the Rink','Blades at Dusk'],w:['Clash on the Frozen Lake','The Frostbound Match'],m:['Champion of the Ice','Lord of the Frozen Lake']}],
+ [/meditat|breath|mindful|calm|pray/i,{d:['Stillwater Vigil','The Quiet Hour','Breath of the Sage'],w:['Week of the Quiet Mind','The Hermit’s Retreat'],m:['Moon of Deep Stillness','The Monastery Moon']}],
+ [/book|read|study|learn|journal|writ/i,{d:['The Lamplit Page','Ink and Candle','The Scribe’s Hour'],w:['The Scholar’s Week','Tome of Seven Nights'],m:['The Great Library','Keeper of Lore','The Final Chapter']}],
+ [/stretch|yoga|mobil|flex|pilates/i,{d:['Willow’s Bend','The Supple Hour'],w:['Song of the Supple Reed','The Willow Week'],m:['The Long Unfurling','Moon of the Willow']}],
+ [/guitar|piano|music|sing|instrument|drum|bass|violin|practi/i,{d:['The Minstrel’s Hour','A Tune at Twilight'],w:['The Wandering Bard','Week of Many Songs'],m:['Ballad of the Long Road','The Bard’s Odyssey']}],
+ [/walk|hike|outside|bike|cycl|swim/i,{d:['The Wayfarer’s Step','Road at Daybreak'],w:['The Pilgrim’s Week','Across the Wildlands'],m:['The Great Wander','Moon of the Long Road']}],
+ [/water|sleep|bed|cook|clean|tidy|chore|vitamin|eat|meal|veg/i,{d:['The Hearthkeeper’s Task','Tending the Hearth'],w:['The Steward’s Week','Order of the Hearth'],m:['Moon of the Hearthkeeper','The Steward’s Oath']}]];
+const QGEN={d:['The Morning Rite','Spark of Resolve','The Small Spell','A Daily Charm'],w:['Trial of Seven Days','The Week of Resolve','The Seven-Day Oath'],m:['The Long Moon Quest','Moon of the Steadfast','The Grand Endeavour']};
+const QSET={d:['The Threefold Path','The Twin Rites'],w:['The Triad Trials','The Woven Week'],m:['The Grand Convergence','Moon of Many Paths']};
+function qGenTitle(q,x){x=x||S;const nm=q.acts.map(a=>(x.acts.find(y=>y.id===a)||{}).name||a).join(' ')+' '+(q.name||''),used=new Set(x.quests.filter(y=>y!==q&&y.title).map(y=>y.title));
+  const th=q.acts.length>1?QSET:(QTHEME.find(([re])=>re.test(nm))||[0,QGEN])[1],own=th[q.period]||QGEN[q.period];
+  let h=0;for(const c of q.id||'')h=(h*31+c.charCodeAt(0))>>>0;
+  for(const L of[own,QGEN[q.period]])for(let i=0;i<L.length;i++){const t=L[(h+i)%L.length];if(!used.has(t))return t}
+  for(const n of['II','III','IV','V','VI','VII']){const t=`${own[h%own.length]} ${n}`;if(!used.has(t))return t}
+  return own[h%own.length]}
+const qTitle=q=>q.title||q.name;
 const clone=o=>JSON.parse(JSON.stringify(o));
 /* one-time tasks you've been putting off: payout by how much it matters to you */
 const LV={s:['Small',50],m:['Medium',100],i:['Important',200],x:['Major',400]};
@@ -949,7 +973,7 @@ const proj=p=>({id:uid(),...p,lv:'p',log:{},added:today(),done:null});
 const todos=()=>[...TODOS.map(([name,lv])=>({id:uid(),name,lv,pay:LV[lv][1],added:today(),done:null})),...PROJ.map(proj)];
 
 const MEALRE=/lunch|dinner|breakfast|brunch|coffee|meal|ramen|pizza|sushi|burger|takeout|take-out|restaurant|eat(ing)? out/i;
-function fresh(rate=40){return{v:18,abOwn:[],at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,cost,note])=>({id:uid(),name,cost,note,created:today(),prior:0,...(/vap/i.test(name)&&{alt:{name:'Zonnic',wk:ZONWK}}),...(isTreatHabit(name)&&{treat:1})})),days:{},crave:{},
+function fresh(rate=40){return{v:19,abOwn:[],at:Date.now(),rate,todos:todos(),habits:HABITS.map(([name,cost,note])=>({id:uid(),name,cost,note,created:today(),prior:0,...(/vap/i.test(name)&&{alt:{name:'Zonnic',wk:ZONWK}}),...(isTreatHabit(name)&&{treat:1})})),days:{},crave:{},
   acts:clone(ACTS),alog:{},quests:clone(QUESTS),
   prizes:PRIZES.map(([n,u])=>({id:uid(),name:n,usd:u,cost:u*rate,cat:guessCat(n),...(MEALRE.test(n)&&{meal:true})})),spent:[]}}
 
@@ -1006,6 +1030,8 @@ function up(x){
   if(x.v<17){for(const p of x.prizes||[])if(!p.cat)p.cat=guessCat(p.name,p.meal);x.v=17}
   /* v18: vaping gets a Zonnic option */
   if(x.v<18){for(const h of x.habits)if(/vap/i.test(h.name)&&!h.alt)h.alt={name:'Zonnic',wk:ZONWK};x.v=18}
+  /* v19: every quest gets a storybook title */
+  if(x.v<19){for(const q of x.quests)if(!q.title)q.title=QTITLE[q.id]&&!x.quests.some(y=>y.title===QTITLE[q.id])?QTITLE[q.id]:qGenTitle(q,x);x.v=19}
   return x}
 function reprice(x){for(const p of x.prizes)if(p.usd)p.cost=Math.max(1,Math.round(p.usd*x.rate))}
 
@@ -2666,8 +2692,8 @@ function logQuests(E,t){const all=S.todos.filter(k=>!k.archived),open=all.filter
       <button type="submit" class="go">Add quest Scroll</button></form></div>`:''}
     ${fin.length?`<details class="ldone"><summary>Finished (${fin.length})</summary><div class="lrows">${fin.map(row).join('')}</div></details>`:''}`}
 
-function goalRow(name,pay,have,need,done,ctl=''){
-  return`<div class="goal${done?' done':''}"><div>${esc(name)}</div><div class="pay">${done?'Paid ':'+'}${fmt(pay)}</div>
+function goalRow(name,pay,have,need,done,ctl='',sub=''){
+  return`<div class="goal${done?' done':''}"><div${sub?' class="qtt"':''}>${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</div><div class="pay">${done?'Paid ':'+'}${fmt(pay)}</div>
     <div class="bar"><i style="width:${Math.min(100,need?have/need*100:0)}%"></i></div>${ctl||`<div class="ctl">${have} of ${need}</div>`}</div>`}
 function vGoals(E){
   const t=today(),w=monday(t),m=mkey(t),hs=S.habits.filter(h=>!h.archived);
@@ -2677,15 +2703,15 @@ function vGoals(E){
   const wAlive=wc-tc===wd-1&&tOK,mAlive=mc-tc===md-1&&tOK;
   const first={d:t,w,m:m+'-01'},left={d:'today',w:'this week',m:'this month'},big={d:PAY.allDay,w:PAY.week,m:PAY.month};
   const built={
-    d:hs.length?goalRow('Clean on every quit habit today',PAY.allDay,tc,1,tc):'',
-    w:hs.length?goalRow(wAlive?'Perfect week: clean on every quit habit, Monday to Sunday':'Perfect week (missed this one; Monday is a fresh start)',PAY.week,wc,7,wc===7):'',
-    m:hs.length?goalRow(mAlive?`Perfect month: clean all ${mlen} days`:'Perfect month (missed this one; the 1st is a fresh start)',PAY.month,mc,mlen,mc===mlen):''};
+    d:hs.length?goalRow('Ward of the Unbroken Day',PAY.allDay,tc,1,tc,'','Clean on every quit habit today'):'',
+    w:hs.length?goalRow('The Seven Seals',PAY.week,wc,7,wc===7,'',wAlive?'Perfect week: clean on every quit habit, Monday to Sunday':'Perfect week (missed this one; Monday is a fresh start)'):'',
+    m:hs.length?goalRow('Oath of the Pale Moon',PAY.month,mc,mlen,mc===mlen,'',mAlive?`Perfect month: clean all ${mlen} days`:'Perfect month (missed this one; the 1st is a fresh start)'):''};
   const sec=p=>{
     const qs=S.quests.filter(q=>!q.archived&&q.period===p);
     const rows=qs.map(q=>{let n=0;for(let d=first[p];d<=t;d=add(d,1))if(E.hit(q,d))n++;
       const nm=q.acts.map(a=>(S.acts.find(x=>x.id===a)||{}).name||a).join(' + '),sc=p==='w'&&n<q.target&&E.ev.some(e=>e.d>=w&&e.lab===`Weekly quest: ${q.name} (Shortcut)`);
-      return goalRow(q.name,q.pay,sc?q.target:Math.min(n,q.target),q.target,sc||n>=q.target,
-        `<div class="ctl"><span>${sc?`${n} of ${q.target} days · done early by Shortcut`:q.target===1&&p==='d'?(n?'Done':'Not yet'):`${Math.min(n,q.target)} of ${q.target} day${q.target>1?'s':''} ${left[p]}`} · logs ${esc(nm)}</span><button type="button" class="rm" data-qarch="${q.id}">Remove</button></div>`)}).join('');
+      return goalRow(qTitle(q),q.pay,sc?q.target:Math.min(n,q.target),q.target,sc||n>=q.target,
+        `<div class="ctl"><span>${sc?`${n} of ${q.target} days · done early by Shortcut`:q.target===1&&p==='d'?(n?'Done':'Not yet'):`${Math.min(n,q.target)} of ${q.target} day${q.target>1?'s':''} ${left[p]}`} · logs ${esc(nm)}</span><span class="qbt"><button type="button" class="rm" data-qren="${q.id}">Rename</button><button type="button" class="rm" data-qarch="${q.id}">Remove</button></span></div>`,q.title&&q.title!==q.name?q.name:'')}).join('');
     const tot=(hs.length?big[p]:0)+qs.reduce((x,q)=>x+q.pay,0);
     return`<div class="sec" role="region" aria-label="${PER[p]} quests"><p class="lede">Up to +${fmt(tot)} ${left[p]}.${p!=='d'?` Resets ${p==='w'?'Monday':'on the 1st'}.`:''}</p><div class="gl">${built[p]}${rows}</div></div>`};
   const miles=hs.map(h=>{const r=E.streak[h.id],nm=MILE.find(([x])=>x>r);return nm?`<div class="goal"><div>${esc(h.name)}: reach a ${nm[0]}-day streak</div><div class="pay">+${fmt(nm[1])}</div><div class="bar"><i style="width:${r/nm[0]*100}%"></i></div><div class="ctl">${r} of ${nm[0]} days</div></div>`:''}).join('');
@@ -2698,7 +2724,8 @@ function vGoals(E){
     <div class="sec"><h2>Streak milestones</h2><p class="lede">${MILE.map(([d,p])=>`${d} days +${fmt(p)}`).join(' · ')}</p><div class="gl">${miles||'<p class="empty">No habits yet.</p>'}</div></div>
     <div class="sec grid">
     <form class="form card" id="addQ"><h3>New quest</h3>
-      <label>Quest<input name="name" required maxlength="60" placeholder="e.g. Meditate 3 days"></label>
+      <label>Goal<input name="name" required maxlength="60" placeholder="e.g. Meditate 3 days"></label>
+      <label>Quest name <span class="hn">(optional; we’ll pick one if blank)</span><input name="title" maxlength="40" placeholder="e.g. The Hermit’s Retreat"></label>
       <label>Counts days you logged<select name="act">${opts}</select></label>
       <div class="two"><label>Period<select name="period" id="qPer">${'dwm'.split('').map(p=>`<option value="${p}"${qTab===p?' selected':''}>${PER[p]}</option>`).join('')}</select></label>
       <label>Days needed<input name="target" type="number" min="1" max="31" value="3" inputmode="numeric"></label></div>
@@ -3276,7 +3303,10 @@ const onClick=async e=>{
   else if(D.twork){const k=S.todos.find(x=>x.id===D.twork),t=today();act(()=>{if(k.log[t])delete k.log[t];else k.log[t]=1})}
   else if(D.tundo){act(()=>S.todos.find(x=>x.id===D.tundo).done=null)}
   else if(D.tdel){const k=S.todos.find(x=>x.id===D.tdel);const kept=k.done||Object.keys(k.log||{}).length;if(await ask(`Remove ${k.name}?`,kept?'Runes and Scrolls it paid stay yours.':'It comes off the list without paying anything.','Remove'))act(()=>{if(kept)k.archived=true;else S.todos=S.todos.filter(x=>x!==k)})}
-  else if(D.qarch){const q=S.quests.find(x=>x.id===D.qarch);if(await ask(`Remove ${q.name}?`,'Runes it already paid stay in your balance.','Remove'))act(()=>q.archived=add(today(),1))}
+  else if(D.qren){const q=S.quests.find(x=>x.id===D.qren);if(q){const r=await umodal(`<div class="qren"><h3>Rename quest</h3><p class="hn">${esc(q.name)}</p><label>Quest name<input id="qrIn" maxlength="40" value="${esc(qTitle(q))}"></label>
+      <div class="row"><button type="button" data-u="roll">New random name</button><button type="button" data-u="no">Cancel</button><button type="button" class="go" data-u="ok">Save</button></div></div>`,d=>{const i=d.querySelector('#qrIn');i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.querySelector('[data-u="ok"]').click()}};setTimeout(()=>{i.focus();i.select()})});
+      const v=$('#qrIn')?.value.trim();if(r==='ok'&&v)act(()=>q.title=v);else if(r==='roll')act(()=>q.title=qGenTitle({...q,id:q.id+Date.now()}))}}
+  else if(D.qarch){const q=S.quests.find(x=>x.id===D.qarch);if(await ask(`Remove ${qTitle(q)}?`,'Runes it already paid stay in your balance.','Remove'))act(()=>q.archived=add(today(),1))}
   else if(D.stab){shopTab=D.stab;if(!S.sample){S.shopTab=D.stab;persist()}render();Q(`[data-stab="${D.stab}"]`)?.focus();return}
   else if(D.lday){logDay=+D.lday;render();Q(`[data-lday="${D.lday}"]`)?.focus();return}
   else if(D.ltab){logTab=D.ltab;render();Q(`[data-ltab="${D.ltab}"]`)?.focus();return}
@@ -3344,10 +3374,10 @@ V.addEventListener('submit',e=>{
   e.preventDefault();const f=e.target,F=Object.fromEntries(new FormData(f));org=null;
   if(f.id==='addH')act(()=>{const id=uid();S.habits.push({id,name:F.name.trim(),cost:Math.max(0,+F.cost||0),created:today(),prior:Math.max(0,parseInt(F.prior)||0)});S.days[id]={};S.crave[id]={}});
   else if(f.dataset.edit)act(()=>{const h=S.habits.find(x=>x.id===f.dataset.edit);h.name=F.name.trim();h.cost=Math.max(0,+F.cost||0);if(h.alt&&F.altwk!==undefined)h.alt.wk=Math.max(0,+F.altwk||0);delete h.pay});
-  else if(f.id==='addQ')qTab=F.period,act(()=>S.quests.push({id:uid(),name:F.name.trim(),period:F.period,acts:[F.act],target:Math.max(1,parseInt(F.target)||1),pay:Math.max(1,parseInt(F.pay)||PAY.goal[F.period])}));
+  else if(f.id==='addQ')qTab=F.period,act(()=>{const q={id:uid(),name:F.name.trim(),period:F.period,acts:[F.act],target:Math.max(1,parseInt(F.target)||1),pay:Math.max(1,parseInt(F.pay)||PAY.goal[F.period])};q.title=(F.title||'').trim()||qGenTitle(q);S.quests.push(q)});
   else if(f.id==='addT')act(()=>{const p=LV[F.lv][1],r=n=>F.free?Math.round(n*NOMONEY):n,k={id:uid(),name:F.name.trim(),lv:F.lv,pay:r(p),xp:p,added:today(),done:null};if(F.days)Object.assign(k,{dpay:r(DAYPAY),dxp:DAYPAY,log:{}});S.todos.push(k)});
   else if(f.id==='addA'){const id=uid(),nm=F.name.trim();act(()=>{S.acts.push({id,name:nm,verb:nm,counts:F.ex?['ex']:[],stats:{[SNAME[F.stat]?F.stat:'vit']:2},note:F.ex?'Also counts as a workout':''});
-    if(F.auto)AUTOQ.forEach(([period,target,pay])=>S.quests.push({id:uid(),name:target>1?`${nm} ${target} days`:nm,period,acts:[id],target,pay,auto:1}))});
+    if(F.auto)AUTOQ.forEach(([period,target,pay])=>{const q={id:uid(),name:target>1?`${nm} ${target} days`:nm,period,acts:[id],target,pay,auto:1};q.title=qGenTitle(q);S.quests.push(q)})});
     if(F.auto)toast(`Added ${esc(nm)} with a daily, weekly and monthly quest.`)}
   else if(f.id==='wzName'){const w={...look()},n=F.name.trim();if(n)w.name=n;else delete w.name;S.wiz=w;persist();render();toast(n?`Hail, <b>${esc(n)}</b>!`:'Name cleared')}
   else if(f.id==='setR'){act(()=>{S.rate=Math.max(1,parseInt(F.rate)||40);reprice(S)});toast('Rate saved, rewards repriced')}
