@@ -246,7 +246,7 @@ const blank=v=>TR.map(()=>v);
 function freshS(){
   const sy=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(Math.random()*(i+1))|0;[sy[i],sy[j]]=[sy[j],sy[i]]}
   return{t:0,cr:[],nid:0,proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:blank(30),home:blank(null),site:blank(null),
-    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false)};
+    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0)};
 }
 function newWorld(){
   gen();
@@ -273,16 +273,18 @@ function celebrate(t,x,y,rad){for(const c of S.cr)if(c.t===t&&c.sleep<=0&&Math.a
 /* ---------- homes ---------- */
 function centroid(t){let x=0,y=0,k=0;for(const c of S.cr)if(c.t===t){x+=c.x;y+=c.y;k++}return k?[x/k,y/k]:null}
 function others(t){const o=[];for(let u=0;u<NT;u++)if(u!==t&&S.cnt[u]){const H=S.home[u]||S.site[u];if(H)o.push(H)}return o}
-function pickSite(t,relax,why){
-  const cen=centroid(t);if(!cen)return;const o=others(t);
+function leader(t){const s=S.site[t];if(!s)return null;let b=null,bd=1e9;for(const c of S.cr)if(c.t===t){const d=Math.hypot(c.x-s.x,c.y-s.y);if(d<bd){bd=d;b=c}}return b&&[b.x,b.y]}
+function pickSite(t,relax,why,lvl=relax?1:0){
+  const cen=(relax&&leader(t))||centroid(t);if(!cen)return;const o=others(t);
   let best=null,bs=-1e9;
-  for(const need of relax?[SEP*.7,SEP*.55]:[SEP,SEP*.75]){
+  for(const need of lvl>1?[SEP*.45,SEP*.35]:relax?[SEP*.6,SEP*.45]:[SEP,SEP*.75]){
     for(let k=0;k<80;k++){
       let x,y,pk=false;
       if(k%2){const p=pockets[(Math.random()*pockets.length)|0];if(p.left<=0)continue;x=p.x;y=p.y;pk=true}
+      else if(relax){const a=R(0,TAU),r=R(0,lvl>1?80:35);x=Math.max(12,Math.min(GW-12,cen[0]+Math.cos(a)*r));y=Math.max(10,Math.min(GH-10,cen[1]+Math.sin(a)*r))}
       else{x=R(12,GW-12);y=R(10,GH-10)}
       x=Math.floor(x)+.5;y=Math.floor(y)+.5;while(!solidAt(x|0,(y|0))&&!solidAt(x|0,(y|0)+1))y++;
-      const d=Math.hypot(x-cen[0],y-cen[1]);if(d<25||d>150)continue;
+      const d=Math.hypot(x-cen[0],y-cen[1]);if(relax?d>(lvl>1?100:60):d<25||d>150)continue;if(y<cen[1]-(lvl>1?40:8))continue;
       let sep=1e9;for(const H of o)sep=Math.min(sep,Math.hypot(H.x-x,H.y-y));
       if(sep<need)continue;
       let dig=0;const n=Math.ceil(d);for(let j=1;j<=n;j++){const u=j/n;if(solidAt((cen[0]+(x-cen[0])*u)|0,(cen[1]+(y-cen[1])*u)|0))dig++}
@@ -292,7 +294,8 @@ function pickSite(t,relax,why){
     }
     if(best)break;
   }
-  S.site[t]=best;
+  if(!best&&relax)return;
+  S.site[t]=best;S.bd[t]=1e9;S.hl[t]=0;
   if(best){
     const n=TR[t].n,rg=region(best.x,best.y);
     if(!S.sn[t]++)chron(t,`The ${n} set out to claim land in ${rg}`);
@@ -329,9 +332,11 @@ function upHomes(dt){
     const H=S.home[t],n=TR[t].n;
     if(!H){
       const s=S.site[t];S.hl[t]=(S.hl[t]||0)+dt;
+      if(s){let dm=1e9;for(const c of S.cr)if(c.t===t){const d=Math.hypot(c.x-s.x,c.y-s.y);if(d<dm)dm=d}if(dm<(S.bd[t]??1e9)-1){S.bd[t]=dm;S.hl[t]=0}}
+      if(s&&S.hl[t]>15&&S.bd[t]<18){const L=leader(t);if(L&&!others(t).some(o=>Math.hypot(o.x-L[0],o.y-L[1])<SEP*.45)){S.site[t]={x:Math.floor(L[0])+.5,y:Math.floor(L[1])+.5};S.bd[t]=1e9;S.hl[t]=0;continue}}
       if(S.hl[t]>45){S.hl[t]=0;pickSite(t,true,'relax');continue}
-      if(!s){pickSite(t,false,'new');continue}
-      if(others(t).some(o=>Math.hypot(o.x-s.x,o.y-s.y)<SEP*.6)){pickSite(t,false,'taken');continue}
+      if(!s){if((S.pk[t]-=dt)<=0){S.pk[t]=2;pickSite(t,false,'new');if(!S.site[t])pickSite(t,true,'new');if(!S.site[t])pickSite(t,true,'new',2)}continue}
+      if(others(t).some(o=>Math.hypot(o.x-s.x,o.y-s.y)<SEP*.3)){pickSite(t,false,'taken');continue}
       const f=[];for(const c of S.cr)if(c.t===t&&Math.hypot(c.x-s.x,c.y-s.y)<6)f.push(c);
       if(f.length>=3){
         const Hn=S.home[t]={x:s.x,y:s.y,r:1.4,store:0,ok:false,cr:1.4,age:0,rooms:[],full:false};S.site[t]=null;carveHome(Hn);
@@ -414,7 +419,7 @@ const frontOf=p=>p.pts[Math.min(p.pts.length-1,Math.floor(p.f))];
 /* ---------- creatures ---------- */
 function goEat(c){const f=nearestIn(foodB,c.x,c.y,c.sg);if(f>=0){c.mode='eat';c.tx=f%GW+.5;c.ty=((f/GW)|0)+.5;return true}return false}
 function goRoot(c){const r=nearestIn(rootB,c.x,c.y,c.sg*(.6+c.sz*.25));if(r>=0){c.mode='root';c.tx=r%GW+.5;c.ty=((r/GW)|0)+.5;return true}return false}
-function goStore(c,H,hd,range){if(H&&H.ok&&H.store>0&&hd<range){c.mode='storeEat';c.tx=H.x;c.ty=H.y+H.r*.5;return true}return false}
+function goStore(c,H,hd,range){if(H&&H.ok&&H.store>(S.se?S.se[c.t]:0)&&hd<range){c.mode='storeEat';c.tx=H.x;c.ty=H.y+H.r*.5;return true}return false}
 function bed(c,H){
   c.sleep=8;c.nx=-1;c.zx=-1;const rx=H.r*1.7;
   let x=H.x+(Math.random()+Math.random()+Math.random()-1.5)*rx*.55;x=Math.max(H.x-rx*.8,Math.min(H.x+rx*.8,x));
@@ -500,7 +505,7 @@ function step(){
   const dt=DT;S.t+=dt;
   S.facc+=fert*openList.length*.15*dt;
   while(S.facc>=1){S.facc--;if(nFood>4000||!openList.length)break;const i=openList[(Math.random()*openList.length)|0];if(type[i]===OPEN&&floorAt(i))addFood(i)}
-  const wk=blank(0),hwk=blank(0),born=[];let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
+  const wk=blank(0),hwk=blank(0),born=[],se=blank(0);for(const c of S.cr)if(c.mode==='storeEat'&&c.sleep<=0)se[c.t]++;S.se=se;let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
   for(const c of S.cr){
     if(c.dead)continue;
     const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t];let burn=c.cost*(.45+.55*kk);
