@@ -144,7 +144,7 @@ const BASE={sp:7,sz:3,sg:22,tw:.5};
 const TR=[{n:'Blues',s:'Blue',c:'#4b9bff',x:165},{n:'Ambers',s:'Amber',c:'#ffb81f',x:215},{n:'Violets',s:'Violet',c:'#9a7dff',x:265},{n:'Embers',s:'Ember',c:'#ff7a45',x:315}];
 const TRAITS=[{k:'sp',n:'Speed',lo:2,hi:16,f:1,d:'How fast they move'},{k:'sz',n:'Strength',lo:1.2,hi:7,f:1,d:'How fast they dig'},{k:'sg',n:'Sight',lo:6,hi:60,f:0,d:'How far they spot food'},{k:'tw',n:'Teamwork',lo:0,hi:1,f:2,d:'How often they help the tribe'}];
 const NT=TR.length;
-const cost=g=>.3+.04*g.sz*g.sz+.03*g.sp+.012*g.sg;
+const cost=g=>.75*(.3+.04*g.sz*g.sz+.03*g.sp+.012*g.sg);
 const mE=g=>20+15*g.sz;
 const mut=(v,lo,hi)=>Math.max(lo,Math.min(hi,v*(1+(Math.random()+Math.random()-1)*.12)));
 const mainCap=H=>Math.round(15+8*H.r);
@@ -430,7 +430,7 @@ function think(c){
     c.sleep=12;c.zx=-1;return;
   }
   const pl=S.plenty[c.t];
-  if(c.E<.35*cap&&(pl?(H&&H.store>=.5*storeCap(H)&&goStore(c,H,hd,45))||goEat(c)||goStore(c,H,hd,120):goStore(c,H,hd,45)||goEat(c)||goStore(c,H,hd,120))||c.E<.35*cap&&goRoot(c))return;
+  if(c.E<.35*cap&&(goStore(c,H,hd,45)||goEat(c)||goStore(c,H,hd,120))||c.E<.35*cap&&goRoot(c))return;
   if(c.E<.3*cap)c.mig=0;else if(c.E>=.5*cap)c.mig=1;
   if(!ok&&!c.mig&&goEat(c))return;
   if(!ok){const g=H||S.site[c.t];if(g){c.role=0;c.mode='home';c.tx=g.x;c.ty=g.y;return}}
@@ -438,7 +438,7 @@ function think(c){
   if(c.role===1&&(!p||c.E<.3*cap))c.role=0;
   if(c.role===0&&p&&c.E>.55*cap&&Math.random()<.16*c.tw)c.role=1;
   if(c.role===1){const[fx,fy]=frontOf(p);c.mode='build';c.tx=fx;c.ty=fy;return}
-  const stock=ok&&pl&&c.E>.45*cap&&H.store<storeCap(H)&&hd<90&&Math.random()<.35+c.tw*.6;
+  const stock=ok&&pl&&c.E>.55*cap&&H.store<storeCap(H)&&hd<90&&Math.random()<.35+c.tw*.6;
   if(!stock&&c.E<.75*cap&&(goEat(c)||((!pl||H.store>=.9*storeCap(H))&&goStore(c,H,hd,80))||goRoot(c)))return;
   if(ok&&(stock||c.E>.6*cap&&H.store<storeCap(H)&&hd<90&&Math.random()<c.tw*.6)){
     const f=nearestIn(foodB,c.x,c.y,c.sg);if(f>=0&&hdist(H,f%GW,(f/GW)|0)>H.r+1){c.mode='fetch';c.tx=f%GW+.5;c.ty=((f/GW)|0)+.5;return}
@@ -453,11 +453,11 @@ function think(c){
 }
 function chooseNext(c,cx,cy){
   let best=1e9,bx=-1,by=-1;const tcx=c.tx|0,tcy=c.ty|0;
-  for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+  for(let pass=0;pass<2&&bx<0;pass++)for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
     if(!ox&&!oy)continue;const x=cx+ox,y=cy+oy;if(x<0||y<0||x>=GW||y>=GH)continue;
     const t=type[idx(x,y)];let s=Math.hypot(c.tx-x-.5,c.ty-y-.5);
     if(t<=ROOT){if(!(x===tcx&&y===tcy))s+=DIGPEN;if(ox&&oy)s+=1.2}
-    else{if(oy<0&&t===OPEN&&!supported(x,y))continue;if(t===BURROW)s+=.3}
+    else{if(t===OPEN&&!supported(x,y)&&(oy<0||!pass&&oy===0&&!(x===tcx&&y===tcy)))continue;if(t===BURROW)s+=.3}
     if(x===c.px&&y===c.py)s+=.6;
     s+=Math.random()*.25;
     if(s<best){best=s;bx=x;by=y}
@@ -500,10 +500,10 @@ function step(){
   const dt=DT;S.t+=dt;
   S.facc+=fert*openList.length*.15*dt;
   while(S.facc>=1){S.facc--;if(nFood>4000||!openList.length)break;const i=openList[(Math.random()*openList.length)|0];if(type[i]===OPEN&&floorAt(i))addFood(i)}
-  const wk=blank(0),hwk=blank(0),born=[];let n=S.cr.length;
+  const wk=blank(0),hwk=blank(0),born=[];let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
   for(const c of S.cr){
     if(c.dead)continue;
-    const cap=mE(c),H=S.home[c.t];let burn=c.cost;
+    const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t];let burn=c.cost*(.45+.55*kk);
     c.age+=dt;c.cool-=dt;c.work=0;
     if(c.emo&&(c.emo.t-=dt)<=0)c.emo=null;
     if(c.hop>0)c.hop-=dt;if(c.dg>0)c.dg-=dt;
@@ -555,7 +555,7 @@ function step(){
     c.E-=burn*dt;
     if(c.E<.2*cap&&!c.hg){c.hg=1;log(c,'Went hungry')}
     if(c.E<=0||c.age>c.life){kill(c,c.E<=0?'starve':'old');if(c.carry)addFood(ci);continue}
-    if(c.E>.68*cap&&c.age>10&&c.cool<=0&&n<CAP&&!(S.plenty[c.t]&&H&&H.ok&&H.store<.35*storeCap(H))){
+    if(c.E>(.42+.26*kk)*cap&&c.age>10&&c.cool<=0&&n<CAP){
       c.E*=.5;c.cool=8;n++;
       const tw=Math.max(.02,Math.min(1,c.tw+(Math.random()+Math.random()-1)*.08));
       const kid=mk(c.t,c.x,c.y,{sp:mut(c.sp,2,16),sz:mut(c.sz,1.2,7),sg:mut(c.sg,6,60),tw},c.E,0,c);born.push(kid);
@@ -797,7 +797,7 @@ function stats(){const s=TR.map(()=>({n:0,sp:0,sz:0,sg:0,tw:0,zz:0,old:null,par:
   for(const o of s)if(o.n){o.sp/=o.n;o.sz/=o.n;o.sg/=o.n;o.tw/=o.n}return s}
 function upPlenty(s){
   for(let t=0;t<NT;t++){const H=S.home[t];if(!H||!H.ok||!s[t].n){S.plenty[t]=false;continue}
-    const P=foodNear(H.x,H.y,60)/s[t].n,was=S.plenty[t];S.plenty[t]=was?P>.12:P>.22;
+    const P=foodNear(H.x,H.y,60)/s[t].n,was=S.plenty[t];S.plenty[t]=was?P>.35:P>.6;
     const cap=storeCap(H);
     if(H.store>=cap&&!H.fullMsg){H.fullMsg=true;chron(t,`The ${TR[t].n} filled their store to the brim with ${cap} food`)}
     if(H.store<cap*.3)H.fullMsg=false;
