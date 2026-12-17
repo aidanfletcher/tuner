@@ -211,9 +211,9 @@ function mk(t,x,y,g,E,age,par){
   g=g||{...BASE};
   const c={t,x,y,sp:g.sp,sz:g.sz,sg:g.sg,tw:g.tw,cost:cost(g),E:E??mE(g)*.6,age:age||0,life:R(110,160),cool:R(3,8),
     role:0,mode:'',tx:x,ty:y,th:R(0,.3),nx:-1,ny:-1,px:-1,py:-1,work:0,hw:0,dead:false,tired:R(0,30),tlim:R(45,70),sleep:0,carry:0,
-    id:++S.nid,name:nm(),par:par?par.id:0,parN:par?par.name:'',kids:0,dug:0,hauled:0,tun:0,log:[],
+    id:++S.nid,name:nm(),par:par?par.id:0,house:par&&par.house===S.house[t]?.id?par.house:0,lead:false,parN:par?par.name:'',kids:0,dug:0,hauled:0,tun:0,log:[],
     ph:R(0,TAU),fd:Math.random()<.5?1:-1,dg:0,emo:null,mourn:0,hop:0,zx:-1,zy:0};
-  log(c,par?`Born to ${par.name}`:'Woke up in the great cavern');
+  log(c,par?`Born to ${par.name}${c.house?', of royal blood':''}`:'Woke up in the great cavern');
   return c;
 }
 function log(c,txt){c.log.push(`Day ${day()} · ${txt}`);if(c.log.length>12)c.log.splice(1,1)}
@@ -246,7 +246,7 @@ const blank=v=>TR.map(()=>v);
 function freshS(){
   const sy=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(Math.random()*(i+1))|0;[sy[i],sy[j]]=[sy[j],sy[i]]}
   return{t:0,cr:[],nid:0,proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:blank(30),home:blank(null),site:blank(null),
-    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0)};
+    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null)};
 }
 function newWorld(){
   gen();
@@ -254,6 +254,7 @@ function newWorld(){
   TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-10,10),122);S.cr.push(mk(t,x,y,null,null,R(0,15)))}});
   for(let k=0;k<4000;k++){const i=openList[(Math.random()*openList.length)|0];if(floorAt(i))addFood(i)}
   chron(-1,'Four tribes woke in the great cavern, as alike as four drops of water');
+  for(let t=0;t<NT;t++){const e=elect(t);chron(t,`The ${TR[t].n} chose ${e.name} as their leader`)}
   closeCard();sample();
 }
 
@@ -273,9 +274,42 @@ function celebrate(t,x,y,rad){for(const c of S.cr)if(c.t===t&&c.sleep<=0&&Math.a
 /* ---------- homes ---------- */
 function centroid(t){let x=0,y=0,k=0;for(const c of S.cr)if(c.t===t){x+=c.x;y+=c.y;k++}return k?[x/k,y/k]:null}
 function others(t){const o=[];for(let u=0;u<NT;u++)if(u!==t&&S.cnt[u]){const H=S.home[u]||S.site[u];if(H)o.push(H)}return o}
-function leader(t){const s=S.site[t];if(!s)return null;let b=null,bd=1e9;for(const c of S.cr)if(c.t===t){const d=Math.hypot(c.x-s.x,c.y-s.y);if(d<bd){bd=d;b=c}}return b&&[b.x,b.y]}
+const byId=id=>id?S.cr.find(c=>c.id===id&&!c.dead):null;
+const ldr=t=>byId(S.lead[t]);
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+function leader(t){const L=ldr(t);return L&&[L.x,L.y]}
+function crown(t,c){const o=ldr(t);if(o)o.lead=false;S.lead[t]=c.id;c.lead=true;c.life=Math.max(c.life,c.age+R(50,80));c.house=S.house[t].id;S.house[t].n++}
+function elect(t){
+  let b=null,bs=-1e9;
+  for(const c of S.cr)if(c.t===t&&!c.dead){const sc=c.sz/3+c.sg/22+c.sp/7+c.tw*2+Math.min(c.age,80)/80+Math.random()*.6;if(sc>bs){bs=sc;b=c}}
+  if(!b)return null;
+  S.house[t]={id:++S.hid,name:b.name,n:0};crown(t,b);
+  const ids=new Set([b.id]);let more=true;
+  while(more){more=false;for(const c of S.cr)if(c.t===t&&!ids.has(c.id)&&ids.has(c.par)){ids.add(c.id);c.house=b.house;more=true}}
+  log(b,`Chosen to lead the ${TR[t].n}`);
+  return b;
+}
+function heirOf(t){
+  const L=ldr(t),H=S.house[t];if(!L||!H)return null;let k=null,r=null;
+  for(const c of S.cr){if(c.t!==t||c.lead||c.house!==H.id)continue;if(c.par===L.id&&(!k||c.age>k.age))k=c;if(!r||c.age>r.age)r=c}
+  return k||r;
+}
+function succeed(t){
+  const d=S.deadLead[t];S.deadLead[t]=null;const n=TR[t].n,H=S.house[t];
+  if(!d||!H){const e=elect(t);if(e)chron(t,`The ${n} chose ${e.name} as their leader`);return}
+  const how=CAUSE_C[d.cause]||'died';
+  let k=null,r=null;for(const c of S.cr){if(c.t!==t||c.house!==H.id)continue;if(c.par===d.id&&(!k||c.age>k.age))k=c;if(!r||c.age>r.age)r=c}
+  const h=k||r;
+  if(h){crown(t,h);log(h,`Became leader of the ${n} after ${d.name} died`);
+    chron(t,`Leader ${d.name} ${how}. ${k?'Their eldest child':'Their kin'} ${h.name} now leads, the ${ord(H.n)} ruler of the House of ${H.name}`);
+    for(const c of S.cr)if(c.t===t&&c.house===H.id&&c!==h)log(c,`${h.name} became leader`);
+  }else{
+    const e=elect(t);if(!e)return;
+    chron(t,`Leader ${d.name} ${how} ${d.kids?'and the royal line died out':'without children'}. The ${n} elected ${e.name}, founding the House of ${e.name}`);
+  }
+}
 function pickSite(t,relax,why,lvl=relax?1:0){
-  const cen=(relax&&leader(t))||centroid(t);if(!cen)return;const o=others(t);
+  const cen=leader(t)||centroid(t);if(!cen)return;const o=others(t);
   let best=null,bs=-1e9;
   for(const need of lvl>1?[SEP*.45,SEP*.35]:relax?[SEP*.6,SEP*.45]:[SEP,SEP*.75]){
     for(let k=0;k<80;k++){
@@ -298,8 +332,9 @@ function pickSite(t,relax,why,lvl=relax?1:0){
   S.site[t]=best;S.bd[t]=1e9;S.hl[t]=0;
   if(best){
     const n=TR[t].n,rg=region(best.x,best.y);
-    if(!S.sn[t]++)chron(t,`The ${n} set out to claim land in ${rg}`);
-    else if(S.t-S.sc[t]>20)chron(t,why==='relax'?`The ${n} gave up on the long dig and turned toward ${rg}`:why==='taken'?`The ${n} found their chosen land too close to neighbours and turned toward ${rg}`:`The ${n} went looking for a new home in ${rg}`);
+    const L=ldr(t),w=L?L.name:`The ${n}`;
+    if(!S.sn[t]++)chron(t,L?`${w} led the ${n} out to claim land in ${rg}`:`The ${n} set out to claim land in ${rg}`);
+    else if(S.t-S.sc[t]>20)chron(t,why==='relax'?`${w} gave up on the long dig and led the ${n} toward ${rg}`:why==='taken'?`${w} found the chosen land too close to neighbours and turned the ${n} toward ${rg}`:`${w} led the ${n} in search of a new home in ${rg}`);
     S.sc[t]=S.t;
   }
 }
@@ -332,15 +367,17 @@ function upHomes(dt){
     const H=S.home[t],n=TR[t].n;
     if(!H){
       const s=S.site[t];S.hl[t]=(S.hl[t]||0)+dt;
-      if(s){let dm=1e9;for(const c of S.cr)if(c.t===t){const d=Math.hypot(c.x-s.x,c.y-s.y);if(d<dm)dm=d}if(dm<(S.bd[t]??1e9)-1){S.bd[t]=dm;S.hl[t]=0}}
-      if(s&&S.hl[t]>15&&S.bd[t]<18){const L=leader(t);if(L&&!others(t).some(o=>Math.hypot(o.x-L[0],o.y-L[1])<SEP*.45)){S.site[t]={x:Math.floor(L[0])+.5,y:Math.floor(L[1])+.5};S.bd[t]=1e9;S.hl[t]=0;continue}}
+      const Ld=ldr(t);
+      if(s&&Ld){const dm=Math.hypot(Ld.x-s.x,Ld.y-s.y);if(dm<(S.bd[t]??1e9)-1){S.bd[t]=dm;S.hl[t]=0}}
+      if(s&&Ld&&S.hl[t]>15&&S.bd[t]<18&&!others(t).some(o=>Math.hypot(o.x-Ld.x,o.y-Ld.y)<SEP*.45)){S.site[t]={x:Math.floor(Ld.x)+.5,y:Math.floor(Ld.y)+.5};S.bd[t]=1e9;S.hl[t]=0;chron(t,`${Ld.name} decided the ${n} would settle right here`);log(Ld,'Decided where the tribe would settle');continue}
       if(S.hl[t]>45){S.hl[t]=0;pickSite(t,true,'relax');continue}
       if(!s){if((S.pk[t]-=dt)<=0){S.pk[t]=2;pickSite(t,false,'new');if(!S.site[t])pickSite(t,true,'new');if(!S.site[t])pickSite(t,true,'new',2)}continue}
       if(others(t).some(o=>Math.hypot(o.x-s.x,o.y-s.y)<SEP*.3)){pickSite(t,false,'taken');continue}
       const f=[];for(const c of S.cr)if(c.t===t&&Math.hypot(c.x-s.x,c.y-s.y)<6)f.push(c);
-      if(f.length>=3){
+      if(f.length>=3&&(!Ld||f.includes(Ld))){
+        if(Ld){f.splice(f.indexOf(Ld),1);f.unshift(Ld)}
         const Hn=S.home[t]={x:s.x,y:s.y,r:1.4,store:0,ok:false,cr:1.4,age:0,rooms:[],full:false};S.site[t]=null;carveHome(Hn);
-        for(const c of f)log(c,`Broke ground on the ${n} home`);
+        for(const c of f)log(c,c===Ld?`Led the founding of the ${n} home`:`Broke ground on the ${n} home`);
         chron(t,`${andList(f.slice(0,3).map(c=>c.name))} broke ground on the ${n} home in ${region(s.x,s.y)}`);
       }
     }else{
@@ -385,6 +422,7 @@ function planTunnel(t){
   const n=Math.max(2,Math.ceil(L/.7));
   for(let i=0;i<=n;i++){const u=i/n,a=(1-u)*(1-u),b=2*u*(1-u),c=u*u;pts.push([a*sx+b*cx+c*ex,a*sy+b*cy+c*ey])}
   S.proj[t]={pts,f:0,carved:-1,pocket:best?pockets.indexOf(best):-1,name:tunName(t,ex-sx,ey-sy),helpers:new Set()};
+  const Lt=ldr(t);if(Lt){chron(t,`${Lt.name} ordered the ${S.proj[t].name} to be dug`);log(Lt,`Ordered the ${S.proj[t].name}`)}
 }
 function carveDisk(x,y,r){
   for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){
@@ -437,6 +475,7 @@ function think(c){
   const pl=S.plenty[c.t];
   if(c.E<.35*cap&&(goStore(c,H,hd,45)||goEat(c)||goStore(c,H,hd,120))||c.E<.35*cap&&goRoot(c))return;
   if(c.E<.3*cap)c.mig=0;else if(c.E>=.5*cap)c.mig=1;
+  if(!ok&&c.lead&&c.E>.3*cap){const g=H||S.site[c.t];if(g){c.role=0;c.mode='home';c.tx=g.x;c.ty=g.y;return}}
   if(!ok&&!c.mig&&goEat(c))return;
   if(!ok){const g=H||S.site[c.t];if(g){c.role=0;c.mode='home';c.tx=g.x;c.ty=g.y;return}}
   if(ok&&H.r<HOME_R&&c.E>.5*cap&&Math.random()<c.tw*.6){c.role=0;c.mode='home';c.tx=H.x;c.ty=H.y;return}
@@ -477,7 +516,7 @@ function bury(){
     log(c,CAUSE[c.cause]||'Died');
     let gy=Math.min(GH-1,c.y|0);for(let k=0;k<8&&!solidAt(c.x|0,gy+1);k++)gy++;
     if(S.graves.length<200)S.graves.push({x:c.x,y:gy+.5,t:c.t,l:70});
-    S.lastDead[c.t]=c.name;
+    S.lastDead[c.t]=c.name;if(c.lead)S.deadLead[c.t]=c;
     const mass=c.cause==='cave'||c.cause==='plague';let m=0;
     for(const o of alive){
       if(o.t!==c.t)continue;
@@ -487,7 +526,7 @@ function bury(){
       if(o.sleep<=0&&!mass&&(fam||m<2)&&Math.abs(o.x-c.x)<(fam?14:6)&&Math.abs(o.y-c.y)<6){o.mourn=R(1.5,2.5);o.emo={k:'tear',t:3};if(!fam)m++}
     }
     const st=S._st?.[c.t],top=st&&((st.par===c&&c.kids>=5)||(st.dig===c&&c.dug>=60));
-    if(!mass&&(top||c.kids>=12||c.tun>=4)&&S.t-(S.nd[c.t]||-99)>60){
+    if(!c.lead&&!mass&&(top||c.kids>=12||c.tun>=4)&&S.t-(S.nd[c.t]||-99)>60){
       S.nd[c.t]=S.t;
       const title=st?.par===c||c.kids>=12?`parent of ${c.kids}`:st?.dig===c?`the tribe's best digger`:c.tun>=4?`veteran of ${c.tun} tunnels`:'the eldest';
       chron(c.t,`${c.name} of the ${TR[c.t].n}, ${title}, ${CAUSE_C[c.cause]} at ${yrs(c)}`);
@@ -497,6 +536,7 @@ function bury(){
 function census(){
   const prev=S.cnt;S.cnt=blank(0);for(const c of S.cr)S.cnt[c.t]++;
   for(let t=0;t<NT;t++){
+    if(S.cnt[t]&&!ldr(t))succeed(t);
     if(prev[t]>0&&!S.cnt[t])chron(t,`The ${TR[t].n} are gone. The last of them was ${S.lastDead[t]||'nameless'}`);
     for(const m of[50,100,200,400])if(S.cnt[t]>=m&&S.ms[t]<m){S.ms[t]=m;chron(t,`The ${TR[t].n} now number ${m}`)}
   }
@@ -649,11 +689,13 @@ function bug(ctx,c,col){
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(hx+f*hr*.4,hy-hr*.15,er,0,TAU);ctx.fill();
   ctx.fillStyle=OUT;ctx.beginPath();ctx.arc(hx+f*(hr*.4+er*.3),hy-hr*.15,er*.55,0,TAU);ctx.fill();
   if(c.carry){ctx.fillStyle='#8ff5c4';ctx.fillRect(ax-.22,by-bh*.5-.5,.44,.44)}
+  if(c.lead){const cw=hr*2.3,chh=hr*1.4,x0=hx-cw/2,y0=hy-hr*.7;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0-cw*.05,y0-chh);ctx.lineTo(x0+cw*.27,y0-chh*.45);ctx.lineTo(hx,y0-chh*1.15);ctx.lineTo(x0+cw*.73,y0-chh*.45);ctx.lineTo(x0+cw*1.05,y0-chh);ctx.lineTo(x0+cw,y0);ctx.closePath();ctx.fill();ctx.lineWidth=.04;ctx.strokeStyle=OUT;ctx.stroke()}
 }
 function icon(ctx,k,x,y,u){
   ctx.lineWidth=u*.35;ctx.strokeStyle='rgba(20,12,8,.85)';ctx.lineJoin='round';
   if(k==='heart'){ctx.fillStyle='#ff6b8a';ctx.beginPath();ctx.moveTo(x,y+u*.9);ctx.bezierCurveTo(x-u*1.7,y-u*.2,x-u*.6,y-u*1.5,x,y-u*.45);ctx.bezierCurveTo(x+u*.6,y-u*1.5,x+u*1.7,y-u*.2,x,y+u*.9);ctx.stroke();ctx.fill()}
   else if(k==='sweat'||k==='tear'){ctx.fillStyle=k==='tear'?'#6fb8ff':'#a8e4ff';ctx.beginPath();ctx.moveTo(x,y-u);ctx.quadraticCurveTo(x+u*.75,y+u*.05,x+u*.6,y+u*.35);ctx.arc(x,y+u*.35,u*.6,0,Math.PI);ctx.quadraticCurveTo(x-u*.75,y+u*.05,x,y-u);ctx.stroke();ctx.fill()}
+  else if(k==='crown'){ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x-u,y+u*.55);ctx.lineTo(x-u*1.1,y-u*.6);ctx.lineTo(x-u*.45,y);ctx.lineTo(x,y-u*.85);ctx.lineTo(x+u*.45,y);ctx.lineTo(x+u*1.1,y-u*.6);ctx.lineTo(x+u,y+u*.55);ctx.closePath();ctx.stroke();ctx.fill()}
   else if(k==='note'){ctx.fillStyle='#ffe28a';ctx.beginPath();ctx.ellipse(x-u*.35,y+u*.6,u*.45,u*.35,-.4,0,TAU);ctx.moveTo(x+u*.05,y+u*.6);ctx.lineTo(x+u*.05,y-u);ctx.lineTo(x+u*.75,y-u*.6);ctx.lineTo(x+u*.75,y-u*.25);ctx.lineTo(x+u*.2,y-u*.55);ctx.lineTo(x+u*.2,y+u*.6);ctx.stroke();ctx.fill()}
   else{ctx.font=`800 ${u*(k==='!'?2.4:1.9)}px Nunito,sans-serif`;ctx.fillStyle=k==='!'?'#ffd84a':'#d6e6ff';
     if(k==='z'){const ph=(performance.now()/900+x*.01)%1;ctx.globalAlpha=1-ph*.6;ctx.strokeText('z',x+ph*u,y-ph*u*1.4);ctx.fillText('z',x+ph*u,y-ph*u*1.4);ctx.globalAlpha=1}
@@ -721,7 +763,8 @@ function draw(){
     ctx.fill();
     ctx.fillStyle='#8ff5c4';ctx.beginPath();for(const c of S.cr){if(!c.carry||!inV(c))continue;const bl=.55+c.sz*.16;ctx.rect(c.x-.22,c.y+.5-bl*.75-.45,.44,.44)}ctx.fill();
   }else{
-    for(const c of S.cr)if(inV(c))bug(ctx,c,TR[c.t].c);
+    for(const c of S.cr)if(!c.lead&&inV(c))bug(ctx,c,TR[c.t].c);
+    for(const c of S.cr)if(c.lead&&inV(c))bug(ctx,c,TR[c.t].c);
   }
   for(const f of S.fx){ctx.globalAlpha=Math.max(0,Math.min(1,f.l*1.5));ctx.fillStyle=f.c;const z=f.c==='#a97b52'||f.c==='#b88a5e'?.35:.8;ctx.fillRect(f.x-z/2,f.y-z/2,z,z)}ctx.globalAlpha=1;
   if(sel&&!sel.dead&&inV(sel)){const r=Math.max(1.6,9/s)+.15*Math.sin(performance.now()/200);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=Math.max(.12,2/s);ctx.setLineDash([.6,.4]);ctx.beginPath();ctx.arc(sel.x,sel.y,r,0,TAU);ctx.stroke();ctx.setLineDash([])}
@@ -731,6 +774,7 @@ function draw(){
     for(const c of S.cr){if(!inV(c))continue;
       const k=c.emo?c.emo.k:c.sleep>0?'z':c.E<.12*mE(c)?'sweat':null;if(!k)continue;
       icon(ctx,k,(c.x-vx)*s,(c.y-vy)*s-Math.max((.3+c.sz*.16)*s,3*d)-u*1.3,u);if(++n>400)break}}
+  if(sc<7)for(let t=0;t<NT;t++){const L=ldr(t);if(!L||!inV(L))continue;const u=Math.min(6,3+sc*.4)*d;icon(ctx,'crown',(L.x-vx)*s,(L.y-vy)*s-Math.max((.3+L.sz*.16)*s,3*d)-u*(sc>=3&&(L.emo||L.sleep>0)?3.6:1.4),u)}
   ctx.font=`800 ${12*d}px Nunito,sans-serif`;ctx.textAlign='center';ctx.lineWidth=1;
   for(let t=0;t<NT;t++){
     if(!S.cnt[t])continue;const H=S.home[t],g=H||S.site[t];
@@ -753,7 +797,7 @@ function doing(c){
   switch(c.mode){
     case'eat':return'Heading for fungus';case'fetch':return S.plenty[c.t]?'Stocking up the store while food is plentiful':'Gathering food for the store';case'haul':return'Carrying food home';
     case'storeEat':return'Going to eat from the store';case'sleepGo':return'Heading home to sleep';case'root':return'Digging for roots';
-    case'home':return H?'Digging out the home':S.site[c.t]?'Heading for the new home site':'Looking for a home';
+    case'home':return H?'Digging out the home':S.site[c.t]?(c.lead?'Leading the way to the new home site':'Heading for the new home site'):'Looking for a home';
     case'room':return'Carving a new room';case'build':return`Digging the ${S.proj[c.t]?.name||'big tunnel'}`;
   }
   return H?'Pottering around':'Wandering';
@@ -769,7 +813,8 @@ function updCard(){
   if(!sel||cardEl.hidden)return;const c=sel,dd=c.dead;
   cardEl.classList.toggle('gone',dd);
   $('cnm').textContent=(dd?'In memory of ':'')+c.name;
-  $('csub').textContent=`${dd?'One of the':'Of the'} ${TR[c.t].n} · ${dd?'lived to':'age'} ${yrs(c)}`;
+  const Hs=S.house[c.t],roy=Hs&&c.house===Hs.id;
+  $('csub').textContent=`${c.lead&&!dd?`Leader of the ${TR[c.t].n}`:`${dd?'One of the':'Of the'} ${TR[c.t].n}`}${roy&&!c.lead?`, royal blood (House of ${Hs.name})`:''} · ${dd?'lived to':'age'} ${yrs(c)}`;
   const e=Math.max(0,Math.min(1,c.E/mE(c))),st=S._st?.[c.t],pa=c.par?S.cr.find(o=>o.id===c.par):null;
   $('cdyn').innerHTML=`<p class="cs">${doing(c)}</p>${dd?'':`<div class="ce">Energy<div class="meter"><i style="width:${(e*100).toFixed(0)}%;background:var(--s${c.t})"></i></div></div>`}
     <div class="ctr">${TRAITS.map(q=>`<span>${q.n} <b>${c[q.k].toFixed(q.f)}</b>${st&&st.n?fmtD(c[q.k],st[q.k]):''}</span>`).join('')}</div>
@@ -827,6 +872,7 @@ function renderTribes(s){
     const tun=!o.n||!S.home[i]?.ok?'':p?`<div class="st"><b>${p.name}:</b> ${pct}% · ${S.wk[i]} digging · ${S.built[i]} built<div class="meter"><i style="width:${pct}%;background:var(--s${i})"></i></div></div>`:`<div class="st"><b>Big tunnels:</b> ${S.built[i]} built, planning the next</div>`;
     return`<div class="tribe"><h2>${symSvg(i)}${T.n}</h2>
     <div class="pop">${o.n}${o.n?'':' <small>extinct</small>'}</div>
+    ${o.n&&ldr(i)?(()=>{const L=ldr(i),Hs=S.house[i],h=heirOf(i);return`<div class="nb" style="margin-top:2px">Leader <button class="nm" data-id="${L.id}">${L.name}</button> · House of ${Hs.name}${Hs.n>1?`, ${ord(Hs.n)} ruler`:''}${h?`<br>Heir <button class="nm" data-id="${h.id}">${h.name}</button>`:''}</div>`})():''}
     ${o.n?`<div class="traits">${TRAITS.map(q=>`<span>${q.n} <b>${o[q.k].toFixed(q.f)}</b>${fmtD(o[q.k],BASE[q.k])}</span>`).join('')}</div>${homeLine(i,o)}${tun}
     <div class="nb">${nb('Eldest',o.old,`age ${o.old?yrs(o.old):0}`)}${nb('Most children',o.par,o.par?.kids)}${nb('Best digger',o.dig,`${o.dig?.dug} cells`)}</div>`:'<div class="traits"><span>No survivors</span></div>'}</div>`}).join('');
   document.getElementById('clock').textContent='Day '+day();
