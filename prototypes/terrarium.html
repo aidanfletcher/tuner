@@ -140,6 +140,10 @@ input[type=range]{width:130px;accent-color:var(--earth);height:44px}
 const GW=480,GH=240,N=GW*GH,BK=16,BW=Math.ceil(GW/BK),BH=Math.ceil(GH/BK),DT=1/30,CAP=2500;
 const SOLID=0,ROOT=1,BURROW=2,OPEN=3,DIGPEN=4,TUN_R=2.6,HOME_R=6,HOME_OK=3,SEP=64;
 const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
+// a dwarf lives 12 to 18 minutes and comes of age at 1; a ruler reigns 15 to 20 minutes
+const LIFE=[720,1080],REIGN=[900,1200],ADULT=60;
+// time between children: long, and longer still as the tribe grows, so tribes stay in the low hundreds
+const birthGap=n=>R(50,80)*(1+n/60);
 const BASE={sp:7,sz:3,sg:22,tw:.5};
 const TR=[{n:'Blues',s:'Blue',c:'#4b9bff',x:206},{n:'Ambers',s:'Amber',c:'#ffb81f',x:229},{n:'Violets',s:'Violet',c:'#9a7dff',x:252},{n:'Embers',s:'Ember',c:'#ff7a45',x:275}];
 const TRAITS=[{k:'sp',n:'Speed',lo:2,hi:16,f:1,d:'How fast they move'},{k:'sz',n:'Strength',lo:1.2,hi:7,f:1,d:'How fast they dig'},{k:'sg',n:'Sight',lo:6,hi:60,f:0,d:'How far they spot food'},{k:'tw',n:'Teamwork',lo:0,hi:1,f:2,d:'How often they help the tribe'}];
@@ -214,7 +218,7 @@ function nearestIn(bks,x,y,r){
 let S,fert=1,speed=1,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,tool=null,sel=null,follow=false;
 function mk(t,x,y,g,E,age,par){
   g=g||{...BASE};
-  const c={t,x,y,sp:g.sp,sz:g.sz,sg:g.sg,tw:g.tw,cost:cost(g),E:E??mE(g)*.6,age:age||0,life:R(110,160),cool:R(3,8),
+  const c={t,x,y,sp:g.sp,sz:g.sz,sg:g.sg,tw:g.tw,cost:cost(g),E:E??mE(g)*.6,age:age||0,life:R(...LIFE),cool:R(20,60),
     role:0,mode:'',tx:x,ty:y,th:R(0,.3),nx:-1,ny:-1,px:-1,py:-1,work:0,hw:0,dead:false,tired:R(0,30),tlim:R(45,70),sleep:0,carry:0,
     id:++S.nid,name:nm(),par:par?par.id:0,house:par&&par.house===S.house[t]?.id?par.house:0,lead:false,parN:par?par.name:'',kids:0,dug:0,hauled:0,tun:0,log:[],
     ph:R(0,TAU),fd:Math.random()<.5?1:-1,dg:0,emo:null,mourn:0,hop:0,zx:-1,zy:0,job:pickJob(t)};
@@ -259,7 +263,7 @@ function freshS(){
 function newWorld(){
   gen();
   S=freshS();
-  TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-6,6),122);S.cr.push(mk(t,x,y,null,null,R(0,15)))}});
+  TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-6,6),122);S.cr.push(mk(t,x,y,null,null,R(ADULT,240)))}});
   for(let k=0;k<4000;k++){const i=openList[(Math.random()*openList.length)|0];if(floorAt(i))addFood(i)}
   chron(-1,'Four tribes woke in the great cavern, as alike as four drops of water');
   for(let t=0;t<NT;t++){const e=elect(t);chron(t,`The ${TR[t].n} chose ${e.name} as their leader`)}
@@ -286,10 +290,10 @@ const byId=id=>id?S.cr.find(c=>c.id===id&&!c.dead):null;
 const ldr=t=>byId(S.lead[t]);
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 function leader(t){const L=ldr(t);return L&&[L.x,L.y]}
-function crown(t,c){const o=ldr(t);if(o)o.lead=false;S.lead[t]=c.id;c.lead=true;c.life=Math.max(c.life,c.age+R(50,80));c.house=S.house[t].id;S.house[t].n++}
+function crown(t,c){const o=ldr(t);if(o)o.lead=false;S.lead[t]=c.id;c.lead=true;c.life=Math.max(c.life,c.age+R(...REIGN));c.house=S.house[t].id;S.house[t].n++}
 function elect(t){
   let b=null,bs=-1e9;
-  for(const c of S.cr)if(c.t===t&&!c.dead){const sc=c.sz/3+c.sg/22+c.sp/7+c.tw*2+Math.min(c.age,80)/80+Math.random()*.6;if(sc>bs){bs=sc;b=c}}
+  for(const c of S.cr)if(c.t===t&&!c.dead){const sc=c.sz/3+c.sg/22+c.sp/7+c.tw*2+Math.min(c.age,300)/300+Math.random()*.6;if(sc>bs){bs=sc;b=c}}
   if(!b)return null;
   S.house[t]={id:++S.hid,name:b.name,n:0};crown(t,b);
   const ids=new Set([b.id]);let more=true;
@@ -544,6 +548,12 @@ function think(c){
   if(!ok){const g=H||S.site[c.t];if(g){c.role=0;c.mode='home';c.tx=g.x;c.ty=g.y;return}}
   if(c.job==null)c.job=pickJob(c.t);
   const j=c.job;
+  // a settled ruler holds court at home and is fed first from the store
+  if(c.lead&&ok){
+    if(c.E<.75*cap&&H.store>0){c.mode='storeEat';c.tx=H.x;c.ty=H.y+H.r*.5;return}
+    if(c.E<.5*cap&&goEat(c))return;
+    if(c.mode==='court'&&Math.hypot(c.tx-c.x,c.ty-c.y)>1)return;
+    c.mode='court';c.tx=H.x+R(-H.r*1.3,H.r*1.3);c.ty=H.y+H.r*.5;c.th=R(2,5);return}
   // builders keep the home growing; idle diggers lend a hand
   if(ok&&H.r<HOME_R&&c.E>.5*cap&&(j===BUILD||j===DIG&&!p&&Math.random()<.5)){c.mode='home';c.tx=H.x;c.ty=H.y;return}
   if(j===DIG&&ok){
@@ -636,7 +646,7 @@ function step(){
   const fwk=blank(0),wk=blank(0),hwk=blank(0),wsz=blank(0),born=[],se=blank(0);for(const c of S.cr)if(c.mode==='storeEat'&&c.sleep<=0)se[c.t]++;S.se=se;let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
   for(const c of S.cr){
     if(c.dead)continue;
-    const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t],trek=!(H&&H.ok);let burn=c.cost*(.45+.55*kk);
+    const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t],trek=!(H&&H.ok);let burn=c.cost*(.45+.55*kk)*(c.lead?.6:1);
     // on the trek to a new home they live off travel rations: hungry, but nobody starves before the home is built
     if(trek&&c.E<.4*cap)c.E=.4*cap;
     c.age+=dt;c.cool-=dt;c.work=0;
@@ -676,7 +686,7 @@ function step(){
       case'wander':if(cx===(c.tx|0)&&cy===(c.ty|0))stay=true;break;
       case'tend':{const f=farmById(c.fm);if(!f||!f.ok){c.th=0;break}if(Math.abs(c.x-c.tx)<1.2&&Math.abs(c.y-c.ty)<1.5){stay=true;f.tn++;c.dg=.2;burn*=1.15}break}
       case'farmbuild':{const f=farmById(c.fm);if(!f||f.ok){c.th=0;break}if(Math.abs(c.x-c.tx)<2.5&&Math.abs(c.y-c.ty)<2.5){stay=true;fwk[c.t]++;c.dg=.2;burn*=1.3}break}
-      case'guard':case'patrol':if(Math.hypot(c.tx-c.x,c.ty-c.y)<1.2)stay=true;break;
+      case'guard':case'patrol':case'court':if(Math.hypot(c.tx-c.x,c.ty-c.y)<1.2)stay=true;break;
     }
     if(!stay){
       // the pathing is greedy, so a dwarf can get caught in a pit with open air between it and the way out.
@@ -708,8 +718,8 @@ function step(){
     c.E-=burn*dt;
     if(c.E<.2*cap&&!c.hg){c.hg=1;log(c,'Went hungry')}
     if(c.E<=0||c.age>c.life){kill(c,c.E<=0?'starve':'old');if(c.carry)addFood(ci);continue}
-    if(c.E>(.42+.26*kk)*cap&&c.age>10&&c.cool<=0&&n<CAP){
-      c.E*=.5;c.cool=8;n++;
+    if(c.E>(.42+.26*kk)*cap&&c.age>ADULT&&c.cool<=0&&n<CAP){
+      c.E*=.5;c.cool=birthGap(S.cnt[c.t]);n++;
       const tw=Math.max(.02,Math.min(1,c.tw+(Math.random()+Math.random()-1)*.08));
       const kid=mk(c.t,c.x,c.y,{sp:mut(c.sp,2,16),sz:mut(c.sz,1.2,7),sg:mut(c.sg,6,60),tw},c.E,0,c);born.push(kid);
       c.kids++;c.emo={k:'heart',t:1.6};
@@ -717,6 +727,10 @@ function step(){
     }
   }
   S.wk=wk;S.hwk=hwk;S.wsz=wsz;S.fwk=fwk;
+  // in hard times the tribe feeds its ruler: a well-fed dwarf close by (usually a bodyguard) shares its food
+  for(let t=0;t<NT;t++){const L=ldr(t);if(!L||L.dead||L.E>=.3*mE(L))continue;const cl=mE(L);
+    for(const o of S.cr){if(o.t!==t||o===L||o.dead||o.sleep>0||Math.abs(o.x-L.x)>4||Math.abs(o.y-L.y)>4)continue;const oc=mE(o);if(o.E<.55*oc)continue;
+      const g=Math.min(o.E-.4*oc,cl*.5-L.E);if(g<=0)continue;o.E-=g;L.E+=g;L.emo={k:'heart',t:1.5};if(!o.fedR){o.fedR=1;log(o,`Shared food with ${rtitle(t)} ${L.name}`)}if(L.E>=.5*cl)break}}
   bury();S.cr.push(...born);census();
   for(const g of S.graves)g.l-=dt;
   upHomes(dt);upProjects(dt);upFarms(dt);
@@ -770,7 +784,7 @@ function dwarves(ctx,list){
   // one geometry pass, then a handful of batched draw calls for every dwarf in view
   const G=list.map(c=>{
     const f=c.fd||1,u=.45+c.sz*.13,hop=c.hop>0?Math.abs(Math.sin(c.hop*9))*.7:0,fy=c.y+.5-hop,hr=.29*u;
-    const hair=c.age>c.life*.72?GREY:HAIR[(c.id*7+3)%5],skin=SKIN[(c.id*13)%4],beard=1+Math.min(c.age,60)/90;
+    const hair=c.age>c.life*.72?GREY:HAIR[(c.id*7+3)%5],skin=SKIN[(c.id*13)%4],beard=1+Math.min(c.age,360)/540;
     const lie=c.sleep>0&&(c.zx<0||Math.abs(c.zx-c.x)+Math.abs(c.zy-c.y)<.2);
     if(lie){const by=fy-.22*u,hx=c.x+f*.42*u,hy=by-.02*u;
       // local head frame turned onto its back: forward points up, down points backwards
@@ -976,7 +990,7 @@ function doing(c){
     case'home':return H?'Digging out the home':S.site[c.t]?(c.lead?'Leading the way to the new home site':'Heading for the new home site'):'Looking for a home';
     case'room':return'Carving a new room';case'build':return`Digging the ${S.proj[c.t]?.name||'big tunnel'}`;
     case'tend':return'Tending the mushroom farm';case'farmbuild':return'Building a farm';
-    case'guard':{const L=ldr(c.t);return L?`Guarding ${rtitle(c.t)} ${L.name}`:'Standing guard'}case'patrol':return'Patrolling the territory';
+    case'court':return'Holding court at home';case'guard':{const L=ldr(c.t);return L?`Guarding ${rtitle(c.t)} ${L.name}`:'Standing guard'}case'patrol':return'Patrolling the territory';
   }
   return H?'Pottering around':'Wandering';
 }
