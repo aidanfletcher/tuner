@@ -106,7 +106,7 @@ input[type=range]{width:130px;accent-color:var(--earth);height:44px}
 <div class="bar">
   <div class="grp"><button id="pause" aria-pressed="false">Pause</button>
     <span>Speed</span><button class="spd" data-s="1" aria-pressed="true">1×</button><button class="spd" data-s="3" aria-pressed="false">3×</button><button class="spd" data-s="8" aria-pressed="false">8×</button></div>
-  <label class="sl" for="fert">Fertility <input id="fert" type="range" min="0.2" max="2" step="0.1" value="1"> <output id="fertv">1.0×</output></label>
+  <label class="sl" for="fert">Fertility <input id="fert" type="range" min="0.2" max="4" step="0.1" value="1"> <output id="fertv">1.0×</output></label>
   <div class="grp"><span>Zoom</span><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button><button id="zfit">Whole map</button></div>
   <button id="reset">New world</button>
 </div>
@@ -162,6 +162,8 @@ const STAR=(()=>{let s='';for(let i=0;i<10;i++){const r=i%2?4.2:9.6,a=-Math.PI/2
 const SYM=['M0-8A8 8 0 1 1 0 8A8 8 0 1 1 0-8Z','M0-9L9 7H-9Z','M0-10L8 0L0 10L-8 0Z',STAR,'M-3-9H3V-3H9V3H3V9H-3V3H-9V-3H-3Z','M-9-7L0 1L9-7V0L0 8L-9 0Z','M2-8.5A8.5 8.5 0 0 0 2 8.5A3.5 8.5 0 0 1 2-8.5Z','M0-8.5A8.5 8.5 0 1 1 0 8.5A8.5 8.5 0 1 1 0-8.5ZM0-4A4 4 0 1 1 0 4A4 4 0 1 1 0-4Z'];
 const SYMP=SYM.map(d=>new Path2D(d));
 const symSvg=t=>`<svg class="sy" viewBox="-10 -10 20 20" aria-hidden="true"><path fill-rule="evenodd" fill="var(--s${t})" d="${SYM[S.sym[t]]}"/></svg>`;
+const RANKS=[{min:0,n:'Band',r:'Elder'},{min:25,n:'Clan',r:'Chief'},{min:75,n:'Tribe',r:'Chief'},{min:150,n:'Chiefdom',r:'High Chief'},{min:250,n:'Kingdom',r:'Monarch'},{min:500,n:'Empire',r:'Sovereign'}];
+const rk=t=>RANKS[S.rank?.[t]??1],tname=t=>`${TR[t].s} ${rk(t).n}`,rtitle=t=>rk(t).r;
 const ROM=['','','II','III','IV','V','VI','VII','VIII','IX','X'];
 const CAUSE={starve:'Starved',old:'Died of old age',cave:'Was buried in a cave-in',plague:'Died of plague'};
 const CAUSE_C={starve:'starved',old:'died of old age',cave:'was buried in a cave-in',plague:'died of plague'};
@@ -246,7 +248,7 @@ const blank=v=>TR.map(()=>v);
 function freshS(){
   const sy=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(Math.random()*(i+1))|0;[sy[i],sy[j]]=[sy[j],sy[i]]}
   return{t:0,cr:[],nid:0,proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:blank(30),home:blank(null),site:blank(null),
-    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null)};
+    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1)};
 }
 function newWorld(){
   gen();
@@ -301,11 +303,11 @@ function succeed(t){
   let k=null,r=null;for(const c of S.cr){if(c.t!==t||c.house!==H.id)continue;if(c.par===d.id&&(!k||c.age>k.age))k=c;if(!r||c.age>r.age)r=c}
   const h=k||r;
   if(h){crown(t,h);log(h,`Became leader of the ${n} after ${d.name} died`);
-    chron(t,`Leader ${d.name} ${how}. ${k?'Their eldest child':'Their kin'} ${h.name} now leads, the ${ord(H.n)} ruler of the House of ${H.name}`);
+    chron(t,`${rtitle(t)} ${d.name} ${how}. ${k?'Their eldest child':'Their kin'} ${h.name} now leads, the ${ord(H.n)} ruler of the House of ${H.name}`);
     for(const c of S.cr)if(c.t===t&&c.house===H.id&&c!==h)log(c,`${h.name} became leader`);
   }else{
     const e=elect(t);if(!e)return;
-    chron(t,`Leader ${d.name} ${how} ${d.kids?'and the royal line died out':'without children'}. The ${n} elected ${e.name}, founding the House of ${e.name}`);
+    chron(t,`${rtitle(t)} ${d.name} ${how} ${d.kids?'and the royal line died out':'without children'}. The ${n} elected ${e.name}, founding the House of ${e.name}`);
   }
 }
 function pickSite(t,relax,why,lvl=relax?1:0){
@@ -436,7 +438,7 @@ function upProjects(dt){
     if(p&&!S.cnt[t]){S.proj[t]=null;if(p.pocket>=0)pockets[p.pocket].claimed=-1;continue}
     if(!p){if(S.home[t]?.ok&&(S.pt[t]-=dt)<=0){S.pt[t]=R(6,12);planTunnel(t)}continue}
     const w=S.wk[t];
-    if(w>0){let sz=0,k=0;for(const c of S.cr)if(c.t===t&&c.work){sz+=c.sz;k++}if(k)p.f+=.1*Math.pow(w,.85)*(sz/k/3)*dt;
+    if(w>0){p.f+=.1*Math.pow(w,.85)*(S.wsz[t]/w/3)*dt;
       if(Math.random()<.25&&S.fx.length<400){const[fx,fy]=frontOf(p);S.fx.push({x:fx+R(-2,2),y:fy+R(-2,1),vx:R(-4,4),vy:R(-7,-2),l:.6,c:'#b88a5e'})}}
     const LA=Math.ceil(TUN_R/.7)+2;
     while(Math.floor(p.f)+LA<p.pts.length){const[q,r]=p.pts[Math.floor(p.f)+LA];if(type[idx(q|0,r|0)]===OPEN)p.f+=1;else break}
@@ -538,14 +540,19 @@ function census(){
   for(let t=0;t<NT;t++){
     if(S.cnt[t]&&!ldr(t))succeed(t);
     if(prev[t]>0&&!S.cnt[t])chron(t,`The ${TR[t].n} are gone. The last of them was ${S.lastDead[t]||'nameless'}`);
-    for(const m of[50,100,200,400])if(S.cnt[t]>=m&&S.ms[t]<m){S.ms[t]=m;chron(t,`The ${TR[t].n} now number ${m}`)}
+    if(S.cnt[t]){let r=S.rank[t];const was=tname(t);
+      while(r<RANKS.length-1&&S.cnt[t]>=RANKS[r+1].min)r++;
+      while(r>0&&S.cnt[t]<RANKS[r].min*.85)r--;
+      if(r!==S.rank[t]){const up=r>S.rank[t];S.rank[t]=r;
+        chron(t,up?`The ${was} grew into the ${tname(t)}, ${S.cnt[t]} strong`:`The ${was} dwindled to a ${rk(t).n}`);
+        const L=ldr(t);if(L)log(L,`Now ${rtitle(t)} of the ${tname(t)}`);if(up)celebrate(t,S.home[t]?.x??L?.x??0,S.home[t]?.y??L?.y??0,18)}}
   }
 }
 function step(){
   const dt=DT;S.t+=dt;
   S.facc+=fert*openList.length*.15*dt;
   while(S.facc>=1){S.facc--;if(nFood>4000||!openList.length)break;const i=openList[(Math.random()*openList.length)|0];if(type[i]===OPEN&&floorAt(i))addFood(i)}
-  const wk=blank(0),hwk=blank(0),born=[],se=blank(0);for(const c of S.cr)if(c.mode==='storeEat'&&c.sleep<=0)se[c.t]++;S.se=se;let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
+  const wk=blank(0),hwk=blank(0),wsz=blank(0),born=[],se=blank(0);for(const c of S.cr)if(c.mode==='storeEat'&&c.sleep<=0)se[c.t]++;S.se=se;let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
   for(const c of S.cr){
     if(c.dead)continue;
     const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t];let burn=c.cost*(.45+.55*kk);
@@ -564,7 +571,7 @@ function step(){
     if(c.nx<0&&ct===OPEN&&!supported(cx,cy)){c.y=Math.min(GH-.5,c.y+16*dt);c.nx=-1;c.E-=burn*dt;if(c.E<=0)kill(c,'starve');continue}
     if(c.mourn>0){c.mourn-=dt;c.E-=burn*.6*dt;if(c.E<=0)kill(c,'starve');continue}
     if((c.th-=dt)<=0){c.th=.3+R(0,.15);think(c);if(c.sleep>0)continue}
-    const near=Math.abs(c.tx-c.x)<1&&Math.abs(c.ty-c.y)<1,atHome=H&&hdist(H,c.x,c.y)<H.r+1.5;
+    const near=Math.abs(c.tx-c.x)<1&&Math.abs(c.ty-c.y)<1,md=c.mode,atHome=(md==='haul'||md==='storeEat'||md==='sleepGo')&&H&&hdist(H,c.x,c.y)<H.r+1.5;
     let stay=false;
     switch(c.mode){
       case'eat':if(near&&foodAt[ci]){removeFood(ci);c.E=Math.min(cap,c.E+12);c.th=0;stay=true}break;
@@ -576,7 +583,7 @@ function step(){
       case'sleepGo':if(atHome){bed(c,H);stay=true}break;
       case'home':{const g=H||S.site[c.t];if(g&&Math.hypot((c.x-g.x)/(H?1.7:1),c.y-g.y)<(H?H.r+2:4)){stay=true;if(H&&H.r<HOME_R){c.hw=1;hwk[c.t]++;burn*=1.3;c.dg=.2}}break}
       case'room':{const rm=H&&H.rooms[H.rooms.length-1];if(!rm||rm.ok){c.th=0;break}if(Math.hypot((c.x-rm.x)/1.5,c.y-rm.y)<rm.r+2){stay=true;hwk[c.t]++;burn*=1.3;c.dg=.2}break}
-      case'build':if(Math.hypot(c.tx-c.x,c.ty-c.y)<TUN_R+2){c.work=1;wk[c.t]++;burn*=1.4;stay=true;c.dg=.2;S.proj[c.t]?.helpers.add(c.id)}break;
+      case'build':if(Math.hypot(c.tx-c.x,c.ty-c.y)<TUN_R+2){c.work=1;wk[c.t]++;wsz[c.t]+=c.sz;burn*=1.4;stay=true;c.dg=.2;S.proj[c.t]?.helpers.add(c.id)}break;
       case'wander':if(cx===(c.tx|0)&&cy===(c.ty|0))stay=true;break;
     }
     if(!stay){
@@ -608,7 +615,7 @@ function step(){
       if(c.kids===1)log(c,`Had a first child, ${kid.name}`);else if(c.kids%5===0)log(c,`Now a parent of ${c.kids}`);else if(c.kids<=3)log(c,`Had a child, ${kid.name}`);
     }
   }
-  S.wk=wk;S.hwk=hwk;
+  S.wk=wk;S.hwk=hwk;S.wsz=wsz;
   bury();S.cr.push(...born);census();
   for(const g of S.graves)g.l-=dt;
   upHomes(dt);upProjects(dt);
@@ -657,39 +664,50 @@ function banner(ctx,t,x,y,h,s){
   ctx.fillStyle=TR[t].c;ctx.beginPath();ctx.moveTo(x,by);ctx.quadraticCurveTo(x+w*.5,by-wv,x+w,by+wv);ctx.lineTo(x+w,by+hh+wv);ctx.quadraticCurveTo(x+w*.5,by+hh-wv,x,by+hh);ctx.fill();
   ctx.save();ctx.translate(x+w/2,by+hh/2);ctx.scale(.075,.075);ctx.fillStyle=OUT;ctx.fill(SYMP[S.sym[t]],'evenodd');ctx.restore();
 }
-function bug(ctx,c,col){
-  const f=c.fd||1,bl=.55+c.sz*.16,bh=bl*.52,L=.25+c.sp*.035,er=.06+c.sg*.004,al=.2+c.sg*.012;
-  const hop=c.hop>0?Math.abs(Math.sin(c.hop*9))*.7:0,fy=c.y+.5-hop;
-  ctx.lineWidth=.07;ctx.strokeStyle=OUT;
-  if(c.sleep>0&&(c.zx<0||Math.abs(c.zx-c.x)+Math.abs(c.zy-c.y)<.2)){
-    const br=1+.04*Math.sin(S.t*2+c.id);
-    ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(c.x-f*.05,fy-bh*.5*br,bl*.44,bh*.5*br,0,0,TAU);ctx.fill();ctx.stroke();
-    ctx.beginPath();ctx.arc(c.x+f*bl*.3,fy-bh*.32,bl*.19,0,TAU);ctx.fill();ctx.stroke();
-    ctx.lineWidth=.06;ctx.beginPath();ctx.moveTo(c.x+f*bl*.27,fy-bh*.38);ctx.lineTo(c.x+f*(bl*.27+er*1.6),fy-bh*.38);ctx.stroke();
-    return;
-  }
-  const by=fy-L*.75-bh*.45,dig=c.dg>0?Math.sin(S.t*28+c.id)*.12:0,ax=c.x-f*bl*.18;
-  ctx.beginPath();
-  for(let i=0;i<3;i++){
-    const hx=c.x+f*(i-1)*bl*.26,hy=by+bh*.25,p=c.ph+i*2.1,tx=hx+Math.sin(p)*L*.42+(i-1)*L*.3,ty=fy-Math.max(0,Math.cos(p))*L*.22;
-    ctx.moveTo(hx,hy);ctx.lineTo((hx+tx)/2+(i-1)*L*.12,hy-L*.18);ctx.lineTo(tx,ty);
-  }
-  ctx.lineWidth=.08;ctx.stroke();
-  ctx.lineWidth=.07;ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(ax,by,bl*.42,bh*.5,0,0,TAU);ctx.fill();
-  const ns=Math.round(c.tw*4);
-  if(ns){ctx.save();ctx.clip();ctx.strokeStyle='rgba(20,10,5,.4)';ctx.lineWidth=bl*.08;ctx.beginPath();
-    for(let j=0;j<ns;j++){const sx=ax-f*bl*(.05+j*.1);ctx.moveTo(sx,by-bh);ctx.lineTo(sx,by+bh)}ctx.stroke();ctx.restore()}
-  ctx.strokeStyle=OUT;ctx.lineWidth=.07;ctx.beginPath();ctx.ellipse(ax,by,bl*.42,bh*.5,0,0,TAU);ctx.stroke();
-  const hr=bl*.2,hx=c.x+f*bl*.3,hy=by-bh*.12+dig;
-  const wob=Math.sin(S.t*3+c.id)*.06;
-  ctx.lineWidth=.05;ctx.beginPath();
-  for(const o of[0,-.12]){const sx=hx+f*(hr*.2+o),sy=hy-hr*.8,ex=sx+f*al*.75,ey=sy-al*.75+wob;ctx.moveTo(sx,sy);ctx.quadraticCurveTo(sx+f*al*.1,sy-al*.8,ex,ey)}
+function bugs(ctx,list){
+  // one geometry pass, then a handful of batched draw calls for every creature in view
+  const G=list.map(c=>{
+    const f=c.fd||1,bl=.55+c.sz*.16,bh=bl*.52,L=.25+c.sp*.035,er=.06+c.sg*.004,al=.2+c.sg*.012;
+    const hop=c.hop>0?Math.abs(Math.sin(c.hop*9))*.7:0,fy=c.y+.5-hop;
+    const curl=c.sleep>0&&(c.zx<0||Math.abs(c.zx-c.x)+Math.abs(c.zy-c.y)<.2);
+    if(curl){const br=1+.04*Math.sin(S.t*2+c.id);return{c,f,bl,bh,er,curl,ax:c.x-f*.05,by:fy-bh*.5*br,rx:bl*.44,ry:bh*.5*br,hx:c.x+f*bl*.3,hy:fy-bh*.32,hr:bl*.19}}
+    const by=fy-L*.75-bh*.45,hr=bl*.2;
+    return{c,f,bl,bh,L,er,al,fy,by,ax:c.x-f*bl*.18,rx:bl*.42,ry:bh*.5,hx:c.x+f*bl*.3,hy:by-bh*.12+(c.dg>0?Math.sin(S.t*28+c.id)*.12:0),hr};
+  });
+  ctx.strokeStyle=OUT;ctx.lineJoin='round';
+  // legs
+  ctx.lineWidth=.08;ctx.beginPath();
+  for(const g of G){if(g.curl)continue;const{c,f,bl,bh,L,fy,by}=g;
+    for(let i=0;i<3;i++){const hx=c.x+f*(i-1)*bl*.26,hy=by+bh*.25,p=c.ph+i*2.1,tx=hx+Math.sin(p)*L*.42+(i-1)*L*.3,ty=fy-Math.max(0,Math.cos(p))*L*.22;
+      ctx.moveTo(hx,hy);ctx.lineTo((hx+tx)/2+(i-1)*L*.12,hy-L*.18);ctx.lineTo(tx,ty)}}
   ctx.stroke();
-  ctx.fillStyle=col;ctx.beginPath();ctx.arc(hx,hy,hr,0,TAU);ctx.fill();ctx.lineWidth=.07;ctx.stroke();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(hx+f*hr*.4,hy-hr*.15,er,0,TAU);ctx.fill();
-  ctx.fillStyle=OUT;ctx.beginPath();ctx.arc(hx+f*(hr*.4+er*.3),hy-hr*.15,er*.55,0,TAU);ctx.fill();
-  if(c.carry){ctx.fillStyle='#8ff5c4';ctx.fillRect(ax-.22,by-bh*.5-.5,.44,.44)}
-  if(c.lead){const cw=hr*2.3,chh=hr*1.4,x0=hx-cw/2,y0=hy-hr*.7;ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0-cw*.05,y0-chh);ctx.lineTo(x0+cw*.27,y0-chh*.45);ctx.lineTo(hx,y0-chh*1.15);ctx.lineTo(x0+cw*.73,y0-chh*.45);ctx.lineTo(x0+cw*1.05,y0-chh);ctx.lineTo(x0+cw,y0);ctx.closePath();ctx.fill();ctx.lineWidth=.04;ctx.strokeStyle=OUT;ctx.stroke()}
+  // antennae
+  ctx.lineWidth=.05;ctx.beginPath();
+  for(const g of G){if(g.curl)continue;const{c,f,al,hx,hy,hr}=g,wob=Math.sin(S.t*3+c.id)*.06;
+    for(const o of[0,-.12]){const sx=hx+f*(hr*.2+o),sy=hy-hr*.8;ctx.moveTo(sx,sy);ctx.quadraticCurveTo(sx+f*al*.1,sy-al*.8,sx+f*al*.75,sy-al*.75+wob)}}
+  ctx.stroke();
+  // bodies and heads, one fill per tribe
+  const shape=g=>{ctx.moveTo(g.ax+g.rx,g.by);ctx.ellipse(g.ax,g.by,g.rx,g.ry,0,0,TAU);ctx.moveTo(g.hx+g.hr,g.hy);ctx.arc(g.hx,g.hy,g.hr,0,TAU)};
+  for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of G)if(g.c.t===t)shape(g);ctx.fill()}
+  // teamwork stripes, kept inside the body without clipping
+  ctx.strokeStyle='rgba(20,10,5,.4)';ctx.beginPath();let lw=0;
+  for(const g of G){if(g.curl)continue;const n=Math.round(g.c.tw*4);lw+=g.bl;
+    for(let j=0;j<n;j++){const dx=g.bl*(.05+j*.1),q=1-(dx/g.rx)**2;if(q<=0)continue;const hh=g.ry*Math.sqrt(q)*.92,x=g.ax-g.f*dx;ctx.moveTo(x,g.by-hh);ctx.lineTo(x,g.by+hh)}}
+  ctx.lineWidth=G.length?lw/G.length*.08:.08;ctx.stroke();
+  // outlines
+  ctx.strokeStyle=OUT;ctx.lineWidth=.07;ctx.beginPath();for(const g of G)shape(g);ctx.stroke();
+  // eyes: open ones white with pupils, sleeping ones a closed line
+  ctx.fillStyle='#fff';ctx.beginPath();
+  for(const g of G){if(g.curl)continue;const x=g.hx+g.f*g.hr*.4,y=g.hy-g.hr*.15;ctx.moveTo(x+g.er,y);ctx.arc(x,y,g.er,0,TAU)}ctx.fill();
+  ctx.fillStyle=OUT;ctx.beginPath();
+  for(const g of G){if(g.curl)continue;const x=g.hx+g.f*(g.hr*.4+g.er*.3),y=g.hy-g.hr*.15,r=g.er*.55;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)}ctx.fill();
+  ctx.lineWidth=.06;ctx.beginPath();
+  for(const g of G){if(!g.curl)continue;const y=g.hy-g.bh*.06;ctx.moveTo(g.c.x+g.f*g.bl*.27,y);ctx.lineTo(g.c.x+g.f*(g.bl*.27+g.er*1.6),y)}ctx.stroke();
+  // carried food
+  ctx.fillStyle='#8ff5c4';ctx.beginPath();for(const g of G)if(g.c.carry&&!g.curl)ctx.rect(g.ax-.22,g.by-g.ry-.5,.44,.44);ctx.fill();
+  // crowns
+  for(const g of G){if(!g.c.lead||g.curl)continue;const{hx,hy,hr}=g,cw=hr*2.3,chh=hr*1.4,x0=hx-cw/2,y0=hy-hr*.7;
+    ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0-cw*.05,y0-chh);ctx.lineTo(x0+cw*.27,y0-chh*.45);ctx.lineTo(hx,y0-chh*1.15);ctx.lineTo(x0+cw*.73,y0-chh*.45);ctx.lineTo(x0+cw*1.05,y0-chh);ctx.lineTo(x0+cw,y0);ctx.closePath();ctx.fill();ctx.lineWidth=.04;ctx.strokeStyle=OUT;ctx.stroke()}
 }
 function icon(ctx,k,x,y,u){
   ctx.lineWidth=u*.35;ctx.strokeStyle='rgba(20,12,8,.85)';ctx.lineJoin='round';
@@ -742,14 +760,15 @@ function draw(){
     ctx.fillStyle=TR[g.t].c;ctx.beginPath();ctx.arc(g.x,g.y+.1,.1,0,TAU);ctx.fill()}
   ctx.globalAlpha=1;
   // creatures, three levels of detail
-  if(sc<3){
+  const vis=S.cr.filter(inV),lod=sc<3?0:sc<7||vis.length>700?1:2;
+  if(lod===0){
     const minR=1.5/s;
     for(const sl of[1,0]){ctx.globalAlpha=sl?.45:1;
       for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();
         for(const c of S.cr){if(c.t!==t||(c.sleep>0)!==!!sl||!inV(c))continue;const r=Math.max(.3+c.sz*.13,minR);ctx.moveTo(c.x+r,c.y);ctx.arc(c.x,c.y,r,0,TAU)}
         ctx.fill()}}
     ctx.globalAlpha=1;
-  }else if(sc<7){
+  }else if(lod===1){
     for(const sl of[1,0]){ctx.globalAlpha=sl?.6:1;
       for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();
         for(const c of S.cr){if(c.t!==t||(c.sleep>0)!==!!sl||!inV(c))continue;
@@ -763,8 +782,7 @@ function draw(){
     ctx.fill();
     ctx.fillStyle='#8ff5c4';ctx.beginPath();for(const c of S.cr){if(!c.carry||!inV(c))continue;const bl=.55+c.sz*.16;ctx.rect(c.x-.22,c.y+.5-bl*.75-.45,.44,.44)}ctx.fill();
   }else{
-    for(const c of S.cr)if(!c.lead&&inV(c))bug(ctx,c,TR[c.t].c);
-    for(const c of S.cr)if(c.lead&&inV(c))bug(ctx,c,TR[c.t].c);
+    bugs(ctx,vis);
   }
   for(const f of S.fx){ctx.globalAlpha=Math.max(0,Math.min(1,f.l*1.5));ctx.fillStyle=f.c;const z=f.c==='#a97b52'||f.c==='#b88a5e'?.35:.8;ctx.fillRect(f.x-z/2,f.y-z/2,z,z)}ctx.globalAlpha=1;
   if(sel&&!sel.dead&&inV(sel)){const r=Math.max(1.6,9/s)+.15*Math.sin(performance.now()/200);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=Math.max(.12,2/s);ctx.setLineDash([.6,.4]);ctx.beginPath();ctx.arc(sel.x,sel.y,r,0,TAU);ctx.stroke();ctx.setLineDash([])}
@@ -773,13 +791,13 @@ function draw(){
   if(sc>=3){const u=Math.min(6,2.5+sc*.25)*d;let n=0;
     for(const c of S.cr){if(!inV(c))continue;
       const k=c.emo?c.emo.k:c.sleep>0?'z':c.E<.12*mE(c)?'sweat':null;if(!k)continue;
-      icon(ctx,k,(c.x-vx)*s,(c.y-vy)*s-Math.max((.3+c.sz*.16)*s,3*d)-u*1.3,u);if(++n>400)break}}
+      icon(ctx,k,(c.x-vx)*s,(c.y-vy)*s-Math.max((.3+c.sz*.16)*s,3*d)-u*1.3,u);if(++n>160)break}}
   if(sc<7)for(let t=0;t<NT;t++){const L=ldr(t);if(!L||!inV(L))continue;const u=Math.min(6,3+sc*.4)*d;icon(ctx,'crown',(L.x-vx)*s,(L.y-vy)*s-Math.max((.3+L.sz*.16)*s,3*d)-u*(sc>=3&&(L.emo||L.sleep>0)?3.6:1.4),u)}
   ctx.font=`800 ${12*d}px Nunito,sans-serif`;ctx.textAlign='center';ctx.lineWidth=1;
   for(let t=0;t<NT;t++){
     if(!S.cnt[t])continue;const H=S.home[t],g=H||S.site[t];
     if(g){const sx=(g.x-vx)*s,sy=(g.y-vy)*s-((H?H.r:5)+2.5)*s-8*d;
-      chip(ctx,H?(H.ok?`${TR[t].n} home · ${H.store} food`:`${TR[t].n} building home`):`${TR[t].n} home site`,sx,sy,TR[t].c,d)}
+      chip(ctx,H?(H.ok?`${tname(t)} · ${H.store} food`:`${tname(t)} building home`):`${tname(t)} home site`,sx,sy,TR[t].c,d)}
     const p=S.proj[t];if(p&&S.wk[t]){const[fx,fy]=frontOf(p);chip(ctx,`${p.name} · ${S.wk[t]} digging`,(fx-vx)*s,(fy-vy)*s-(TUN_R+3)*s-6*d,TR[t].c,d)}
   }
   if(sel&&!sel.dead&&inV(sel)&&sc>=2){chip(ctx,sel.name,(sel.x-vx)*s,(sel.y-vy)*s+Math.max(2.2*s,16*d)+8*d,'#fff',d)}
@@ -814,7 +832,7 @@ function updCard(){
   cardEl.classList.toggle('gone',dd);
   $('cnm').textContent=(dd?'In memory of ':'')+c.name;
   const Hs=S.house[c.t],roy=Hs&&c.house===Hs.id;
-  $('csub').textContent=`${c.lead&&!dd?`Leader of the ${TR[c.t].n}`:`${dd?'One of the':'Of the'} ${TR[c.t].n}`}${roy&&!c.lead?`, royal blood (House of ${Hs.name})`:''} · ${dd?'lived to':'age'} ${yrs(c)}`;
+  $('csub').textContent=`${c.lead&&!dd?`${rtitle(c.t)} of the ${tname(c.t)}`:`${dd?'One of the':'Of the'} ${TR[c.t].n}`}${roy&&!c.lead?`, royal blood (House of ${Hs.name})`:''} · ${dd?'lived to':'age'} ${yrs(c)}`;
   const e=Math.max(0,Math.min(1,c.E/mE(c))),st=S._st?.[c.t],pa=c.par?S.cr.find(o=>o.id===c.par):null;
   $('cdyn').innerHTML=`<p class="cs">${doing(c)}</p>${dd?'':`<div class="ce">Energy<div class="meter"><i style="width:${(e*100).toFixed(0)}%;background:var(--s${c.t})"></i></div></div>`}
     <div class="ctr">${TRAITS.map(q=>`<span>${q.n} <b>${c[q.k].toFixed(q.f)}</b>${st&&st.n?fmtD(c[q.k],st[q.k]):''}</span>`).join('')}</div>
@@ -870,9 +888,9 @@ function renderTribes(s){
   tribesEl.innerHTML=TR.map((T,i)=>{const o=s[i],p=S.proj[i];
     const pct=p?Math.round(p.f/(p.pts.length-1)*100):0;
     const tun=!o.n||!S.home[i]?.ok?'':p?`<div class="st"><b>${p.name}:</b> ${pct}% · ${S.wk[i]} digging · ${S.built[i]} built<div class="meter"><i style="width:${pct}%;background:var(--s${i})"></i></div></div>`:`<div class="st"><b>Big tunnels:</b> ${S.built[i]} built, planning the next</div>`;
-    return`<div class="tribe"><h2>${symSvg(i)}${T.n}</h2>
+    return`<div class="tribe"><h2>${symSvg(i)}${o.n?tname(i):T.n}</h2>
     <div class="pop">${o.n}${o.n?'':' <small>extinct</small>'}</div>
-    ${o.n&&ldr(i)?(()=>{const L=ldr(i),Hs=S.house[i],h=heirOf(i);return`<div class="nb" style="margin-top:2px">Leader <button class="nm" data-id="${L.id}">${L.name}</button> · House of ${Hs.name}${Hs.n>1?`, ${ord(Hs.n)} ruler`:''}${h?`<br>Heir <button class="nm" data-id="${h.id}">${h.name}</button>`:''}</div>`})():''}
+    ${o.n&&ldr(i)?(()=>{const L=ldr(i),Hs=S.house[i],h=heirOf(i);return`<div class="nb" style="margin-top:2px">${rtitle(i)} <button class="nm" data-id="${L.id}">${L.name}</button> · House of ${Hs.name}${Hs.n>1?`, ${ord(Hs.n)} ruler`:''}${h?`<br>Heir <button class="nm" data-id="${h.id}">${h.name}</button>`:''}</div>`})():''}
     ${o.n?`<div class="traits">${TRAITS.map(q=>`<span>${q.n} <b>${o[q.k].toFixed(q.f)}</b>${fmtD(o[q.k],BASE[q.k])}</span>`).join('')}</div>${homeLine(i,o)}${tun}
     <div class="nb">${nb('Eldest',o.old,`age ${o.old?yrs(o.old):0}`)}${nb('Most children',o.par,o.par?.kids)}${nb('Best digger',o.dig,`${o.dig?.dug} cells`)}</div>`:'<div class="traits"><span>No survivors</span></div>'}</div>`}).join('');
   document.getElementById('clock').textContent='Day '+day();
@@ -995,7 +1013,7 @@ function frame(t){
   draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__sim={S:()=>S,step:n=>{for(let i=0;i<n;i++)step()},counts:()=>stats().map(o=>o.n),stats,select:id=>{const c=S.cr.find(o=>o.id===id);if(c)select(c)},sel:()=>sel};
+window.__sim={draw,mk:(t,x,y)=>S.cr.push(mk(t,x,y,null,null,R(0,40))),zoomTo:(z,x,y)=>{zoom=z;const v=view();vx=x-v.vw/2;vy=y-v.vh/2},S:()=>S,step:n=>{for(let i=0;i<n;i++)step()},counts:()=>stats().map(o=>o.n),stats,select:id=>{const c=S.cr.find(o=>o.id===id);if(c)select(c)},sel:()=>sel};
 }
 </script>
 </body>
