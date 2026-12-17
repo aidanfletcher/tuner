@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terrarium</title>
-<meta name="claude:search" content="An underground ant-farm style ecosystem simulation seen from the side: a huge block of dirt with a cavern in the middle, where four identical tribes of little bug-like creatures dig out to find territory, build home chambers to sleep in and store food, team up to carve wide tunnels, and slowly evolve apart. Every creature has a name, a family and a journal you can follow; the tribes fly banners, keep a chronicle of their history and mourn their dead. You zoom and pan, change fertility and speed, and play god with cave-ins, carving chambers, feasts and plague while charts track population and how far each tribe's traits have drifted. Like an ant farm, an artificial-life sandbox or a god game.">
+<meta name="claude:search" content="An underground ant-farm style ecosystem simulation seen from the side: a huge block of dirt with a cavern in the middle, where four identical tribes of little bearded dwarves dig out to find territory, build home chambers to sleep in and store food, team up to carve wide tunnels, and slowly evolve apart. Every creature has a name, a family and a journal you can follow; the tribes fly banners, keep a chronicle of their history and mourn their dead. You zoom and pan, change fertility and speed, and play god with cave-ins, carving chambers, feasts and plague while charts track population and how far each tribe's traits have drifted. Like an ant farm, an artificial-life sandbox or a god game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
@@ -288,7 +288,7 @@ function elect(t){
   S.house[t]={id:++S.hid,name:b.name,n:0};crown(t,b);
   const ids=new Set([b.id]);let more=true;
   while(more){more=false;for(const c of S.cr)if(c.t===t&&!ids.has(c.id)&&ids.has(c.par)){ids.add(c.id);c.house=b.house;more=true}}
-  log(b,`Chosen to lead the ${TR[t].n}`);
+  log(b,`Chosen as ${rtitle(t)} of the ${tname(t)}`);
   return b;
 }
 function heirOf(t){
@@ -298,13 +298,13 @@ function heirOf(t){
 }
 function succeed(t){
   const d=S.deadLead[t];S.deadLead[t]=null;const n=TR[t].n,H=S.house[t];
-  if(!d||!H){const e=elect(t);if(e)chron(t,`The ${n} chose ${e.name} as their leader`);return}
+  if(!d||!H){const e=elect(t);if(e)chron(t,`The ${n} chose ${e.name} as their ${rtitle(t)}`);return}
   const how=CAUSE_C[d.cause]||'died';
   let k=null,r=null;for(const c of S.cr){if(c.t!==t||c.house!==H.id)continue;if(c.par===d.id&&(!k||c.age>k.age))k=c;if(!r||c.age>r.age)r=c}
   const h=k||r;
-  if(h){crown(t,h);log(h,`Became leader of the ${n} after ${d.name} died`);
+  if(h){crown(t,h);log(h,`Became ${rtitle(t)} of the ${tname(t)} after ${d.name} died`);
     chron(t,`${rtitle(t)} ${d.name} ${how}. ${k?'Their eldest child':'Their kin'} ${h.name} now leads, the ${ord(H.n)} ruler of the House of ${H.name}`);
-    for(const c of S.cr)if(c.t===t&&c.house===H.id&&c!==h)log(c,`${h.name} became leader`);
+    for(const c of S.cr)if(c.t===t&&c.house===H.id&&c!==h)log(c,`${h.name} became ${rtitle(t)}`);
   }else{
     const e=elect(t);if(!e)return;
     chron(t,`${rtitle(t)} ${d.name} ${how} ${d.kids?'and the royal line died out':'without children'}. The ${n} elected ${e.name}, founding the House of ${e.name}`);
@@ -664,49 +664,74 @@ function banner(ctx,t,x,y,h,s){
   ctx.fillStyle=TR[t].c;ctx.beginPath();ctx.moveTo(x,by);ctx.quadraticCurveTo(x+w*.5,by-wv,x+w,by+wv);ctx.lineTo(x+w,by+hh+wv);ctx.quadraticCurveTo(x+w*.5,by+hh-wv,x,by+hh);ctx.fill();
   ctx.save();ctx.translate(x+w/2,by+hh/2);ctx.scale(.075,.075);ctx.fillStyle=OUT;ctx.fill(SYMP[S.sym[t]],'evenodd');ctx.restore();
 }
-function bugs(ctx,list){
-  // one geometry pass, then a handful of batched draw calls for every creature in view
+const HAIR=['#5b3a22','#8a5a2b','#b8572a','#2e2420','#d2a94e'],GREY='#cfc9c0',SKIN=['#f2c9a2','#e2ab7c','#c98d60','#9e6b47'],STEEL='#aab1bb',BOOT='#6e4a2c';
+function dwarves(ctx,list){
+  // one geometry pass, then a handful of batched draw calls for every dwarf in view
   const G=list.map(c=>{
-    const f=c.fd||1,bl=.55+c.sz*.16,bh=bl*.52,L=.25+c.sp*.035,er=.06+c.sg*.004,al=.2+c.sg*.012;
-    const hop=c.hop>0?Math.abs(Math.sin(c.hop*9))*.7:0,fy=c.y+.5-hop;
-    const curl=c.sleep>0&&(c.zx<0||Math.abs(c.zx-c.x)+Math.abs(c.zy-c.y)<.2);
-    if(curl){const br=1+.04*Math.sin(S.t*2+c.id);return{c,f,bl,bh,er,curl,ax:c.x-f*.05,by:fy-bh*.5*br,rx:bl*.44,ry:bh*.5*br,hx:c.x+f*bl*.3,hy:fy-bh*.32,hr:bl*.19}}
-    const by=fy-L*.75-bh*.45,hr=bl*.2;
-    return{c,f,bl,bh,L,er,al,fy,by,ax:c.x-f*bl*.18,rx:bl*.42,ry:bh*.5,hx:c.x+f*bl*.3,hy:by-bh*.12+(c.dg>0?Math.sin(S.t*28+c.id)*.12:0),hr};
+    const f=c.fd||1,u=.45+c.sz*.13,hop=c.hop>0?Math.abs(Math.sin(c.hop*9))*.7:0,fy=c.y+.5-hop,hr=.29*u;
+    const hair=c.age>c.life*.72?GREY:HAIR[(c.id*7+3)%5],skin=SKIN[(c.id*13)%4],beard=1+Math.min(c.age,60)/90;
+    const lie=c.sleep>0&&(c.zx<0||Math.abs(c.zx-c.x)+Math.abs(c.zy-c.y)<.2);
+    if(lie){const by=fy-.22*u,hx=c.x+f*.42*u,hy=by-.02*u;
+      // local head frame turned onto its back: forward points up, down points backwards
+      return{c,f,u,lie,hair,skin,beard,hr,hx,hy,bx:c.x-f*.05*u,by,rx:.4*u,ry:.2*u,P:(lx,ly)=>[hx-f*ly*hr,hy-lx*hr],hipx:c.x-f*.38*u,hipy:by+.05*u}}
+    const lg=u*(.26+c.sp*.012),hipy=fy-lg,bob=c.dg>0?Math.abs(Math.sin(S.t*14+c.id))*.06*u:0;
+    const hx=c.x+f*.06*u,hy=hipy-.76*u+bob;
+    return{c,f,u,lie,hair,skin,beard,hr,hx,hy,lg,fy,hipy,bx:c.x-f*.03*u,by:hipy-.28*u+bob*.5,rx:.33*u,ry:.34*u,P:(lx,ly)=>[hx+f*lx*hr,hy+ly*hr]};
   });
-  ctx.strokeStyle=OUT;ctx.lineJoin='round';
-  // legs
-  ctx.lineWidth=.08;ctx.beginPath();
-  for(const g of G){if(g.curl)continue;const{c,f,bl,bh,L,fy,by}=g;
-    for(let i=0;i<3;i++){const hx=c.x+f*(i-1)*bl*.26,hy=by+bh*.25,p=c.ph+i*2.1,tx=hx+Math.sin(p)*L*.42+(i-1)*L*.3,ty=fy-Math.max(0,Math.cos(p))*L*.22;
-      ctx.moveTo(hx,hy);ctx.lineTo((hx+tx)/2+(i-1)*L*.12,hy-L*.18);ctx.lineTo(tx,ty)}}
+  const poly=(g,pts)=>{const[a,b]=g.P(pts[0][0],pts[0][1]);ctx.moveTo(a,b);for(let i=1;i<pts.length;i++){const[x,y]=g.P(pts[i][0],pts[i][1]);ctx.lineTo(x,y)}ctx.closePath()};
+  ctx.lineJoin='round';ctx.lineCap='round';
+  // boots and legs
+  ctx.strokeStyle=BOOT;ctx.lineWidth=.17;ctx.beginPath();
+  for(const g of G){const{c,f,u}=g;
+    if(g.lie){for(const o of[-.08,.08]){ctx.moveTo(g.hipx,g.hipy+o*u);ctx.lineTo(g.hipx-f*.22*u,g.hipy+o*u-.04*u)}continue}
+    for(let i=0;i<2;i++){const p=c.ph+i*Math.PI,x0=c.x+(i-.5)*.12*u,tx=x0+Math.sin(p)*g.lg*.55,ty=g.fy-Math.max(0,Math.cos(p))*g.lg*.3-.05;
+      ctx.moveTo(x0,g.hipy);ctx.lineTo(tx,ty);ctx.lineTo(tx+f*.08*u,ty)}}
   ctx.stroke();
-  // antennae
-  ctx.lineWidth=.05;ctx.beginPath();
-  for(const g of G){if(g.curl)continue;const{c,f,al,hx,hy,hr}=g,wob=Math.sin(S.t*3+c.id)*.06;
-    for(const o of[0,-.12]){const sx=hx+f*(hr*.2+o),sy=hy-hr*.8;ctx.moveTo(sx,sy);ctx.quadraticCurveTo(sx+f*al*.1,sy-al*.8,sx+f*al*.75,sy-al*.75+wob)}}
-  ctx.stroke();
-  // bodies and heads, one fill per tribe
-  const shape=g=>{ctx.moveTo(g.ax+g.rx,g.by);ctx.ellipse(g.ax,g.by,g.rx,g.ry,0,0,TAU);ctx.moveTo(g.hx+g.hr,g.hy);ctx.arc(g.hx,g.hy,g.hr,0,TAU)};
-  for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of G)if(g.c.t===t)shape(g);ctx.fill()}
-  // teamwork stripes, kept inside the body without clipping
-  ctx.strokeStyle='rgba(20,10,5,.4)';ctx.beginPath();let lw=0;
-  for(const g of G){if(g.curl)continue;const n=Math.round(g.c.tw*4);lw+=g.bl;
-    for(let j=0;j<n;j++){const dx=g.bl*(.05+j*.1),q=1-(dx/g.rx)**2;if(q<=0)continue;const hh=g.ry*Math.sqrt(q)*.92,x=g.ax-g.f*dx;ctx.moveTo(x,g.by-hh);ctx.lineTo(x,g.by+hh)}}
-  ctx.lineWidth=G.length?lw/G.length*.08:.08;ctx.stroke();
-  // outlines
-  ctx.strokeStyle=OUT;ctx.lineWidth=.07;ctx.beginPath();for(const g of G)shape(g);ctx.stroke();
-  // eyes: open ones white with pupils, sleeping ones a closed line
-  ctx.fillStyle='#fff';ctx.beginPath();
-  for(const g of G){if(g.curl)continue;const x=g.hx+g.f*g.hr*.4,y=g.hy-g.hr*.15;ctx.moveTo(x+g.er,y);ctx.arc(x,y,g.er,0,TAU)}ctx.fill();
+  // tunics, one fill per tribe
+  const body=g=>{ctx.moveTo(g.bx+g.rx,g.by);ctx.ellipse(g.bx,g.by,g.rx,g.ry,0,0,TAU)};
+  for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of G)if(g.c.t===t)body(g);ctx.fill()}
+  // belts, wider for dwarves who pull together
+  ctx.strokeStyle='#3a2414';ctx.lineCap='butt';
+  for(const w of[0,1]){ctx.lineWidth=w?.13:.07;ctx.beginPath();
+    for(const g of G){if(g.lie||(g.c.tw>.55)!==!!w)continue;const y=g.by+g.ry*.35,hw=g.rx*Math.sqrt(1-.35*.35)*.97;ctx.moveTo(g.bx-hw,y);ctx.lineTo(g.bx+hw,y)}ctx.stroke()}
+  ctx.fillStyle='#e9c75a';ctx.beginPath();for(const g of G){if(g.lie)continue;const s=.07*g.u,x=g.bx+g.f*g.rx*.55,y=g.by+g.ry*.35;ctx.rect(x-s,y-s,2*s,2*s)}ctx.fill();
+  ctx.lineCap='round';ctx.strokeStyle=OUT;ctx.lineWidth=.07;ctx.beginPath();for(const g of G)body(g);ctx.stroke();
+  // faces
+  const head=g=>{ctx.moveTo(g.hx+g.hr,g.hy);ctx.arc(g.hx,g.hy,g.hr,0,TAU)};
+  for(const sk of SKIN){ctx.fillStyle=sk;ctx.beginPath();for(const g of G)if(g.skin===sk)head(g);ctx.fill()}
+  ctx.beginPath();for(const g of G)head(g);ctx.stroke();
+  // helmets, except on whoever wears the crown
+  const HELM=[[-1.12,-.3],[-1.04,-.68],[-.72,-1.02],[-.28,-1.18],[.2,-1.18],[.65,-1.02],[1,-.68],[1.12,-.3]];
+  ctx.fillStyle=STEEL;ctx.beginPath();for(const g of G)if(!g.c.lead)poly(g,HELM);ctx.fill();ctx.stroke();
+  ctx.lineWidth=.05;ctx.beginPath();for(const g of G){if(g.c.lead)continue;const[a,b]=g.P(-1.18,-.3),[x,y]=g.P(1.22,-.3);ctx.moveTo(a,b);ctx.lineTo(x,y)}ctx.stroke();
+  // beards, grouped by colour; longer with age
+  const beard=g=>{const L=g.beard;poly(g,[[1.02,.2],[1.08,.6],[.92,1.05*L],[.6,1.6*L],[.2,1.95*L],[-.1,1.45*L],[-.35,.85],[-.6,.3],[-.25,.32],[.35,.38]])};
+  for(const h of[...HAIR,GREY]){ctx.fillStyle=h;ctx.beginPath();for(const g of G)if(g.hair===h)beard(g);ctx.fill()}
+  ctx.lineWidth=.06;ctx.beginPath();for(const g of G)beard(g);ctx.stroke();
+  // noses
+  ctx.beginPath();const nose=g=>{const[x,y]=g.P(1,.18),r=g.hr*.36;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)};
+  for(const sk of SKIN){ctx.fillStyle=sk;ctx.beginPath();for(const g of G)if(g.skin===sk)nose(g);ctx.fill()}
+  ctx.beginPath();for(const g of G)nose(g);ctx.stroke();
+  // eyes: beady when awake, shut when asleep
   ctx.fillStyle=OUT;ctx.beginPath();
-  for(const g of G){if(g.curl)continue;const x=g.hx+g.f*(g.hr*.4+g.er*.3),y=g.hy-g.hr*.15,r=g.er*.55;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)}ctx.fill();
-  ctx.lineWidth=.06;ctx.beginPath();
-  for(const g of G){if(!g.curl)continue;const y=g.hy-g.bh*.06;ctx.moveTo(g.c.x+g.f*g.bl*.27,y);ctx.lineTo(g.c.x+g.f*(g.bl*.27+g.er*1.6),y)}ctx.stroke();
-  // carried food
-  ctx.fillStyle='#8ff5c4';ctx.beginPath();for(const g of G)if(g.c.carry&&!g.curl)ctx.rect(g.ax-.22,g.by-g.ry-.5,.44,.44);ctx.fill();
+  for(const g of G){if(g.lie)continue;const[x,y]=g.P(.42,.04),r=g.hr*(.14+g.c.sg*.004);ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)}ctx.fill();
+  ctx.lineWidth=.05;ctx.beginPath();for(const g of G){if(!g.lie)continue;const[a,b]=g.P(.3,-.06),[x,y]=g.P(.72,-.06);ctx.moveTo(a,b);ctx.lineTo(x,y)}ctx.stroke();
+  // arms, with a pick swung by anyone digging
+  const arm=G.filter(g=>!g.lie).map(g=>{const{c,f,u}=g,sx=g.bx+f*.04*u,sy=g.by-g.ry*.45;
+    const a=c.dg>0?-1.9+Math.abs(Math.sin(S.t*14+c.id))*2.2:.35*Math.sin(c.ph);   // angle from straight down, forward positive
+    const L=.36*u;return{g,sx,sy,a,ex:sx+f*Math.sin(a)*L,ey:sy+Math.cos(a)*L}});
+  ctx.strokeStyle=OUT;ctx.lineWidth=.14;ctx.beginPath();for(const m of arm){ctx.moveTo(m.sx,m.sy);ctx.lineTo(m.ex,m.ey)}ctx.stroke();
+  ctx.lineWidth=.07;for(let t=0;t<NT;t++){ctx.strokeStyle=TR[t].c;ctx.beginPath();for(const m of arm)if(m.g.c.t===t){ctx.moveTo(m.sx,m.sy);ctx.lineTo(m.ex,m.ey)}ctx.stroke()}
+  ctx.strokeStyle='#7a5230';ctx.lineWidth=.08;ctx.beginPath();const heads=[];
+  for(const m of arm){if(!(m.g.c.dg>0))continue;const f=m.g.f,u=m.g.u,dx=f*Math.sin(m.a),dy=Math.cos(m.a),L=.55*u,tx=m.ex+dx*L,ty=m.ey+dy*L;
+    ctx.moveTo(m.ex-dx*.1*u,m.ey-dy*.1*u);ctx.lineTo(tx,ty);heads.push([tx,ty,-dy,dx,u])}ctx.stroke();
+  ctx.strokeStyle=STEEL;ctx.lineWidth=.1;ctx.beginPath();
+  for(const[x,y,px,py,u]of heads){const k=.26*u;ctx.moveTo(x-px*k,y-py*k);ctx.quadraticCurveTo(x+(py)*.06,y-(px)*.06,x+px*k,y+py*k)}ctx.stroke();
+  ctx.fillStyle=SKIN[0];ctx.beginPath();for(const m of arm){const r=.07*m.g.u;ctx.moveTo(m.ex+r,m.ey);ctx.arc(m.ex,m.ey,r,0,TAU)}ctx.fill();
+  // carried food, held over the head
+  ctx.fillStyle='#8ff5c4';ctx.beginPath();for(const g of G)if(g.c.carry&&!g.lie)ctx.rect(g.hx-.22,g.hy-g.hr*1.2-.5,.44,.44);ctx.fill();
   // crowns
-  for(const g of G){if(!g.c.lead||g.curl)continue;const{hx,hy,hr}=g,cw=hr*2.3,chh=hr*1.4,x0=hx-cw/2,y0=hy-hr*.7;
+  for(const g of G){if(!g.c.lead||g.lie)continue;const{hx,hr}=g,hy=g.hy,cw=hr*1.9,chh=hr*1.2,x0=hx-cw/2,y0=hy-hr*.7;
     ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0-cw*.05,y0-chh);ctx.lineTo(x0+cw*.27,y0-chh*.45);ctx.lineTo(hx,y0-chh*1.15);ctx.lineTo(x0+cw*.73,y0-chh*.45);ctx.lineTo(x0+cw*1.05,y0-chh);ctx.lineTo(x0+cw,y0);ctx.closePath();ctx.fill();ctx.lineWidth=.04;ctx.strokeStyle=OUT;ctx.stroke()}
 }
 function icon(ctx,k,x,y,u){
@@ -760,7 +785,7 @@ function draw(){
     ctx.fillStyle=TR[g.t].c;ctx.beginPath();ctx.arc(g.x,g.y+.1,.1,0,TAU);ctx.fill()}
   ctx.globalAlpha=1;
   // creatures, three levels of detail
-  const vis=S.cr.filter(inV),lod=sc<3?0:sc<7||vis.length>700?1:2;
+  const vis=S.cr.filter(inV),lod=sc<3?0:sc<7||vis.length>400?1:2;
   if(lod===0){
     const minR=1.5/s;
     for(const sl of[1,0]){ctx.globalAlpha=sl?.45:1;
@@ -769,20 +794,19 @@ function draw(){
         ctx.fill()}}
     ctx.globalAlpha=1;
   }else if(lod===1){
-    for(const sl of[1,0]){ctx.globalAlpha=sl?.6:1;
-      for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();
-        for(const c of S.cr){if(c.t!==t||(c.sleep>0)!==!!sl||!inV(c))continue;
-          const bl=.55+c.sz*.16,f=c.fd,hop=c.hop>0?Math.abs(Math.sin(c.hop*9))*.7:0,fy=c.y+.5-hop;
-          if(sl){ctx.moveTo(c.x+bl*.45,fy-bl*.25);ctx.ellipse(c.x,fy-bl*.25,bl*.45,bl*.25,0,0,TAU);continue}
-          const by=fy-bl*.45;ctx.moveTo(c.x-f*bl*.15+bl*.42,by);ctx.ellipse(c.x-f*bl*.15,by,bl*.42,bl*.27,0,0,TAU);
-          ctx.moveTo(c.x+f*bl*.32+bl*.21,by-bl*.06);ctx.arc(c.x+f*bl*.32,by-bl*.06,bl*.21,0,TAU)}
-        ctx.fill()}}
-    ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.beginPath();
-    for(const c of S.cr){if(c.sleep>0||!inV(c))continue;const bl=.55+c.sz*.16,hop=c.hop>0?Math.abs(Math.sin(c.hop*9))*.7:0,ex=c.x+c.fd*bl*.4,ey=c.y+.5-hop-bl*.55,r=.06+c.sg*.004;ctx.moveTo(ex+r,ey);ctx.arc(ex,ey,r,0,TAU)}
-    ctx.fill();
-    ctx.fillStyle='#8ff5c4';ctx.beginPath();for(const c of S.cr){if(!c.carry||!inV(c))continue;const bl=.55+c.sz*.16;ctx.rect(c.x-.22,c.y+.5-bl*.75-.45,.44,.44)}ctx.fill();
+    // simple dwarves: tunic, face, helmet and beard, a few fills in total
+    const D=[];for(const c of vis){const u=.45+c.sz*.13,hop=c.hop>0?Math.abs(Math.sin(c.hop*9))*.7:0,fy=c.y+.5-hop,sl=c.sleep>0;
+      D.push(sl?{c,sl,bx:c.x,by:fy-.2*u,rx:.42*u,ry:.2*u,hx:c.x+c.fd*.42*u,hy:fy-.22*u,hr:.24*u,u}:{c,sl,bx:c.x,by:fy-.52*u,rx:.33*u,ry:.38*u,hx:c.x+c.fd*.06*u,hy:fy-1.0*u,hr:.29*u,u})}
+    ctx.fillStyle=BOOT;ctx.beginPath();for(const d of D)if(!d.sl)ctx.rect(d.bx-.24*d.u,d.by+d.ry*.6,.48*d.u,.36*d.u);ctx.fill();
+    for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const d of D)if(d.c.t===t){ctx.moveTo(d.bx+d.rx,d.by);ctx.ellipse(d.bx,d.by,d.rx,d.ry,0,0,TAU)}ctx.fill()}
+    ctx.fillStyle=SKIN[1];ctx.beginPath();for(const d of D){ctx.moveTo(d.hx+d.hr,d.hy);ctx.arc(d.hx,d.hy,d.hr,0,TAU)}ctx.fill();
+    ctx.fillStyle=STEEL;ctx.beginPath();for(const d of D)if(!d.sl){ctx.moveTo(d.hx+d.hr*1.1,d.hy);ctx.arc(d.hx,d.hy,d.hr*1.1,Math.PI,TAU)}ctx.fill();
+    ctx.fillStyle=HAIR[1];ctx.beginPath();for(const d of D){const f=d.c.fd;
+      if(d.sl){ctx.moveTo(d.hx+d.hr*.9,d.hy-d.hr*.3);ctx.lineTo(d.hx,d.hy-d.hr*1.9);ctx.lineTo(d.hx-d.hr*.9,d.hy-d.hr*.3)}
+      else{ctx.moveTo(d.hx+f*d.hr*1.05,d.hy);ctx.lineTo(d.hx+f*d.hr*.2,d.hy+d.hr*2.1);ctx.lineTo(d.hx-f*d.hr*.6,d.hy+d.hr*.3)}}ctx.fill();
+    ctx.fillStyle='#8ff5c4';ctx.beginPath();for(const d of D)if(d.c.carry&&!d.sl)ctx.rect(d.hx-.22,d.hy-d.hr-.6,.44,.44);ctx.fill();
   }else{
-    bugs(ctx,vis);
+    dwarves(ctx,vis);
   }
   for(const f of S.fx){ctx.globalAlpha=Math.max(0,Math.min(1,f.l*1.5));ctx.fillStyle=f.c;const z=f.c==='#a97b52'||f.c==='#b88a5e'?.35:.8;ctx.fillRect(f.x-z/2,f.y-z/2,z,z)}ctx.globalAlpha=1;
   if(sel&&!sel.dead&&inV(sel)){const r=Math.max(1.6,9/s)+.15*Math.sin(performance.now()/200);ctx.strokeStyle='rgba(255,255,255,.95)';ctx.lineWidth=Math.max(.12,2/s);ctx.setLineDash([.6,.4]);ctx.beginPath();ctx.arc(sel.x,sel.y,r,0,TAU);ctx.stroke();ctx.setLineDash([])}
