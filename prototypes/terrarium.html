@@ -141,7 +141,7 @@ const GW=480,GH=240,N=GW*GH,BK=16,BW=Math.ceil(GW/BK),BH=Math.ceil(GH/BK),DT=1/3
 const SOLID=0,ROOT=1,BURROW=2,OPEN=3,DIGPEN=4,TUN_R=2.6,HOME_R=6,HOME_OK=3,SEP=64;
 const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
 const BASE={sp:7,sz:3,sg:22,tw:.5};
-const TR=[{n:'Blues',s:'Blue',c:'#4b9bff',x:165},{n:'Ambers',s:'Amber',c:'#ffb81f',x:215},{n:'Violets',s:'Violet',c:'#9a7dff',x:265},{n:'Embers',s:'Ember',c:'#ff7a45',x:315}];
+const TR=[{n:'Blues',s:'Blue',c:'#4b9bff',x:206},{n:'Ambers',s:'Amber',c:'#ffb81f',x:229},{n:'Violets',s:'Violet',c:'#9a7dff',x:252},{n:'Embers',s:'Ember',c:'#ff7a45',x:275}];
 const TRAITS=[{k:'sp',n:'Speed',lo:2,hi:16,f:1,d:'How fast they move'},{k:'sz',n:'Strength',lo:1.2,hi:7,f:1,d:'How fast they dig'},{k:'sg',n:'Sight',lo:6,hi:60,f:0,d:'How far they spot food'},{k:'tw',n:'Teamwork',lo:0,hi:1,f:2,d:'How often they help the tribe'}];
 const NT=TR.length;
 const cost=g=>.75*(.3+.04*g.sz*g.sz+.03*g.sp+.012*g.sg);
@@ -231,12 +231,12 @@ function gen(){
   for(let i=0;i<N;i++)noise[i]=Math.random()*255;
   const ph=R(0,TAU);
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
-    const dx=(x-240)/96,dy=(y-122)/30,w=1+.14*Math.sin(x/9+ph)+.09*Math.sin(x/4.3+y/5)+.06*Math.sin(y/3+x/11);
+    const dx=(x-240)/54,dy=(y-122)/19,w=1+.14*Math.sin(x/9+ph)+.09*Math.sin(x/4.3+y/5)+.06*Math.sin(y/3+x/11);
     if(dx*dx+dy*dy<w)type[idx(x,y)]=OPEN;
   }
   pockets=[];
   for(let k=0;k<60;k++){
-    let x0,y0;do{x0=R(8,GW-8);y0=R(6,GH-6)}while(Math.hypot((x0-240)/112,(y0-122)/44)<1.1);
+    let x0,y0;do{x0=R(8,GW-8);y0=R(6,GH-6)}while(Math.hypot((x0-240)/70,(y0-122)/32)<1.1);
     const r=R(2.5,5.5),p={x:x0,y:y0,left:0,claimed:-1};
     for(let y=Math.floor(y0-r);y<=y0+r;y++)for(let x=Math.floor(x0-r);x<=x0+r;x++){
       if(x<0||y<0||x>=GW||y>=GH)continue;const i=idx(x,y);
@@ -257,7 +257,7 @@ function freshS(){
 function newWorld(){
   gen();
   S=freshS();
-  TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-10,10),122);S.cr.push(mk(t,x,y,null,null,R(0,15)))}});
+  TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-6,6),122);S.cr.push(mk(t,x,y,null,null,R(0,15)))}});
   for(let k=0;k<4000;k++){const i=openList[(Math.random()*openList.length)|0];if(floorAt(i))addFood(i)}
   chron(-1,'Four tribes woke in the great cavern, as alike as four drops of water');
   for(let t=0;t<NT;t++){const e=elect(t);chron(t,`The ${TR[t].n} chose ${e.name} as their leader`)}
@@ -314,22 +314,34 @@ function succeed(t){
     chron(t,`${rtitle(t)} ${d.name} ${how} ${d.kids?'and the royal line died out':'without children'}. The ${n} elected ${e.name}, founding the House of ${e.name}`);
   }
 }
+// each tribe is drawn toward its own far-off homeland, so the four spread across the map
+const LANDS=[[80,50],[60,150],[165,205],[315,205],[420,150],[400,50]];
+function landOf(t){
+  if(!S.land){
+    // four regions well apart from each other, handed out west to east so no tribe crosses another's path
+    let pick;do{pick=LANDS.map(l=>[l[0]+R(-18,18),l[1]+R(-12,12)]).sort(()=>Math.random()-.5).slice(0,4)}
+    while(pick.some((a,i)=>pick.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<100)));
+    const byX=TR.map((T,t)=>t).sort((a,b)=>TR[a].x-TR[b].x);pick.sort((a,b)=>a[0]-b[0]);S.land=[];byX.forEach((t,i)=>S.land[t]=pick[i])}
+  return S.land[t];
+}
 function pickSite(t,relax,why,lvl=relax?1:0){
-  const cen=leader(t)||centroid(t);if(!cen)return;const o=others(t);
+  const cen=leader(t)||centroid(t);if(!cen)return;const o=others(t),land=landOf(t);
+  // until the leader reaches the homeland, every pick is made there; only close to it does the tribe settle for nearer ground
+  const far=Math.hypot(cen[0]-land[0],cen[1]-land[1])>45;if(far)relax=false;
   let best=null,bs=-1e9;
   for(const need of lvl>1?[SEP*.45,SEP*.35]:relax?[SEP*.6,SEP*.45]:[SEP,SEP*.75]){
     for(let k=0;k<80;k++){
       let x,y,pk=false;
-      if(k%2){const p=pockets[(Math.random()*pockets.length)|0];if(p.left<=0)continue;x=p.x;y=p.y;pk=true}
+      if(k%2&&relax){const p=pockets[(Math.random()*pockets.length)|0];if(p.left<=0)continue;x=p.x;y=p.y;pk=true}
       else if(relax){const a=R(0,TAU),r=R(0,lvl>1?80:35);x=Math.max(12,Math.min(GW-12,cen[0]+Math.cos(a)*r));y=Math.max(10,Math.min(GH-10,cen[1]+Math.sin(a)*r))}
-      else{x=R(12,GW-12);y=R(10,GH-10)}
+      else{x=land[0]+R(-35,35);y=land[1]+R(-25,25);if(k%2){const p=pockets[(Math.random()*pockets.length)|0];if(p.left>0&&Math.hypot(p.x-land[0],p.y-land[1])<45){x=p.x;y=p.y;pk=true}}}
       x=Math.floor(x)+.5;y=Math.floor(y)+.5;while(!solidAt(x|0,(y|0))&&!solidAt(x|0,(y|0)+1))y++;
-      const d=Math.hypot(x-cen[0],y-cen[1]);if(relax?d>(lvl>1?100:60):d<25||d>150)continue;if(y<cen[1]-(lvl>1?40:8))continue;
+      const d=Math.hypot(x-cen[0],y-cen[1]);if(relax&&d>(lvl>1?100:60))continue;if(x<12||x>GW-12||y<10||y>GH-10)continue;if(relax&&y<cen[1]-(lvl>1?40:8))continue;
       let sep=1e9;for(const H of o)sep=Math.min(sep,Math.hypot(H.x-x,H.y-y));
       if(sep<need)continue;
       let dig=0;const n=Math.ceil(d);for(let j=1;j<=n;j++){const u=j/n;if(solidAt((cen[0]+(x-cen[0])*u)|0,(cen[1]+(y-cen[1])*u)|0))dig++}
-      if(dig>(relax?14:22))continue;
-      const sc=(pk?25:0)+Math.min(sep,160)*.4-d*.1-dig*(relax?4:1.4)+(Math.random()*8);
+      if(relax&&dig>14)continue;
+      const sc=relax?(pk?25:0)+Math.min(sep,160)*.4-d*.1-dig*4+Math.random()*8:(pk?20:0)-Math.hypot(x-land[0],y-land[1])*.5+Math.min(sep,160)*.1+Math.random()*8;
       if(sc>bs){bs=sc;best={x,y}}
     }
     if(best)break;
@@ -562,11 +574,11 @@ function think(c){
   const a=R(0,TAU),L=R(8,25);c.tx=Math.max(1,Math.min(GW-1,c.x+Math.cos(a)*L));c.ty=Math.max(1,Math.min(GH-1,c.y+Math.sin(a)*L));
 }
 function chooseNext(c,cx,cy){
-  let best=1e9,bx=-1,by=-1;const gx=c.tx,gy=c.ty,tcx=gx|0,tcy=gy|0,lad=c.lad>0;
+  let best=1e9,bx=-1,by=-1;const gx=c.tx,gy=c.ty,tcx=gx|0,tcy=gy|0,lad=c.lad>0,dp=c.mode==='home'&&!S.home[c.t]?.ok?1:DIGPEN;   // on the trek they tunnel on purpose
   for(let pass=0;pass<2&&bx<0;pass++)for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
     if(!ox&&!oy)continue;const x=cx+ox,y=cy+oy;if(x<0||y<0||x>=GW||y>=GH)continue;
     const t=type[idx(x,y)];let s=Math.hypot(gx-x-.5,gy-y-.5);
-    if(t<=ROOT){if(!(x===tcx&&y===tcy))s+=DIGPEN;if(ox&&oy)s+=1.2}
+    if(t<=ROOT){if(!(x===tcx&&y===tcy))s+=dp;if(ox&&oy)s+=1.2}
     else{if(!lad&&t===OPEN&&!supported(x,y)&&(oy<0||!pass&&oy===0&&!(x===tcx&&y===tcy)))continue;if(t===BURROW)s+=.3}
     if(x===c.px&&y===c.py)s+=.6;
     s+=Math.random()*.25;
@@ -620,7 +632,9 @@ function step(){
   const fwk=blank(0),wk=blank(0),hwk=blank(0),wsz=blank(0),born=[],se=blank(0);for(const c of S.cr)if(c.mode==='storeEat'&&c.sleep<=0)se[c.t]++;S.se=se;let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
   for(const c of S.cr){
     if(c.dead)continue;
-    const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t];let burn=c.cost*(.45+.55*kk);
+    const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t],trek=!(H&&H.ok);let burn=c.cost*(.45+.55*kk);
+    // on the trek to a new home they live off travel rations: hungry, but nobody starves before the home is built
+    if(trek&&c.E<.4*cap)c.E=.4*cap;
     c.age+=dt;c.cool-=dt;c.work=0;
     if(c.emo&&(c.emo.t-=dt)<=0)c.emo=null;
     if(c.hop>0)c.hop-=dt;if(c.dg>0)c.dg-=dt;
@@ -665,7 +679,7 @@ function step(){
       if(c.nx>=0){
         const ni=idx(c.nx,c.ny);
         if(type[ni]<=ROOT){
-          hp[ni]-=.25*c.sz*dt;burn*=1.3;c.dg=.2;if(c.nx!==cx)c.fd=c.nx>cx?1:-1;
+          hp[ni]-=.25*c.sz*(trek?3:1)*dt;burn*=1.3;c.dg=.2;if(c.nx!==cx)c.fd=c.nx>cx?1:-1;
           if(Math.random()<.04&&S.fx.length<400)S.fx.push({x:c.nx+.5,y:c.ny+.5,vx:R(-3,3),vy:R(-6,-1),l:.5,c:'#a97b52'});
           if(hp[ni]<=0){const wasRoot=type[ni]===ROOT;setType(ni,BURROW);c.dug++;
             if(wasRoot&&c.job===DIG&&H&&H.ok&&c.E>.5*cap&&!c.carry){c.carry=1;c.th=0}else if(wasRoot){c.E=Math.min(cap,c.E+14);c.th=0;if(!c.fr){c.fr=1;log(c,'Found a juicy root')}}
