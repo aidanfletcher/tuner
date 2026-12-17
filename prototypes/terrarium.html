@@ -196,6 +196,8 @@ function setType(i,t){
 }
 function addFood(i){if(foodAt[i]||type[i]!==OPEN)return;foodAt[i]=1;foodB[bkOf(i)].add(i);nFood++}
 function removeFood(i){if(!foodAt[i])return;foodAt[i]=0;foodB[bkOf(i)].delete(i);nFood--}
+function foodNear(x,y,r){let k=0;const x0=Math.max(0,((x-r)/BK)|0),x1=Math.min(BW-1,((x+r)/BK)|0),y0=Math.max(0,((y-r)/BK)|0),y1=Math.min(BH-1,((y+r)/BK)|0);
+  for(let by=y0;by<=y1;by++)for(let bx=x0;bx<=x1;bx++)for(const i of foodB[by*BW+bx]){const dx=i%GW-x,dy=((i/GW)|0)-y;if(dx*dx+dy*dy<r*r)k++}return k}
 function rebuildOpen(){openList=[];for(let i=0;i<N;i++)if(type[i]===OPEN)openList.push(i)}
 function nearestIn(bks,x,y,r){
   let best=-1,bd=r*r;const x0=Math.max(0,((x-r)/BK)|0),x1=Math.min(BW-1,((x+r)/BK)|0),y0=Math.max(0,((y-r)/BK)|0),y1=Math.min(BH-1,((y+r)/BK)|0);
@@ -244,7 +246,7 @@ const blank=v=>TR.map(()=>v);
 function freshS(){
   const sy=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(Math.random()*(i+1))|0;[sy[i],sy[j]]=[sy[j],sy[i]]}
   return{t:0,cr:[],nid:0,proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:blank(30),home:blank(null),site:blank(null),
-    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99)};
+    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false)};
 }
 function newWorld(){
   gen();
@@ -351,7 +353,7 @@ function upHomes(dt){
         if(w>0){
           rm.r=Math.min(rm.R,rm.r+.05*Math.pow(w,.85)*dt);
           if(rm.r-rm.cr>=.25||rm.r>=rm.R){rm.cr=rm.r;carveEll(rm.x,rm.y,rm.r*1.5,rm.r,H)}
-          if(rm.r>=rm.R){rm.ok=true;chron(t,`The ${n} carved out a ${ROOMN[rm.k]}`);celebrate(t,rm.x,rm.y,14)}
+          if(rm.r>=rm.R){rm.ok=true;chron(t,`The ${n} carved out ${/^[aeiou]/.test(ROOMN[rm.k])?'an':'a'} ${ROOMN[rm.k]}`);celebrate(t,rm.x,rm.y,14)}
         }
       }else if(H.rooms.length<3&&!((H.rmT||0)>S.t)&&S.cnt[t]>=35+30*H.rooms.length&&H.age>50+80*H.rooms.length)planRoom(t,H);
     }
@@ -427,7 +429,8 @@ function think(c){
     if(ok&&hd<130){c.mode='sleepGo';c.tx=H.x;c.ty=H.y+H.r*.5;return}
     c.sleep=12;c.zx=-1;return;
   }
-  if(c.E<.35*cap&&(goStore(c,H,hd,45)||goEat(c)||goStore(c,H,hd,120)||goRoot(c)))return;
+  const pl=S.plenty[c.t];
+  if(c.E<.35*cap&&(pl?(H&&H.store>=.5*storeCap(H)&&goStore(c,H,hd,45))||goEat(c)||goStore(c,H,hd,120):goStore(c,H,hd,45)||goEat(c)||goStore(c,H,hd,120))||c.E<.35*cap&&goRoot(c))return;
   if(c.E<.3*cap)c.mig=0;else if(c.E>=.5*cap)c.mig=1;
   if(!ok&&!c.mig&&goEat(c))return;
   if(!ok){const g=H||S.site[c.t];if(g){c.role=0;c.mode='home';c.tx=g.x;c.ty=g.y;return}}
@@ -435,8 +438,9 @@ function think(c){
   if(c.role===1&&(!p||c.E<.3*cap))c.role=0;
   if(c.role===0&&p&&c.E>.55*cap&&Math.random()<.16*c.tw)c.role=1;
   if(c.role===1){const[fx,fy]=frontOf(p);c.mode='build';c.tx=fx;c.ty=fy;return}
-  if(c.E<.75*cap&&(goEat(c)||goStore(c,H,hd,80)||goRoot(c)))return;
-  if(ok&&c.E>.6*cap&&H.store<storeCap(H)&&hd<90&&Math.random()<c.tw*.6){
+  const stock=ok&&pl&&c.E>.45*cap&&H.store<storeCap(H)&&hd<90&&Math.random()<.35+c.tw*.6;
+  if(!stock&&c.E<.75*cap&&(goEat(c)||((!pl||H.store>=.9*storeCap(H))&&goStore(c,H,hd,80))||goRoot(c)))return;
+  if(ok&&(stock||c.E>.6*cap&&H.store<storeCap(H)&&hd<90&&Math.random()<c.tw*.6)){
     const f=nearestIn(foodB,c.x,c.y,c.sg);if(f>=0&&hdist(H,f%GW,(f/GW)|0)>H.r+1){c.mode='fetch';c.tx=f%GW+.5;c.ty=((f/GW)|0)+.5;return}
   }
   if(c.mode==='room'&&ok&&building(H))return;
@@ -551,7 +555,7 @@ function step(){
     c.E-=burn*dt;
     if(c.E<.2*cap&&!c.hg){c.hg=1;log(c,'Went hungry')}
     if(c.E<=0||c.age>c.life){kill(c,c.E<=0?'starve':'old');if(c.carry)addFood(ci);continue}
-    if(c.E>.68*cap&&c.age>10&&c.cool<=0&&n<CAP){
+    if(c.E>.68*cap&&c.age>10&&c.cool<=0&&n<CAP&&!(S.plenty[c.t]&&H&&H.ok&&H.store<.35*storeCap(H))){
       c.E*=.5;c.cool=8;n++;
       const tw=Math.max(.02,Math.min(1,c.tw+(Math.random()+Math.random()-1)*.08));
       const kid=mk(c.t,c.x,c.y,{sp:mut(c.sp,2,16),sz:mut(c.sz,1.2,7),sg:mut(c.sg,6,60),tw},c.E,0,c);born.push(kid);
@@ -742,7 +746,7 @@ function doing(c){
   if(c.mourn>0)return'Mourning';
   const H=S.home[c.t];
   switch(c.mode){
-    case'eat':return'Heading for fungus';case'fetch':return'Gathering food for the store';case'haul':return'Carrying food home';
+    case'eat':return'Heading for fungus';case'fetch':return S.plenty[c.t]?'Stocking up the store while food is plentiful':'Gathering food for the store';case'haul':return'Carrying food home';
     case'storeEat':return'Going to eat from the store';case'sleepGo':return'Heading home to sleep';case'root':return'Digging for roots';
     case'home':return H?'Digging out the home':S.site[c.t]?'Heading for the new home site':'Looking for a home';
     case'room':return'Carving a new room';case'build':return`Digging the ${S.proj[c.t]?.name||'big tunnel'}`;
@@ -791,7 +795,17 @@ function stats(){const s=TR.map(()=>({n:0,sp:0,sz:0,sg:0,tw:0,zz:0,old:null,par:
   for(const c of S.cr){const o=s[c.t];o.n++;o.sp+=c.sp;o.sz+=c.sz;o.sg+=c.sg;o.tw+=c.tw;if(c.sleep>0)o.zz++;
     if(!o.old||c.age>o.old.age)o.old=c;if(c.kids&&(!o.par||c.kids>o.par.kids))o.par=c;if(c.dug&&(!o.dig||c.dug>o.dig.dug))o.dig=c}
   for(const o of s)if(o.n){o.sp/=o.n;o.sz/=o.n;o.sg/=o.n;o.tw/=o.n}return s}
-function sample(){const s=stats();S._st=s;S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();
+function upPlenty(s){
+  for(let t=0;t<NT;t++){const H=S.home[t];if(!H||!H.ok||!s[t].n){S.plenty[t]=false;continue}
+    const P=foodNear(H.x,H.y,60)/s[t].n,was=S.plenty[t];S.plenty[t]=was?P>.12:P>.22;
+    const cap=storeCap(H);
+    if(H.store>=cap&&!H.fullMsg){H.fullMsg=true;chron(t,`The ${TR[t].n} filled their store to the brim with ${cap} food`)}
+    if(H.store<cap*.3)H.fullMsg=false;
+    if(H.store>=cap*.5)H.lean=true;
+    if(H.lean&&H.store===0){H.lean=false;if(!S.plenty[t])chron(t,`Lean times. The ${TR[t].n} have eaten through their stores`)}
+  }
+}
+function sample(){const s=stats();upPlenty(s);S._st=s;S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();
   if(S.graves.some(g=>g.l<=0))S.graves=S.graves.filter(g=>g.l>0);
   renderTribes(s);renderDrift(s);renderChron();drawChart()}
 function homeLine(i,o){
@@ -799,7 +813,7 @@ function homeLine(i,o){
   if(!H)return`<div class="st">${S.site[i]?'<b>Homeless.</b> Digging toward a new home site':'<b>Homeless.</b> Searching for territory'}</div>`;
   if(!H.ok){const pct=Math.round(H.r/HOME_OK*100);return`<div class="st"><b>Building a home:</b> ${pct}% · ${S.hwk[i]} digging<div class="meter"><i style="width:${pct}%;background:var(--s${i})"></i></div></div>`}
   const rd=H.rooms.filter(r=>r.ok).length,rb=H.rooms.find(r=>!r.ok);
-  return`<div class="st"><b>Home:</b> ${H.store}/${storeCap(H)} food stored · ${o.zz} asleep${rd?` · ${rd} extra room${rd>1?'s':''}`:''}${H.r<HOME_R?' · expanding':rb?' · carving a room':''}</div>`;
+  return`<div class="st"><b>Home:</b> ${H.store}/${storeCap(H)} food stored · ${o.zz} asleep${rd?` · ${rd} extra room${rd>1?'s':''}`:''}${H.r<HOME_R?' · expanding':rb?' · carving a room':''}${S.plenty[i]?(H.store<storeCap(H)?' · <b>stocking up</b>':''):H.store>0?' · <b>living off the store</b>':''}</div>`;
 }
 const nb=(lbl,c,v)=>c?`${lbl} <button class="nm" data-id="${c.id}">${c.name}</button> · ${v}<br>`:'';
 function renderTribes(s){
