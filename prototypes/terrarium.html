@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Terrarium</title>
-<meta name="claude:search" content="An underground ant-farm style ecosystem simulation seen from the side: a huge block of dirt with a cavern in the middle, where tribes of small coloured creatures dig narrow burrows, gather to build wide tunnels together, eat fungus and roots, breed and evolve. You zoom and pan, change fertility and speed, and play god with cave-ins, carving chambers, feasts and plague while population charts track each tribe. Like an ant farm, an artificial-life sandbox or a god game.">
+<meta name="claude:search" content="An underground ant-farm style ecosystem simulation seen from the side: a huge block of dirt with a cavern in the middle, where four identical tribes of small coloured creatures dig out to find territory, build home chambers to sleep in and store food, team up to carve wide tunnels, and slowly evolve apart. You zoom and pan, change fertility and speed, and play god with cave-ins, carving chambers, feasts and plague while charts track population and how far each tribe's traits have drifted. Like an ant farm, an artificial-life sandbox or a god game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#efe6da,#16100c);--ink:light-dark(#2a1b12,#f0e6dc);--card:light-dark(#ffffff,#211812);--line:light-dark(#dccbb7,#3d2d22);--muted:light-dark(#6b5444,#bfa995);--earth:#3b2416;--sand:#f3e3b5;--coral:#f47230;
---s0:light-dark(#257de0,#338ced);--s1:light-dark(#f2a600,#d28e05);--s2:light-dark(#6a4ce2,#9887ef)}
+--s0:light-dark(#257de0,#338ced);--s1:light-dark(#f2a600,#d28e05);--s2:light-dark(#6a4ce2,#9887ef);--s3:light-dark(#f47230,#e76624)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
@@ -19,7 +19,7 @@ h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
 header{background:var(--earth);color:var(--sand);padding:18px 0 16px}
 header .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
 header h1{font-size:clamp(32px,4vw,44px);font-weight:800}
-header p{margin:0;color:#e8d9c4;max-width:72ch}
+header p{margin:0;color:#e8d9c4;max-width:76ch}
 #clock{font-weight:800;color:var(--sand)}
 .bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:14px 0 10px}
 .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -36,31 +36,44 @@ input[type=range]{width:130px;accent-color:var(--earth);height:44px}
 #tank{display:block;width:100%;aspect-ratio:2/1;min-height:300px;max-height:76vh;border-radius:12px;touch-action:none;cursor:grab;background:#3b2416}
 #tank.drag{cursor:grabbing}#tank.aim{cursor:crosshair}
 .hint{margin:6px 0 0;color:var(--muted);font-size:14px}
-.below{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin:18px 0 40px}
+.below{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin:18px 0 16px}
 @media(max-width:900px){.below{grid-template-columns:minmax(0,1fr)}}
-.tribes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;align-content:start}
+.tribes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;align-content:start}
 .tribe{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
 .tribe h2{font-size:20px;display:flex;align-items:center;gap:8px}
 .sw{width:14px;height:14px;border-radius:50%;flex:none}
 .pop{font:800 34px/1.1 "Baloo 2",Nunito,sans-serif;margin:4px 0 2px}
 .pop small{font:700 14px Nunito,sans-serif;color:var(--muted)}
-.traits{font-size:14px;color:var(--muted);display:grid;gap:1px}
+.traits{font-size:14px;color:var(--muted);display:grid;grid-template-columns:1fr 1fr;gap:1px 10px}
 .traits b{color:var(--ink)}
-.dig{margin-top:8px;font-size:14px}
+.st{margin-top:8px;font-size:14px}
+.st b{color:var(--ink)}
 .meter{height:8px;border-radius:4px;background:var(--line);margin-top:4px;overflow:hidden}
 .meter i{display:block;height:100%;border-radius:4px}
 .up{color:light-dark(#08751a,#5fd46f)}.dn{color:light-dark(#b23a17,#ff8e6a)}
-.chartbox{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;position:relative}
-.chartbox h2{font-size:20px}
-#chart{display:block;width:100%;height:230px;margin-top:6px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;position:relative}
+.box h2{font-size:20px}
+.box p{margin:2px 0 0;color:var(--muted);font-size:14px}
+#chart{display:block;width:100%;height:240px;margin-top:6px}
 #tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap}
 #tip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.drift{margin:0 0 40px}
+.drow{display:grid;grid-template-columns:110px minmax(0,1fr) 120px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.drow:first-of-type{border-top:0}
+.drow b{font-size:15px}
+.drow small{color:var(--muted);font-size:13px;text-align:right}
+.track{position:relative;height:28px}
+.track::before{content:"";position:absolute;left:0;right:0;top:13px;height:2px;background:var(--line)}
+.track .o{position:absolute;top:5px;width:2px;height:18px;background:var(--muted);transform:translateX(-1px)}
+.track .d{position:absolute;top:7px;width:14px;height:14px;border-radius:50%;border:2px solid var(--card);transform:translateX(-7px);transition:left .8s}
+@media(max-width:600px){.drow{grid-template-columns:80px minmax(0,1fr)}.drow small{grid-column:1/-1;text-align:left}}
+@media(prefers-reduced-motion:reduce){.track .d{transition:none}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <h1>Terrarium</h1>
-  <p>Three tribes start in a cavern deep underground. Digging alone is slow, so they team up to build wide tunnels. Fungus grows on cave and tunnel floors, and roots are buried in the dirt. <span id="clock">Day 1</span></p>
+  <p>Four identical tribes wake up in a cavern deep underground. Each must dig out, claim territory away from the others and build a home where it sleeps and stores food. Over the generations their traits drift apart. <span id="clock">Day 1</span></p>
 </div></header>
 <main class="wrap">
 <div class="bar">
@@ -78,36 +91,41 @@ input[type=range]{width:130px;accent-color:var(--earth);height:44px}
     <button class="tool" data-t="plague" aria-pressed="false">Plague</button>
   </div>
 </div>
-<div class="tank"><canvas id="tank" aria-label="Underground map with tribes digging tunnels"></canvas></div>
-<p class="hint">Drag to pan, scroll to zoom. Dashed lines are tunnels being planned, and the ring marks where the workers are digging. Pale gold patches in the dirt are roots, and green specks are fungus.</p>
+<div class="tank"><canvas id="tank" aria-label="Underground map with tribes digging tunnels and homes"></canvas></div>
+<p class="hint">Drag to pan, scroll to zoom. Flags mark a tribe's chosen home site, outlined chambers are homes (green dots inside are stored food), dashed lines are big tunnels being planned. Faded creatures are asleep. Gold patches in the dirt are roots and green specks are fungus.</p>
 
 <div class="below">
   <div class="tribes" id="tribes"></div>
-  <div class="chartbox"><h2>Population over time</h2><canvas id="chart" aria-label="Population of each tribe over time"></canvas><div id="tip" hidden></div></div>
+  <div class="box"><h2>Population over time</h2><canvas id="chart" aria-label="Population of each tribe over time"></canvas><div id="tip" hidden></div></div>
 </div>
+<section class="box drift">
+  <h2 id="drifth">The tribes start out identical</h2>
+  <p>Each dot is a tribe's average. The grey tick is where every tribe started.</p>
+  <div id="drift"></div>
+</section>
 </main>
 
 <script>
 {
 const GW=480,GH=240,N=GW*GH,BK=16,BW=Math.ceil(GW/BK),BH=Math.ceil(GH/BK),DT=1/30,CAP=2500;
-const SOLID=0,ROOT=1,BURROW=2,OPEN=3,DIGPEN=4,TUN_R=2.6;
+const SOLID=0,ROOT=1,BURROW=2,OPEN=3,DIGPEN=4,TUN_R=2.6,HOME_R=6,HOME_OK=3,SEP=64;
 const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
-const TR=[
-  {n:'Swifts',c:'#4b9bff',g:{sp:9,sz:2.4,sg:22},x:178},
-  {n:'Hulks',c:'#ffb81f',g:{sp:6,sz:3.4,sg:18},x:240},
-  {n:'Seers',c:'#9a7dff',g:{sp:7,sz:3,sg:32},x:302}
-];
+const BASE={sp:7,sz:3,sg:22,tw:.5};
+const TR=[{n:'Blues',c:'#4b9bff',x:165},{n:'Ambers',c:'#ffb81f',x:215},{n:'Violets',c:'#9a7dff',x:265},{n:'Embers',c:'#ff7a45',x:315}];
+const TRAITS=[{k:'sp',n:'Speed',lo:2,hi:16,f:1,d:'How fast they move'},{k:'sz',n:'Strength',lo:1.2,hi:7,f:1,d:'How fast they dig'},{k:'sg',n:'Sight',lo:6,hi:60,f:0,d:'How far they spot food'},{k:'tw',n:'Teamwork',lo:0,hi:1,f:2,d:'How often they help the tribe'}];
 const NT=TR.length;
 const cost=g=>.3+.04*g.sz*g.sz+.03*g.sp+.012*g.sg;
 const mE=g=>20+15*g.sz;
-const mut=(v,lo,hi)=>Math.max(lo,Math.min(hi,v*(1+(Math.random()+Math.random()-1)*.09)));
+const mut=(v,lo,hi)=>Math.max(lo,Math.min(hi,v*(1+(Math.random()+Math.random()-1)*.12)));
+const storeCap=H=>Math.round(15+8*H.r);
+const hdist=(H,x,y)=>Math.hypot((x-H.x)/1.7,y-H.y);
 
 /* ---------- grid ---------- */
 const type=new Uint8Array(N),hp=new Float32Array(N),noise=new Uint8Array(N),foodAt=new Uint8Array(N),pocketOf=new Int16Array(N);
 const idx=(x,y)=>y*GW+x;
 const solidAt=(x,y)=>x<0||y<0||x>=GW||y>=GH||type[y*GW+x]<=ROOT;
 const supported=(x,y)=>{for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if((ox||oy)&&solidAt(x+ox,y+oy))return true;return false};
-const wallAdj=i=>{const x=i%GW,y=(i/GW)|0;return solidAt(x,y+1)};
+const floorAt=i=>solidAt(i%GW,((i/GW)|0)+1);
 const bkOf=i=>((((i/GW)|0)/BK)|0)*BW+(((i%GW)/BK)|0);
 let foodB=[],rootB=[],openList=[],pockets=[],nFood=0;
 
@@ -127,6 +145,7 @@ function setType(i,t){
   type[i]=t;hp[i]=1;
   if(t===OPEN&&was!==OPEN)openList.push(i);
   if(t<=ROOT&&foodAt[i])removeFood(i);
+  if(t>ROOT&&i>=GW&&foodAt[i-GW])removeFood(i-GW);
   paint(i);
 }
 function addFood(i){if(foodAt[i]||type[i]!==OPEN)return;foodAt[i]=1;foodB[bkOf(i)].add(i);nFood++}
@@ -141,9 +160,9 @@ function nearestIn(bks,x,y,r){
 /* ---------- world ---------- */
 let S,fert=1,speed=1,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,tool=null;
 function mk(t,x,y,g,E,age){
-  g=g||{...TR[t].g};
-  return{t,x,y,sp:g.sp,sz:g.sz,sg:g.sg,cost:cost(g),E:E??mE(g)*.6,age:age||0,life:R(80,120),cool:R(3,8),
-    role:0,mode:'',tx:x,ty:y,th:R(0,.3),nx:-1,ny:-1,px:-1,py:-1,work:0,dead:false}
+  g=g||{...BASE};
+  return{t,x,y,sp:g.sp,sz:g.sz,sg:g.sg,tw:g.tw,cost:cost(g),E:E??mE(g)*.6,age:age||0,life:R(110,160),cool:R(3,8),
+    role:0,mode:'',tx:x,ty:y,th:R(0,.3),nx:-1,ny:-1,px:-1,py:-1,work:0,hw:0,dead:false,tired:R(0,30),tlim:R(45,70),sleep:0,carry:0}
 }
 function gen(){
   type.fill(SOLID);hp.fill(1);foodAt.fill(0);pocketOf.fill(-1);nFood=0;
@@ -155,7 +174,7 @@ function gen(){
     if(dx*dx+dy*dy<w)type[idx(x,y)]=OPEN;
   }
   pockets=[];
-  for(let k=0;k<55;k++){
+  for(let k=0;k<60;k++){
     let x0,y0;do{x0=R(8,GW-8);y0=R(6,GH-6)}while(Math.hypot((x0-240)/112,(y0-122)/44)<1.1);
     const r=R(2.5,5.5),p={x:x0,y:y0,left:0,claimed:-1};
     for(let y=Math.floor(y0-r);y<=y0+r;y++)for(let x=Math.floor(x0-r);x<=x0+r;x++){
@@ -168,26 +187,75 @@ function gen(){
   rebuildOpen();
 }
 function openNear(x,y){for(let r=0;r<40;r++)for(let k=0;k<12;k++){const a=R(0,TAU),xx=Math.round(x+Math.cos(a)*r),yy=Math.round(y+Math.sin(a)*r);if(xx>=0&&yy>=0&&xx<GW&&yy<GH&&type[idx(xx,yy)]===OPEN)return[xx+.5,yy+.5]}return[x,y]}
+const blank=v=>TR.map(()=>v);
 function newWorld(){
   gen();
-  S={t:0,cr:[],proj:TR.map(()=>null),pt:TR.map(()=>R(4,10)),built:TR.map(()=>0),wk:TR.map(()=>0),hist:[],fx:[],start:TR.map(T=>({...T.g})),lastSample:0,facc:0};
-  TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-12,12),122);S.cr.push(mk(t,x,y,null,null,R(0,40)))}});
-  for(let k=0;k<4000;k++){const i=openList[(Math.random()*openList.length)|0];if(wallAdj(i))addFood(i)}
+  S={t:0,cr:[],proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:blank(30),home:blank(null),site:blank(null),hist:[],fx:[],lastSample:0,facc:0};
+  TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-10,10),122);S.cr.push(mk(t,x,y,null,null,R(0,15)))}});
+  for(let k=0;k<4000;k++){const i=openList[(Math.random()*openList.length)|0];if(floorAt(i))addFood(i)}
   sample();
+}
+
+/* ---------- homes ---------- */
+function centroid(t){let x=0,y=0,k=0;for(const c of S.cr)if(c.t===t){x+=c.x;y+=c.y;k++}return k?[x/k,y/k]:null}
+function others(t){const o=[];for(let u=0;u<NT;u++)if(u!==t&&S.cnt[u]){const H=S.home[u]||S.site[u];if(H)o.push(H)}return o}
+function pickSite(t,relax){
+  const cen=centroid(t);if(!cen)return;const o=others(t);
+  let best=null,bs=-1e9;
+  for(const need of relax?[SEP*.7,SEP*.55]:[SEP,SEP*.75]){
+    for(let k=0;k<80;k++){
+      let x,y,pk=false;
+      if(k%2){const p=pockets[(Math.random()*pockets.length)|0];if(p.left<=0)continue;x=p.x;y=p.y;pk=true}
+      else{x=R(12,GW-12);y=R(10,GH-10)}
+      x=Math.floor(x)+.5;y=Math.floor(y)+.5;while(!solidAt(x|0,(y|0))&&!solidAt(x|0,(y|0)+1))y++;
+      const d=Math.hypot(x-cen[0],y-cen[1]);if(d<25||d>150)continue;
+      let sep=1e9;for(const H of o)sep=Math.min(sep,Math.hypot(H.x-x,H.y-y));
+      if(sep<need)continue;
+      let dig=0;const n=Math.ceil(d);for(let j=1;j<=n;j++){const u=j/n;if(solidAt((cen[0]+(x-cen[0])*u)|0,(cen[1]+(y-cen[1])*u)|0))dig++}
+      if(dig>(relax?14:22))continue;
+      const sc=(pk?25:0)+Math.min(sep,160)*.4-d*.1-dig*(relax?4:1.4)+(Math.random()*8);
+      if(sc>bs){bs=sc;best={x,y}}
+    }
+    if(best)break;
+  }
+  S.site[t]=best;
+}
+function carveHome(H){
+  const rx=H.r*1.7,ry=H.r,cap=storeCap(H);
+  for(let yy=Math.floor(H.y-ry);yy<=H.y+ry;yy++)for(let xx=Math.floor(H.x-rx);xx<=H.x+rx;xx++){
+    if(xx<0||yy<0||xx>=GW||yy>=GH)continue;if(((xx+.5-H.x)/rx)**2+((yy+.5-H.y)/ry)**2>1)continue;
+    const i=idx(xx,yy);if(type[i]===ROOT&&H.store<cap)H.store++;setType(i,OPEN);
+  }
+}
+function upHomes(dt){
+  for(let t=0;t<NT;t++){
+    if(!S.cnt[t]){S.site[t]=null;continue}
+    const H=S.home[t];
+    if(!H){
+      const s=S.site[t];S.hl[t]=(S.hl[t]||0)+dt;
+      if(S.hl[t]>45){S.hl[t]=0;pickSite(t,true);continue}
+      if(!s||others(t).some(o=>Math.hypot(o.x-s.x,o.y-s.y)<SEP*.6)){pickSite(t);continue}
+      let k=0;for(const c of S.cr)if(c.t===t&&Math.hypot(c.x-s.x,c.y-s.y)<6)k++;
+      if(k>=3){S.home[t]={x:s.x,y:s.y,r:1.4,store:0,ok:false,cr:1.4};S.site[t]=null;carveHome(S.home[t])}
+    }else if(H.r<HOME_R&&S.hwk[t]>0){
+      H.r=Math.min(HOME_R,H.r+.02*Math.pow(S.hwk[t],.85)*dt);
+      if(H.r-H.cr>=.25||H.r>=HOME_R){H.cr=H.r;carveHome(H)}
+      H.ok=H.r>=HOME_OK;
+    }
+  }
 }
 
 /* ---------- tunnels ---------- */
 function planTunnel(t){
-  const mem=S.cr.filter(c=>c.t===t);if(mem.length<8)return;
-  let sx=null,sy=null;
-  for(let k=0;k<30;k++){const c=mem[(Math.random()*mem.length)|0];if(type[idx(c.x|0,c.y|0)]===OPEN){sx=c.x;sy=c.y;break}}
-  if(sx===null)return;
+  const H=S.home[t];if(!H||!H.ok)return;
+  const sx=H.x,sy=H.y+H.r*.4,o=others(t);
   let ex,ey,best=null,bd=1e9;
-  for(const p of pockets){if(p.left<=0||p.claimed>=0)continue;const d=Math.hypot(p.x-sx,p.y-sy);if(d>28&&d<170&&d<bd){bd=d;best=p}}
+  for(const p of pockets){if(p.left<=0||p.claimed>=0)continue;const d=Math.hypot(p.x-sx,p.y-sy);if(d<15||d>150)continue;
+    if(o.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<40))continue;if(d<bd){bd=d;best=p}}
   if(best){ex=best.x;ey=best.y;best.claimed=t}
-  else{const a=R(0,TAU),L=R(50,110);ex=Math.max(5,Math.min(GW-5,sx+Math.cos(a)*L));ey=Math.max(5,Math.min(GH-5,sy+Math.sin(a)*L*.6))}
+  else{const a=R(0,TAU),L=R(40,90);ex=Math.max(5,Math.min(GW-5,sx+Math.cos(a)*L));ey=Math.max(5,Math.min(GH-5,sy+Math.sin(a)*L*.6))}
   const L=Math.hypot(ex-sx,ey-sy),k=R(-.3,.3),cx=(sx+ex)/2-(ey-sy)*k,cy=(sy+ey)/2+(ex-sx)*k,pts=[];
-  const n=Math.ceil(L/.7);
+  const n=Math.max(2,Math.ceil(L/.7));
   for(let i=0;i<=n;i++){const u=i/n,a=(1-u)*(1-u),b=2*u*(1-u),c=u*u;pts.push([a*sx+b*cx+c*ex,a*sy+b*cy+c*ey])}
   S.proj[t]={pts,f:0,carved:-1,pocket:best?pockets.indexOf(best):-1};
 }
@@ -201,7 +269,7 @@ function upProjects(dt){
   for(let t=0;t<NT;t++){
     const p=S.proj[t];
     if(p&&!S.cnt[t]){S.proj[t]=null;if(p.pocket>=0)pockets[p.pocket].claimed=-1;continue}
-    if(!p){if((S.pt[t]-=dt)<=0){S.pt[t]=R(6,12);planTunnel(t)}continue}
+    if(!p){if(S.home[t]?.ok&&(S.pt[t]-=dt)<=0){S.pt[t]=R(6,12);planTunnel(t)}continue}
     const w=S.wk[t];
     if(w>0){let sz=0,k=0;for(const c of S.cr)if(c.t===t&&c.work){sz+=c.sz;k++}if(k)p.f+=.1*Math.pow(w,.85)*(sz/k/3)*dt}
     const LA=Math.ceil(TUN_R/.7)+2;
@@ -215,20 +283,33 @@ function upProjects(dt){
 const frontOf=p=>p.pts[Math.min(p.pts.length-1,Math.floor(p.f))];
 
 /* ---------- creatures ---------- */
+function goEat(c){const f=nearestIn(foodB,c.x,c.y,c.sg);if(f>=0){c.mode='eat';c.tx=f%GW+.5;c.ty=((f/GW)|0)+.5;return true}return false}
+function goRoot(c){const r=nearestIn(rootB,c.x,c.y,c.sg*(.6+c.sz*.25));if(r>=0){c.mode='root';c.tx=r%GW+.5;c.ty=((r/GW)|0)+.5;return true}return false}
+function goStore(c,H,hd,range){if(H&&H.ok&&H.store>0&&hd<range){c.mode='storeEat';c.tx=H.x;c.ty=H.y+H.r*.5;return true}return false}
 function think(c){
-  const cap=mE(c),p=S.proj[c.t];
+  const cap=mE(c),H=S.home[c.t],ok=H&&H.ok,p=S.proj[c.t],hd=H?hdist(H,c.x,c.y):1e9;
+  if(c.carry){if(ok){c.mode='haul';c.tx=H.x;c.ty=H.y+H.r*.5;return}c.carry=0}
+  if(c.tired>c.tlim&&c.E>.3*cap){
+    if(ok&&hd<H.r+1.5){c.sleep=8;return}
+    if(ok&&hd<130){c.mode='sleepGo';c.tx=H.x;c.ty=H.y+H.r*.5;return}
+    c.sleep=12;return;
+  }
+  if(c.E<.35*cap&&(goStore(c,H,hd,45)||goEat(c)||goStore(c,H,hd,120)||goRoot(c)))return;
+  if(c.E<.3*cap)c.mig=0;else if(c.E>=.5*cap)c.mig=1;
+  if(!ok&&!c.mig&&goEat(c))return;
+  if(!ok){const g=H||S.site[c.t];if(g){c.role=0;c.mode='home';c.tx=g.x;c.ty=g.y;return}}
+  if(ok&&H.r<HOME_R&&c.E>.5*cap&&Math.random()<c.tw*.6){c.role=0;c.mode='home';c.tx=H.x;c.ty=H.y;return}
   if(c.role===1&&(!p||c.E<.3*cap))c.role=0;
-  if(c.role===0&&p&&c.E>.55*cap&&Math.random()<.08)c.role=1;
+  if(c.role===0&&p&&c.E>.55*cap&&Math.random()<.16*c.tw)c.role=1;
   if(c.role===1){const[fx,fy]=frontOf(p);c.mode='build';c.tx=fx;c.ty=fy;return}
-  if(c.E<.8*cap){
-    const f=nearestIn(foodB,c.x,c.y,c.sg);
-    if(f>=0){c.mode='eat';c.tx=f%GW+.5;c.ty=((f/GW)|0)+.5;return}
-    const r=nearestIn(rootB,c.x,c.y,c.sg*(.6+c.sz*.25));
-    if(r>=0){c.mode='root';c.tx=r%GW+.5;c.ty=((r/GW)|0)+.5;return}
+  if(c.E<.75*cap&&(goEat(c)||goStore(c,H,hd,80)||goRoot(c)))return;
+  if(ok&&c.E>.6*cap&&H.store<storeCap(H)&&hd<90&&Math.random()<c.tw*.6){
+    const f=nearestIn(foodB,c.x,c.y,c.sg);if(f>=0&&hdist(H,f%GW,(f/GW)|0)>H.r+1){c.mode='fetch';c.tx=f%GW+.5;c.ty=((f/GW)|0)+.5;return}
   }
   if(c.mode==='wander'&&Math.hypot(c.tx-c.x,c.ty-c.y)>1.5)return;
   c.mode='wander';
-  if(Math.random()<.88){for(let k=0;k<10;k++){const i=openList[(Math.random()*openList.length)|0],x=i%GW+.5,y=((i/GW)|0)+.5;if(Math.hypot(x-c.x,y-c.y)<70){c.tx=x;c.ty=y;return}}}
+  if(Math.random()<.88){for(let k=0;k<12;k++){const i=openList[(Math.random()*openList.length)|0],x=i%GW+.5,y=((i/GW)|0)+.5;
+    if(Math.hypot(x-c.x,y-c.y)<70&&(!ok||Math.hypot(x-H.x,y-H.y)<70)){c.tx=x;c.ty=y;return}}}
   const a=R(0,TAU),L=R(8,25);c.tx=Math.max(1,Math.min(GW-1,c.x+Math.cos(a)*L));c.ty=Math.max(1,Math.min(GH-1,c.y+Math.sin(a)*L));
 }
 function chooseNext(c,cx,cy){
@@ -246,41 +327,61 @@ function chooseNext(c,cx,cy){
 }
 function step(){
   const dt=DT;S.t+=dt;
-  S.facc+=fert*openList.length*.12*dt;S.spawned=(S.spawned||0);
-  while(S.facc>=1){S.facc--;if(nFood>4000||!openList.length)break;const i=openList[(Math.random()*openList.length)|0];if(type[i]===OPEN&&wallAdj(i))addFood(i)}
-  const wk=TR.map(()=>0),born=[];let n=S.cr.length;
+  S.facc+=fert*openList.length*.15*dt;
+  while(S.facc>=1){S.facc--;if(nFood>4000||!openList.length)break;const i=openList[(Math.random()*openList.length)|0];if(type[i]===OPEN&&floorAt(i))addFood(i)}
+  const wk=blank(0),hwk=blank(0),born=[];let n=S.cr.length;
   for(const c of S.cr){
     if(c.dead)continue;
-    const cap=mE(c);let burn=c.cost;
+    const cap=mE(c),H=S.home[c.t];let burn=c.cost;
     c.age+=dt;c.cool-=dt;c.work=0;
+    if(c.sleep>0){
+      c.sleep-=dt;c.E-=burn*.4*dt;
+      if(c.E<=0||c.age>c.life){c.dead=true;continue}
+      if(c.sleep<=0){c.tired=H&&H.ok&&hdist(H,c.x,c.y)<H.r+2?0:c.tlim*.5;c.th=0}
+      continue;
+    }
+    c.tired+=dt;
     const cx=Math.min(GW-1,Math.max(0,c.x|0)),cy=Math.min(GH-1,Math.max(0,c.y|0)),ci=idx(cx,cy),ct=type[ci];
-    if(ct===OPEN&&!supported(cx,cy)){c.y=Math.min(GH-.5,c.y+16*dt);c.nx=-1;c.E-=burn*dt;if(c.E<=0)c.dead=true;continue}
-    if((c.th-=dt)<=0){c.th=.3+R(0,.15);think(c)}
-    if(c.mode==='eat'&&foodAt[ci]&&Math.abs(c.tx-c.x)<1&&Math.abs(c.ty-c.y)<1){removeFood(ci);c.E=Math.min(cap,c.E+12);c.th=0;S.eaten=(S.eaten||0)+1}
-    else if(c.mode==='build'&&Math.hypot(c.tx-c.x,c.ty-c.y)<TUN_R+2){c.work=1;wk[c.t]++;burn*=1.4}
-    else if(!(c.mode==='wander'&&cx===(c.tx|0)&&cy===(c.ty|0))){
+    if(c.nx<0&&ct===OPEN&&!supported(cx,cy)){c.y=Math.min(GH-.5,c.y+16*dt);c.nx=-1;c.E-=burn*dt;if(c.E<=0)c.dead=true;continue}
+    if((c.th-=dt)<=0){c.th=.3+R(0,.15);think(c);if(c.sleep>0)continue}
+    const near=Math.abs(c.tx-c.x)<1&&Math.abs(c.ty-c.y)<1,atHome=H&&hdist(H,c.x,c.y)<H.r+1.5;
+    let stay=false;
+    switch(c.mode){
+      case'eat':if(near&&foodAt[ci]){removeFood(ci);c.E=Math.min(cap,c.E+12);c.th=0;stay=true}break;
+      case'fetch':if(near&&foodAt[ci]){removeFood(ci);c.carry=1;c.th=0;stay=true}break;
+      case'haul':if(atHome){if(H.store<storeCap(H))H.store++;else addFood(ci);c.carry=0;c.th=0;stay=true}break;
+      case'storeEat':if(atHome){if(H.store>0){H.store--;c.E=Math.min(cap,c.E+12)}c.th=0;stay=true}break;
+      case'sleepGo':if(atHome){c.sleep=8;stay=true}break;
+      case'home':{const g=H||S.site[c.t];if(g&&Math.hypot((c.x-g.x)/(H?1.7:1),c.y-g.y)<(H?H.r+2:4)){stay=true;if(H&&H.r<HOME_R){c.hw=1;hwk[c.t]++;burn*=1.3}}break}
+      case'build':if(Math.hypot(c.tx-c.x,c.ty-c.y)<TUN_R+2){c.work=1;wk[c.t]++;burn*=1.4;stay=true}break;
+      case'wander':if(cx===(c.tx|0)&&cy===(c.ty|0))stay=true;break;
+    }
+    if(!stay){
       if(c.nx<0)chooseNext(c,cx,cy);
       if(c.nx>=0){
         const ni=idx(c.nx,c.ny);
         if(type[ni]<=ROOT){
-          hp[ni]-=.12*c.sz*dt;burn*=1.6;
+          hp[ni]-=.25*c.sz*dt;burn*=1.3;
           if(hp[ni]<=0){const wasRoot=type[ni]===ROOT;setType(ni,BURROW);if(wasRoot){c.E=Math.min(cap,c.E+14);c.th=0}}
         }else{
-          const v=c.sp*(ct===BURROW?.55:ct<=ROOT?.4:1)*dt,dx=c.nx+.5-c.x,dy=c.ny+.5-c.y,d=Math.hypot(dx,dy);
+          const v=c.sp*(ct===BURROW?.55:ct<=ROOT?.4:1)*(c.carry?.85:1)*dt,dx=c.nx+.5-c.x,dy=c.ny+.5-c.y,d=Math.hypot(dx,dy);
           if(d<=v){c.x=c.nx+.5;c.y=c.ny+.5;c.px=cx;c.py=cy;c.nx=-1}else{c.x+=dx/d*v;c.y+=dy/d*v}
         }
       }
     }
+    if(c.tired>c.tlim*1.6)burn*=1.3;
     c.E-=burn*dt;
-    if(c.E<=0||c.age>c.life){c.dead=true;continue}
-    if(c.E>.8*cap&&c.age>10&&c.cool<=0&&n<CAP){
-      c.E*=.45;c.cool=7;n++;
-      const k=mk(c.t,c.x,c.y,{sp:mut(c.sp,2,20),sz:mut(c.sz,1.2,7),sg:mut(c.sg,6,60)},c.E);born.push(k);
+    if(c.E<=0||c.age>c.life){c.dead=true;if(c.carry)addFood(ci);continue}
+    if(c.E>.68*cap&&c.age>10&&c.cool<=0&&n<CAP){
+      c.E*=.5;c.cool=8;n++;
+      const tw=Math.max(.02,Math.min(1,c.tw+(Math.random()+Math.random()-1)*.08));
+      born.push(mk(c.t,c.x,c.y,{sp:mut(c.sp,2,16),sz:mut(c.sz,1.2,7),sg:mut(c.sg,6,60),tw},c.E));
     }
   }
-  S.wk=wk;S.cnt=TR.map(()=>0);for(const c of S.cr)if(!c.dead)S.cnt[c.t]++;
+  S.wk=wk;S.hwk=hwk;
   S.cr=S.cr.filter(c=>!c.dead).concat(born);
-  upProjects(dt);
+  S.cnt=blank(0);for(const c of S.cr)S.cnt[c.t]++;
+  upHomes(dt);upProjects(dt);
   if(S.t-S.lastSample>=1){S.lastSample=S.t;sample()}
 }
 
@@ -291,10 +392,10 @@ function useTool(x,y){
   if(tool==='cavein'){
     for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<0||yy<0||xx>=GW||yy>=GH)continue;const dx=xx+.5-x,dy=yy+.5-y;if(dx*dx+dy*dy<r*r*(.8+Math.random()*.3))setType(idx(xx,yy),SOLID)}
     for(const c of S.cr)if(Math.hypot(c.x-x,c.y-y)<r*.9)c.dead=true;
-    rebuildOpen();for(let t=0;t<NT;t++){const p=S.proj[t];if(p)p.carved=Math.min(p.carved,Math.floor(p.f)-1)}
-    burst(x,y,'#c89b6a',40);
+    for(let t=0;t<NT;t++){const H=S.home[t];if(H&&Math.hypot(H.x-x,H.y-y)<r){S.home[t]=null}const p=S.proj[t];if(p)p.carved=Math.min(p.carved,Math.floor(p.f)-1)}
+    rebuildOpen();burst(x,y,'#c89b6a',40);
   }else if(tool==='carve'){carveDisk(x,y,r);burst(x,y,'#e8c79c',20)}
-  else if(tool==='feast'){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<0||yy<0||xx>=GW||yy>=GH)continue;const i=idx(xx,yy);if(Math.hypot(xx-x,yy-y)<r&&type[i]===OPEN&&wallAdj(i))addFood(i)}}
+  else if(tool==='feast'){for(let yy=Math.floor(y-r);yy<=y+r;yy++)for(let xx=Math.floor(x-r);xx<=x+r;xx++){if(xx<0||yy<0||xx>=GW||yy>=GH)continue;const i=idx(xx,yy);if(Math.hypot(xx-x,yy-y)<r&&type[i]===OPEN&&floorAt(i))addFood(i)}}
   else if(tool==='plague'){for(const c of S.cr)if(Math.hypot(c.x-x,c.y-y)<r&&Math.random()<.6){c.dead=true;burst(c.x,c.y,'#7bd66b',2)}}
   S.cr=S.cr.filter(c=>!c.dead);
 }
@@ -306,49 +407,79 @@ const cv=document.getElementById('tank'),X=cv.getContext('2d');
 let zoom=1,vx=0,vy=0,hover=null;
 function view(){const s=cv.width/GW*zoom,vw=cv.width/s,vh=cv.height/s;
   vx=Math.max(0,Math.min(GW-vw,vx));vy=vh>=GH?(GH-vh)/2:Math.max(0,Math.min(GH-vh,vy));return{s,vw,vh}}
+function chip(ctx,txt,sx,sy,col,d){const w=ctx.measureText(txt).width+10*d;ctx.fillStyle='rgba(20,12,8,.78)';ctx.fillRect(sx-w/2,sy-13*d,w,18*d);ctx.fillStyle=col;ctx.fillText(txt,sx,sy)}
 function draw(){
   if(!cv.width)return;
   const{s,vw,vh}=view(),ctx=X;
   if(dirty){OX.putImageData(img,0,0);dirty=false}
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#2a190f';ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(s,0,0,s,-vx*s,-vy*s);ctx.imageSmoothingEnabled=false;ctx.drawImage(off,0,0);
-  const x0=vx-2,x1=vx+vw+2,y0=vy-2,y1=vy+vh+2,fs=Math.max(.45,1.3/s);
+  const x0=vx-2,x1=vx+vw+2,y0=vy-2,y1=vy+vh+2,fs=Math.max(.45,1.3/s),lw=Math.max(.4,2/s);
   ctx.fillStyle='#8ff5c4';ctx.beginPath();
   const bx0=Math.max(0,(x0/BK)|0),bx1=Math.min(BW-1,(x1/BK)|0),by0=Math.max(0,(y0/BK)|0),by1=Math.min(BH-1,(y1/BK)|0);
   for(let by=by0;by<=by1;by++)for(let bx=bx0;bx<=bx1;bx++)for(const i of foodB[by*BW+bx])ctx.rect(i%GW+.5-fs/2,((i/GW)|0)+.5-fs/2,fs,fs);
+  for(let t=0;t<NT;t++){const H=S.home[t];if(!H)continue;const k=Math.min(H.store,80),per=Math.max(3,Math.floor(H.r*2.6));
+    for(let i=0;i<k;i++){const row=(i/per)|0,col=i%per;ctx.rect(H.x-(per-1)*.42+col*.84-fs/2,H.y+H.r-.9-row*.84-fs/2,fs,fs)}}
   ctx.fill();
-  for(let t=0;t<NT;t++){const p=S.proj[t];if(!p)continue;const k=Math.floor(p.f);
-    ctx.strokeStyle=TR[t].c;ctx.globalAlpha=.16;ctx.lineWidth=TUN_R*2;ctx.lineCap='round';ctx.beginPath();
+  for(let t=0;t<NT;t++){
+    const H=S.home[t],col=TR[t].c;ctx.strokeStyle=col;ctx.lineWidth=lw;
+    if(H){ctx.globalAlpha=H.ok?.95:.7;if(!H.ok)ctx.setLineDash([2,1.5]);ctx.beginPath();ctx.ellipse(H.x,H.y,H.r*1.7+.8,H.r+.8,0,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
+    else if(S.site[t]&&S.cnt[t]){const g=S.site[t];ctx.beginPath();ctx.moveTo(g.x,g.y+1.5);ctx.lineTo(g.x,g.y-5);ctx.stroke();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(g.x,g.y-5);ctx.lineTo(g.x+3.5,g.y-3.8);ctx.lineTo(g.x,g.y-2.6);ctx.fill();
+      ctx.setLineDash([1.5,1.5]);ctx.globalAlpha=.7;ctx.beginPath();ctx.arc(g.x,g.y,4,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
+    const p=S.proj[t];if(!p)continue;const k=Math.floor(p.f);
+    ctx.globalAlpha=.16;ctx.lineWidth=TUN_R*2;ctx.lineCap='round';ctx.beginPath();
     for(let i=k;i<p.pts.length;i++)i===k?ctx.moveTo(...p.pts[i]):ctx.lineTo(...p.pts[i]);ctx.stroke();
     ctx.globalAlpha=.9;ctx.lineWidth=Math.max(.35,1.4/s);ctx.setLineDash([3,2.5]);ctx.stroke();ctx.setLineDash([]);
     const[fx,fy]=frontOf(p),pulse=1+.15*Math.sin(S.t*4);
-    ctx.lineWidth=Math.max(.4,2/s);ctx.beginPath();ctx.arc(fx,fy,(TUN_R+1.2)*pulse,0,TAU);ctx.stroke();ctx.globalAlpha=1}
+    ctx.lineWidth=lw;ctx.beginPath();ctx.arc(fx,fy,(TUN_R+1.2)*pulse,0,TAU);ctx.stroke();ctx.globalAlpha=1}
   const minR=1.5/s;
-  for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();
-    for(const c of S.cr){if(c.t!==t||c.x<x0||c.x>x1||c.y<y0||c.y>y1)continue;const r=Math.max(.3+c.sz*.13,minR);ctx.moveTo(c.x+r,c.y);ctx.arc(c.x,c.y,r,0,TAU)}
-    ctx.fill()}
+  for(const sl of[1,0]){ctx.globalAlpha=sl?.4:1;
+    for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();
+      for(const c of S.cr){if(c.t!==t||(c.sleep>0)!==!!sl||c.x<x0||c.x>x1||c.y<y0||c.y>y1)continue;const r=Math.max(.3+c.sz*.13,minR);ctx.moveTo(c.x+r,c.y);ctx.arc(c.x,c.y,r,0,TAU)}
+      ctx.fill()}}
+  ctx.globalAlpha=1;
+  if(s>3){ctx.fillStyle='#8ff5c4';ctx.beginPath();for(const c of S.cr){if(!c.carry||c.x<x0||c.x>x1||c.y<y0||c.y>y1)continue;const r=Math.max(.3+c.sz*.13,minR);ctx.rect(c.x-.25,c.y-r-.6,.5,.5)}ctx.fill()}
   for(const f of S.fx){ctx.globalAlpha=Math.max(0,f.l);ctx.fillStyle=f.c;ctx.fillRect(f.x-.4,f.y-.4,.8,.8)}ctx.globalAlpha=1;
   ctx.setTransform(1,0,0,1,0,0);const d=devicePixelRatio||1;
   ctx.font=`800 ${12*d}px Nunito,sans-serif`;ctx.textAlign='center';
-  for(let t=0;t<NT;t++){const p=S.proj[t];if(!p||!S.wk[t])continue;const[fx,fy]=frontOf(p),sx=(fx-vx)*s,sy=(fy-vy)*s-(TUN_R+3)*s-6*d;
-    const txt=S.wk[t]+' digging',w=ctx.measureText(txt).width+10*d;
-    ctx.fillStyle='rgba(20,12,8,.75)';ctx.fillRect(sx-w/2,sy-13*d,w,18*d);ctx.fillStyle=TR[t].c;ctx.fillText(txt,sx,sy)}
+  for(let t=0;t<NT;t++){
+    if(!S.cnt[t])continue;const H=S.home[t],g=H||S.site[t];
+    if(g){const sx=(g.x-vx)*s,sy=(g.y-vy)*s-((H?H.r:5)+2)*s-6*d;
+      chip(ctx,H?(H.ok?`${TR[t].n} home · ${H.store} food`:`${TR[t].n} building home`):`${TR[t].n} home site`,sx,sy,TR[t].c,d)}
+    const p=S.proj[t];if(p&&S.wk[t]){const[fx,fy]=frontOf(p);chip(ctx,S.wk[t]+' digging',(fx-vx)*s,(fy-vy)*s-(TUN_R+3)*s-6*d,TR[t].c,d)}
+  }
   if(tool&&hover){ctx.setTransform(s,0,0,s,-vx*s,-vy*s);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.setLineDash([4/s,3/s]);ctx.lineWidth=2/s;ctx.beginPath();ctx.arc(hover.x,hover.y,RAD[tool],0,TAU);ctx.stroke();ctx.setLineDash([])}
 }
 
-/* ---------- cards & chart ---------- */
-const tribesEl=document.getElementById('tribes');
+/* ---------- cards, drift & chart ---------- */
+const tribesEl=document.getElementById('tribes'),driftEl=document.getElementById('drift'),driftH=document.getElementById('drifth');
 const fmtD=(v,b)=>{const d=Math.round((v/b-1)*100);return d===0?'':` <span class="${d>0?'up':'dn'}">${d>0?'+':''}${d}%</span>`};
-function stats(){const s=TR.map(()=>({n:0,sp:0,sz:0,sg:0}));for(const c of S.cr){const o=s[c.t];o.n++;o.sp+=c.sp;o.sz+=c.sz;o.sg+=c.sg}for(const o of s)if(o.n){o.sp/=o.n;o.sz/=o.n;o.sg/=o.n}return s}
-function sample(){const s=stats();S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();renderTribes(s);drawChart()}
+function stats(){const s=TR.map(()=>({n:0,sp:0,sz:0,sg:0,tw:0,zz:0}));for(const c of S.cr){const o=s[c.t];o.n++;o.sp+=c.sp;o.sz+=c.sz;o.sg+=c.sg;o.tw+=c.tw;if(c.sleep>0)o.zz++}for(const o of s)if(o.n){o.sp/=o.n;o.sz/=o.n;o.sg/=o.n;o.tw/=o.n}return s}
+function sample(){const s=stats();S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();renderTribes(s);renderDrift(s);drawChart()}
+function homeLine(i,o){
+  const H=S.home[i];
+  if(!H)return`<div class="st">${S.site[i]?'<b>Homeless.</b> Digging toward a new home site':'<b>Homeless.</b> Searching for territory'}</div>`;
+  if(!H.ok){const pct=Math.round(H.r/HOME_OK*100);return`<div class="st"><b>Building a home:</b> ${pct}% · ${S.hwk[i]} digging<div class="meter"><i style="width:${pct}%;background:var(--s${i})"></i></div></div>`}
+  return`<div class="st"><b>Home:</b> ${H.store}/${storeCap(H)} food stored · ${o.zz} asleep${H.r<HOME_R?' · expanding':''}</div>`;
+}
 function renderTribes(s){
-  tribesEl.innerHTML=TR.map((T,i)=>{const o=s[i],b=S.start[i],p=S.proj[i];
+  tribesEl.innerHTML=TR.map((T,i)=>{const o=s[i],p=S.proj[i];
     const pct=p?Math.round(p.f/(p.pts.length-1)*100):0;
-    const dig=!o.n?'':p?`<div class="dig">Building a tunnel: <b>${pct}%</b> · ${S.wk[i]} digging<div class="meter"><i style="width:${pct}%;background:var(--s${i})"></i></div></div>`:`<div class="dig">Planning the next tunnel</div>`;
+    const tun=!o.n||!S.home[i]?.ok?'':p?`<div class="st"><b>Big tunnel:</b> ${pct}% · ${S.wk[i]} digging · ${S.built[i]} built<div class="meter"><i style="width:${pct}%;background:var(--s${i})"></i></div></div>`:`<div class="st"><b>Big tunnels:</b> ${S.built[i]} built, planning the next</div>`;
     return`<div class="tribe"><h2><i class="sw" style="background:var(--s${i})"></i>${T.n}</h2>
     <div class="pop">${o.n}${o.n?'':' <small>extinct</small>'}</div>
-    <div class="traits">${o.n?`<span>Speed <b>${o.sp.toFixed(1)}</b>${fmtD(o.sp,b.sp)}</span><span>Strength <b>${o.sz.toFixed(1)}</b>${fmtD(o.sz,b.sz)}</span><span>Sight <b>${o.sg.toFixed(0)}</b>${fmtD(o.sg,b.sg)}</span><span>Tunnels built <b>${S.built[i]}</b></span>`:'<span>No survivors</span>'}</div>${dig}</div>`}).join('');
+    ${o.n?`<div class="traits">${TRAITS.map(q=>`<span>${q.n} <b>${o[q.k].toFixed(q.f)}</b>${fmtD(o[q.k],BASE[q.k])}</span>`).join('')}</div>${homeLine(i,o)}${tun}`:'<div class="traits"><span>No survivors</span></div>'}</div>`}).join('');
   document.getElementById('clock').textContent='Day '+(1+Math.floor(S.t/60));
+}
+function renderDrift(s){
+  const alive=s.map((o,i)=>[o,i]).filter(([o])=>o.n);
+  let tot=0,k=0;
+  for(const q of TRAITS)for(let a=0;a<alive.length;a++)for(let b=a+1;b<alive.length;b++){tot+=Math.abs(alive[a][0][q.k]-alive[b][0][q.k])/BASE[q.k];k++}
+  const pct=k?Math.round(tot/k*100):0;
+  driftH.textContent=alive.length<2?'Only one tribe is left':pct<2?'The tribes are still almost identical':`The tribes now differ by ${pct}% on average`;
+  driftEl.innerHTML=TRAITS.map(q=>{const pos=v=>((v-q.lo)/(q.hi-q.lo)*100).toFixed(1)+'%';
+    const vals=alive.map(([o])=>o[q.k]),mn=Math.min(...vals),mx=Math.max(...vals);
+    return`<div class="drow"><b>${q.n}</b><div class="track"><i class="o" style="left:${pos(BASE[q.k])}"></i>${alive.map(([o,i])=>`<i class="d" title="${TR[i].n}: ${o[q.k].toFixed(q.f+1)}" style="left:${pos(o[q.k])};background:var(--s${i})"></i>`).join('')}</div><small>${vals.length?`${mn.toFixed(q.f)} to ${mx.toFixed(q.f)}`:''}<br>${q.d}</small></div>`}).join('');
 }
 const ch=document.getElementById('chart'),C=ch.getContext('2d'),tip=document.getElementById('tip');
 const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
@@ -423,12 +554,12 @@ document.getElementById('reset').onclick=()=>newWorld();
 const enc=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
 const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const h=window.claude?.hot;
-h?.snapshot(()=>({v:2,t:S.t,ls:S.lastSample,start:S.start,hist:S.hist,built:S.built,fert,speed,paused,zoom,vx,vy,
+h?.snapshot(()=>({v:3,t:S.t,ls:S.lastSample,hist:S.hist,built:S.built,home:S.home,site:S.site,fert,speed,paused,zoom,vx,vy,
   grid:enc(type),food:[...foodAt.keys()].filter(i=>foodAt[i]),pk:pockets.map(p=>[p.x,p.y]),
   proj:S.proj.map(p=>p&&{pts:p.pts,f:p.f,carved:p.carved,pocket:p.pocket}),
-  cr:S.cr.map(c=>[c.t,c.x,c.y,c.E,c.age,c.life,c.cool,c.sp,c.sz,c.sg,c.role])}));
+  cr:S.cr.map(c=>[c.t,c.x,c.y,c.E,c.age,c.life,c.cool,c.sp,c.sz,c.sg,c.tw,c.role,c.tired,c.tlim,c.carry])}));
 function boot(d){
-  if(!(d&&d.v===2&&d.grid)){newWorld();return}
+  if(!(d&&d.v===3&&d.grid)){newWorld();return}
   const g=dec(d.grid);if(g.length!==N){newWorld();return}
   type.set(g);hp.fill(1);foodAt.fill(0);pocketOf.fill(-1);nFood=0;
   foodB=Array.from({length:BW*BH},()=>new Set());rootB=Array.from({length:BW*BH},()=>new Set());
@@ -436,9 +567,10 @@ function boot(d){
   pockets=d.pk.map(([x,y])=>({x,y,left:0,claimed:-1}));
   for(let i=0;i<N;i++){if(type[i]===ROOT){rootB[bkOf(i)].add(i);let b=-1,bd=64;pockets.forEach((p,k)=>{const dd=(p.x-i%GW)**2+(p.y-((i/GW)|0))**2;if(dd<bd){bd=dd;b=k}});pocketOf[i]=b;if(b>=0)pockets[b].left++}paint(i)}
   rebuildOpen();for(const i of d.food)addFood(i);
-  S={t:d.t,lastSample:d.ls,start:d.start,hist:d.hist,built:d.built,fx:[],facc:0,wk:TR.map(()=>0),pt:TR.map(()=>R(2,6)),
+  S={hl:blank(0),t:d.t,lastSample:d.ls,hist:d.hist,built:d.built,home:d.home,site:d.site,fx:[],facc:0,wk:blank(0),hwk:blank(0),cnt:blank(0),pt:TR.map(()=>R(2,6)),
     proj:d.proj.map((p,t)=>{if(p&&p.pocket>=0&&pockets[p.pocket])pockets[p.pocket].claimed=t;return p}),
-    cr:d.cr.map(([t,x,y,E,age,life,cool,sp,sz,sg,role])=>Object.assign(mk(t,x,y,{sp,sz,sg},E,age),{life,cool,role}))};
+    cr:d.cr.map(([t,x,y,E,age,life,cool,sp,sz,sg,tw,role,tired,tlim,carry])=>Object.assign(mk(t,x,y,{sp,sz,sg,tw},E,age),{life,cool,role,tired,tlim,carry}))};
+  for(const c of S.cr)S.cnt[c.t]++;
   setFert(d.fert);setSpeed(d.speed);setPause(d.paused);zoom=d.zoom;vx=d.vx;vy=d.vy;sample();
 }
 h?.ready?h.ready(boot):boot(h?.data);
@@ -450,7 +582,7 @@ function frame(t){
   draw();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__sim={S:()=>S,step:n=>{for(let i=0;i<n;i++)step()},counts:()=>stats().map(o=>o.n),stats,built:()=>S.built,proj:()=>S.proj.map(p=>p&&[Math.round(p.f),p.pts.length]),nFood:()=>nFood,open:()=>openList.length};
+window.__sim={S:()=>S,step:n=>{for(let i=0;i<n;i++)step()},counts:()=>stats().map(o=>o.n),stats};
 }
 </script>
 </body>
