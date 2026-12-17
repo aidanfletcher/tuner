@@ -100,7 +100,7 @@ input[type=range]{width:130px;accent-color:var(--earth);height:44px}
 <body>
 <header><div class="wrap">
   <h1>Terrarium</h1>
-  <p>Four identical tribes wake up in a cavern deep underground. Each must dig out, claim territory and build a home where it sleeps and stores food. Over the generations their traits drift apart. Click any creature to meet it. <span id="clock">Day 1</span></p>
+  <p>Four identical tribes wake up in a cavern deep underground. Each must dig out, claim territory and build a home where it sleeps and stores food. Over the generations their traits drift apart. Every dwarf is a digger, farmer, builder or soldier. Click any dwarf to meet it. <span id="clock">Day 1</span></p>
 </div></header>
 <main class="wrap">
 <div class="bar">
@@ -164,6 +164,7 @@ const SYMP=SYM.map(d=>new Path2D(d));
 const symSvg=t=>`<svg class="sy" viewBox="-10 -10 20 20" aria-hidden="true"><path fill-rule="evenodd" fill="var(--s${t})" d="${SYM[S.sym[t]]}"/></svg>`;
 const RANKS=[{min:0,n:'Band',r:'Elder'},{min:25,n:'Clan',r:'Chief'},{min:75,n:'Tribe',r:'Chief'},{min:150,n:'Chiefdom',r:'High Chief'},{min:250,n:'Kingdom',r:'Monarch'},{min:500,n:'Empire',r:'Sovereign'}];
 const rk=t=>RANKS[S.rank?.[t]??1],tname=t=>`${TR[t].s} ${rk(t).n}`,rtitle=t=>rk(t).r;
+const JOBS=[{n:'Digger',p:'diggers',w:.3},{n:'Farmer',p:'farmers',w:.35},{n:'Builder',p:'builders',w:.2},{n:'Soldier',p:'soldiers',w:.15}],DIG=0,FARM=1,BUILD=2,SOLD=3,FW=6;
 const ROM=['','','II','III','IV','V','VI','VII','VIII','IX','X'];
 const CAUSE={starve:'Starved',old:'Died of old age',cave:'Was buried in a cave-in',plague:'Died of plague'};
 const CAUSE_C={starve:'starved',old:'died of old age',cave:'was buried in a cave-in',plague:'died of plague'};
@@ -214,10 +215,13 @@ function mk(t,x,y,g,E,age,par){
   const c={t,x,y,sp:g.sp,sz:g.sz,sg:g.sg,tw:g.tw,cost:cost(g),E:E??mE(g)*.6,age:age||0,life:R(110,160),cool:R(3,8),
     role:0,mode:'',tx:x,ty:y,th:R(0,.3),nx:-1,ny:-1,px:-1,py:-1,work:0,hw:0,dead:false,tired:R(0,30),tlim:R(45,70),sleep:0,carry:0,
     id:++S.nid,name:nm(),par:par?par.id:0,house:par&&par.house===S.house[t]?.id?par.house:0,lead:false,parN:par?par.name:'',kids:0,dug:0,hauled:0,tun:0,log:[],
-    ph:R(0,TAU),fd:Math.random()<.5?1:-1,dg:0,emo:null,mourn:0,hop:0,zx:-1,zy:0};
-  log(c,par?`Born to ${par.name}${c.house?', of royal blood':''}`:'Woke up in the great cavern');
+    ph:R(0,TAU),fd:Math.random()<.5?1:-1,dg:0,emo:null,mourn:0,hop:0,zx:-1,zy:0,job:pickJob(t)};
+  log(c,`${par?`Born to ${par.name}${c.house?', of royal blood':''}`:'Woke up in the great cavern'}. Trained as a ${JOBS[c.job].n.toLowerCase()}`);
   return c;
 }
+// a newborn takes whichever job its tribe is shortest of, with a little chance
+function pickJob(t){const jc=S.jc?.[t]||[0,0,0,0],n=jc[0]+jc[1]+jc[2]+jc[3]+1;let b=0,bs=-1e9;
+  for(let j=0;j<4;j++){const v=JOBS[j].w*n-jc[j]+Math.random()*.8;if(v>bs){bs=v;b=j}}if(S.jc)S.jc[t][b]++;return b}
 function log(c,txt){c.log.push(`Day ${day()} · ${txt}`);if(c.log.length>12)c.log.splice(1,1)}
 function chron(t,txt){S.chron.unshift({d:day(),t,txt});if(S.chron.length>80)S.chron.pop();S.chronV++}
 function kill(c,cause){if(c.dead)return;c.dead=true;c.cause=cause;c.died=S.t}
@@ -248,7 +252,7 @@ const blank=v=>TR.map(()=>v);
 function freshS(){
   const sy=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(Math.random()*(i+1))|0;[sy[i],sy[j]]=[sy[j],sy[i]]}
   return{t:0,cr:[],nid:0,proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:blank(30),home:blank(null),site:blank(null),
-    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1)};
+    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1),jc:TR.map(()=>[0,0,0,0]),farms:[],fid:0,fwk:blank(0)};
 }
 function newWorld(){
   gen();
@@ -356,6 +360,7 @@ function planRoom(t,H){
     if(used.has(k))continue;const x=H.x+C[k][0],y=H.y+C[k][1];
     if(x-RR*1.5<3||x+RR*1.5>GW-3||y-RR<3||y+RR>GH-3)continue;
     if(others(t).some(o=>Math.hypot(o.x-x,o.y-y)<24))continue;
+    if(S.farms?.some(f=>Math.abs(f.x-x)<f.w+RR*1.5+3&&Math.abs(f.y-y)<RR+3))continue;
     if((k===2||k===3)&&used.has(k^1))continue;
     H.rooms.push({k,x,y,R:RR,r:.8,cr:.8,ok:false});
     const y0=H.y+H.r*.35;for(let j=0;j<=14;j++){const u=j/14;carveDisk(H.x+(x-H.x)*u,y0+(y-y0)*u,1.1)}
@@ -399,11 +404,52 @@ function upHomes(dt){
           if(rm.r-rm.cr>=.25||rm.r>=rm.R){rm.cr=rm.r;carveEll(rm.x,rm.y,rm.r*1.5,rm.r,H)}
           if(rm.r>=rm.R){rm.ok=true;chron(t,`The ${n} carved out ${/^[aeiou]/.test(ROOMN[rm.k])?'an':'a'} ${ROOMN[rm.k]}`);celebrate(t,rm.x,rm.y,14)}
         }
-      }else if(H.rooms.length<3&&!((H.rmT||0)>S.t)&&S.cnt[t]>=35+30*H.rooms.length&&H.age>50+80*H.rooms.length)planRoom(t,H);
+      }else if(!S.farms.some(f=>f.t===t&&!f.ok)&&S.jc[t][BUILD]&&S.farms.filter(f=>f.t===t).length<farmWant(t)&&!((H.fmT||0)>S.t)){if(!planFarm(t,H))H.fmT=S.t+20}
+      else if(H.rooms.length<3&&!((H.rmT||0)>S.t)&&S.cnt[t]>=35+30*H.rooms.length&&H.age>50+80*H.rooms.length)planRoom(t,H);
     }
   }
 }
 const building=H=>H.rooms.length>0&&!H.rooms[H.rooms.length-1].ok;
+
+/* ---------- farms ---------- */
+const farmById=id=>S.farms.find(f=>f.id===id);
+const farmWant=t=>Math.min(6,Math.ceil(S.jc[t][FARM]/5));
+function planFarm(t,H){
+  let best=null,bd=1e9;
+  for(let k=0;k<60;k++){
+    const dir=Math.random()<.5?-1:1,x=Math.round(H.x+dir*R(H.r*1.7+FW+3,H.r*1.7+FW+24)),y=Math.round(H.y+R(-3,9));
+    if(x-FW<3||x+FW>GW-3||y<6||y+2>GH-3)continue;
+    if(others(t).some(o=>Math.hypot(o.x-x,o.y-y)<28))continue;
+    if(S.farms.some(f=>Math.abs(f.x-x)<FW*2+4&&Math.abs(f.y-y)<6))continue;
+    if(H.rooms.some(r=>Math.abs(r.x-x)<FW+6&&Math.abs(r.y-y)<6))continue;
+    if(hdist(H,x-FW,y)<H.r+2||hdist(H,x+FW,y)<H.r+2)continue;
+    let sol=0;for(let xx=x-FW;xx<=x+FW;xx++)if(solidAt(xx,y+1))sol++;
+    if(sol<(2*FW+1)*.9)continue;
+    const d=Math.hypot(x-H.x,y-H.y);if(d<bd){bd=d;best={x,y,dir:x>H.x?1:-1}}
+  }
+  if(!best)return false;
+  const f={t,x:best.x,y:best.y,w:FW,dir:best.dir,p:0,cols:-1,ok:false,id:++S.fid,tn:0,acc:0};S.farms.push(f);
+  // a low chamber (two cells tall) so dwarves can always reach the ceiling and climb back out
+  const ex=f.x-f.dir*f.w+.5,sx=H.x,sy=H.y+H.r*.35,n=Math.ceil(Math.hypot(ex-sx,f.y-sy)/.7);
+  for(let j=0;j<=n;j++){const u=j/n;carveDisk(sx+(ex-sx)*u,sy+(f.y-sy)*u,1.1)}
+  const L=ldr(t),k=S.farms.filter(o=>o.t===t).length,side=f.dir>0?'east':'west';
+  if(L){chron(t,`${rtitle(t)} ${L.name} ordered ${k===1?'the first farm':`a ${ord(k)} farm`} dug ${side} of the ${TR[t].n} home`);log(L,`Ordered a farm dug ${side} of the home`)}
+  return true;
+}
+function upFarms(dt){
+  for(let i=S.farms.length-1;i>=0;i--){const f=S.farms[i];
+    if(!S.cnt[f.t]){S.farms.splice(i,1);continue}
+    if(!f.ok){const w=S.fwk[f.t];if(!w)continue;
+      f.p=Math.min(1,f.p+.012*Math.pow(w,.85)*dt);
+      const to=Math.floor(f.p*(2*f.w+1))-1;
+      for(;f.cols<to;){f.cols++;const xx=f.x-f.dir*f.w+f.dir*f.cols;for(let yy=f.y-1;yy<=f.y;yy++)if(xx>=0&&xx<GW&&yy>=0){const q=idx(xx,yy);const r=type[q]===ROOT;setType(q,OPEN);if(r)addFood(q)}}
+      if(f.p>=1){f.ok=true;const k=S.farms.filter(o=>o.t===f.t&&o.ok).length;chron(f.t,`The ${TR[f.t].n} finished ${k===1?'their first farm':`farm number ${k}`}. Mushrooms will grow faster where farmers tend them`);celebrate(f.t,f.x,f.y,12)}
+      continue}
+    // fungus grows on the farm floor, much faster while farmers tend it
+    f.acc+=fert*(.06+.3*Math.min(f.tn,4))*dt;
+    while(f.acc>=1){f.acc--;const xx=Math.round(f.x+R(-f.w,f.w)),q=idx(xx,f.y);if(type[q]===OPEN&&floorAt(q))addFood(q)}
+  }
+}
 
 /* ---------- tunnels ---------- */
 function tunName(t,dx,dy){
@@ -458,7 +504,7 @@ const frontOf=p=>p.pts[Math.min(p.pts.length-1,Math.floor(p.f))];
 
 /* ---------- creatures ---------- */
 function goEat(c){const f=nearestIn(foodB,c.x,c.y,c.sg);if(f>=0){c.mode='eat';c.tx=f%GW+.5;c.ty=((f/GW)|0)+.5;return true}return false}
-function goRoot(c){const r=nearestIn(rootB,c.x,c.y,c.sg*(.6+c.sz*.25));if(r>=0){c.mode='root';c.tx=r%GW+.5;c.ty=((r/GW)|0)+.5;return true}return false}
+function goRoot(c,m=1){const r=nearestIn(rootB,c.x,c.y,c.sg*(.6+c.sz*.25)*m);if(r>=0){c.mode='root';c.tx=r%GW+.5;c.ty=((r/GW)|0)+.5;return true}return false}
 function goStore(c,H,hd,range){if(H&&H.ok&&H.store>(S.se?S.se[c.t]:0)&&hd<range){c.mode='storeEat';c.tx=H.x;c.ty=H.y+H.r*.5;return true}return false}
 function bed(c,H){
   c.sleep=8;c.nx=-1;c.zx=-1;const rx=H.r*1.7;
@@ -480,17 +526,35 @@ function think(c){
   if(!ok&&c.lead&&c.E>.3*cap){const g=H||S.site[c.t];if(g){c.role=0;c.mode='home';c.tx=g.x;c.ty=g.y;return}}
   if(!ok&&!c.mig&&goEat(c))return;
   if(!ok){const g=H||S.site[c.t];if(g){c.role=0;c.mode='home';c.tx=g.x;c.ty=g.y;return}}
-  if(ok&&H.r<HOME_R&&c.E>.5*cap&&Math.random()<c.tw*.6){c.role=0;c.mode='home';c.tx=H.x;c.ty=H.y;return}
-  if(c.role===1&&(!p||c.E<.3*cap))c.role=0;
-  if(c.role===0&&p&&c.E>.55*cap&&Math.random()<.16*c.tw)c.role=1;
-  if(c.role===1){const[fx,fy]=frontOf(p);c.mode='build';c.tx=fx;c.ty=fy;return}
-  const stock=ok&&pl&&c.E>.55*cap&&H.store<storeCap(H)&&hd<90&&Math.random()<.35+c.tw*.6;
-  if(!stock&&c.E<.75*cap&&(goEat(c)||((!pl||H.store>=.9*storeCap(H))&&goStore(c,H,hd,80))||goRoot(c)))return;
-  if(ok&&(stock||c.E>.6*cap&&H.store<storeCap(H)&&hd<90&&Math.random()<c.tw*.6)){
-    const f=nearestIn(foodB,c.x,c.y,c.sg);if(f>=0&&hdist(H,f%GW,(f/GW)|0)>H.r+1){c.mode='fetch';c.tx=f%GW+.5;c.ty=((f/GW)|0)+.5;return}
+  if(c.job==null)c.job=pickJob(c.t);
+  const j=c.job;
+  // builders keep the home growing; idle diggers lend a hand
+  if(ok&&H.r<HOME_R&&c.E>.5*cap&&(j===BUILD||j===DIG&&!p&&Math.random()<.5)){c.mode='home';c.tx=H.x;c.ty=H.y;return}
+  if(j===DIG&&ok){
+    if(p&&c.E>.3*cap){const[fx,fy]=frontOf(p);c.mode='build';c.tx=fx;c.ty=fy;return}
+    if(c.E>.5*cap&&H.store<storeCap(H)&&goRoot(c,2.5))return;   // mine roots and carry them home
   }
-  if(c.mode==='room'&&ok&&building(H))return;
-  if(ok&&building(H)&&hd<60&&Math.random()<.3){const rm=H.rooms[H.rooms.length-1];c.mode='room';c.tx=rm.x;c.ty=rm.y;return}
+  if(j===BUILD&&ok&&c.E>.4*cap){
+    const fb=S.farms.find(f=>f.t===c.t&&!f.ok);
+    if(fb){c.mode='farmbuild';c.fm=fb.id;c.tx=fb.x-fb.dir*fb.w+fb.dir*Math.max(0,fb.cols)+.5;c.ty=fb.y+.5;return}
+    if(building(H)){if(c.mode==='room')return;const rm=H.rooms[H.rooms.length-1];c.mode='room';c.tx=rm.x;c.ty=rm.y;return}
+    if(p&&Math.random()<.35){const[fx,fy]=frontOf(p);c.mode='build';c.tx=fx;c.ty=fy;return}
+  }
+  if(j===FARM&&ok){
+    const full=H.store>=storeCap(H),fm=S.farms.filter(f=>f.t===c.t&&f.ok);
+    if(!full&&c.E>.4*cap&&(!fm.length||pl||Math.random()<.5)){
+      const f=nearestIn(foodB,c.x,c.y,c.sg*1.6);if(f>=0&&hdist(H,f%GW,(f/GW)|0)>H.r+1){c.mode='fetch';c.tx=f%GW+.5;c.ty=((f/GW)|0)+.5;return}}
+    if(fm.length&&c.E>.3*cap){let f=farmById(c.fm);if(!f||!f.ok)f=fm[(Math.random()*fm.length)|0];
+      c.mode='tend';c.fm=f.id;c.tx=f.x+Math.round(R(-f.w,f.w))+.5;c.ty=f.y+.5;c.th=R(2,4);return}
+  }
+  if(c.E<.75*cap&&(goEat(c)||((!pl||H.store>=.9*storeCap(H))&&goStore(c,H,hd,80))||goRoot(c)))return;
+  if(j===SOLD&&ok){
+    const L=ldr(c.t);
+    if(L&&c.id%3===0&&L.sleep<=0){c.mode='guard';c.tx=L.x-L.fd*R(1.5,3);c.ty=L.y;return}
+    if(c.mode==='patrol'&&Math.hypot(c.tx-c.x,c.ty-c.y)>1.5)return;
+    for(let k=0;k<12;k++){const i=openList[(Math.random()*openList.length)|0],x=i%GW+.5,y=((i/GW)|0)+.5,d=Math.hypot(x-H.x,y-H.y);
+      if(d>12&&d<45){c.mode='patrol';c.tx=x;c.ty=y;return}}
+  }
   if(c.mode==='wander'&&Math.hypot(c.tx-c.x,c.ty-c.y)>1.5)return;
   c.mode='wander';
   if(Math.random()<.88){for(let k=0;k<12;k++){const i=openList[(Math.random()*openList.length)|0],x=i%GW+.5,y=((i/GW)|0)+.5;
@@ -498,12 +562,12 @@ function think(c){
   const a=R(0,TAU),L=R(8,25);c.tx=Math.max(1,Math.min(GW-1,c.x+Math.cos(a)*L));c.ty=Math.max(1,Math.min(GH-1,c.y+Math.sin(a)*L));
 }
 function chooseNext(c,cx,cy){
-  let best=1e9,bx=-1,by=-1;const tcx=c.tx|0,tcy=c.ty|0;
+  let best=1e9,bx=-1,by=-1;const gx=c.tx,gy=c.ty,tcx=gx|0,tcy=gy|0,lad=c.lad>0;
   for(let pass=0;pass<2&&bx<0;pass++)for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
     if(!ox&&!oy)continue;const x=cx+ox,y=cy+oy;if(x<0||y<0||x>=GW||y>=GH)continue;
-    const t=type[idx(x,y)];let s=Math.hypot(c.tx-x-.5,c.ty-y-.5);
+    const t=type[idx(x,y)];let s=Math.hypot(gx-x-.5,gy-y-.5);
     if(t<=ROOT){if(!(x===tcx&&y===tcy))s+=DIGPEN;if(ox&&oy)s+=1.2}
-    else{if(t===OPEN&&!supported(x,y)&&(oy<0||!pass&&oy===0&&!(x===tcx&&y===tcy)))continue;if(t===BURROW)s+=.3}
+    else{if(!lad&&t===OPEN&&!supported(x,y)&&(oy<0||!pass&&oy===0&&!(x===tcx&&y===tcy)))continue;if(t===BURROW)s+=.3}
     if(x===c.px&&y===c.py)s+=.6;
     s+=Math.random()*.25;
     if(s<best){best=s;bx=x;by=y}
@@ -536,7 +600,7 @@ function bury(){
   }
 }
 function census(){
-  const prev=S.cnt;S.cnt=blank(0);for(const c of S.cr)S.cnt[c.t]++;
+  const prev=S.cnt;S.cnt=blank(0);S.jc=TR.map(()=>[0,0,0,0]);for(const c of S.cr){S.cnt[c.t]++;if(c.job!=null)S.jc[c.t][c.job]++}
   for(let t=0;t<NT;t++){
     if(S.cnt[t]&&!ldr(t))succeed(t);
     if(prev[t]>0&&!S.cnt[t])chron(t,`The ${TR[t].n} are gone. The last of them was ${S.lastDead[t]||'nameless'}`);
@@ -552,7 +616,8 @@ function step(){
   const dt=DT;S.t+=dt;
   S.facc+=fert*openList.length*.15*dt;
   while(S.facc>=1){S.facc--;if(nFood>4000||!openList.length)break;const i=openList[(Math.random()*openList.length)|0];if(type[i]===OPEN&&floorAt(i))addFood(i)}
-  const wk=blank(0),hwk=blank(0),wsz=blank(0),born=[],se=blank(0);for(const c of S.cr)if(c.mode==='storeEat'&&c.sleep<=0)se[c.t]++;S.se=se;let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
+  if(!S.farms){S.farms=[];S.fid=0}for(const f of S.farms)f.tn=0;
+  const fwk=blank(0),wk=blank(0),hwk=blank(0),wsz=blank(0),born=[],se=blank(0);for(const c of S.cr)if(c.mode==='storeEat'&&c.sleep<=0)se[c.t]++;S.se=se;let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
   for(const c of S.cr){
     if(c.dead)continue;
     const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t];let burn=c.cost*(.45+.55*kk);
@@ -568,7 +633,7 @@ function step(){
     }
     c.tired+=dt;
     const cx=Math.min(GW-1,Math.max(0,c.x|0)),cy=Math.min(GH-1,Math.max(0,c.y|0)),ci=idx(cx,cy),ct=type[ci];
-    if(c.nx<0&&ct===OPEN&&!supported(cx,cy)){c.y=Math.min(GH-.5,c.y+16*dt);c.nx=-1;c.E-=burn*dt;if(c.E<=0)kill(c,'starve');continue}
+    if(c.nx<0&&ct===OPEN&&!(c.lad>0)&&!supported(cx,cy)){c.y=Math.min(GH-.5,c.y+16*dt);c.nx=-1;c.E-=burn*dt;if(c.E<=0)kill(c,'starve');continue}
     if(c.mourn>0){c.mourn-=dt;c.E-=burn*.6*dt;if(c.E<=0)kill(c,'starve');continue}
     if((c.th-=dt)<=0){c.th=.3+R(0,.15);think(c);if(c.sleep>0)continue}
     const near=Math.abs(c.tx-c.x)<1&&Math.abs(c.ty-c.y)<1,md=c.mode,atHome=(md==='haul'||md==='storeEat'||md==='sleepGo')&&H&&hdist(H,c.x,c.y)<H.r+1.5;
@@ -585,8 +650,17 @@ function step(){
       case'room':{const rm=H&&H.rooms[H.rooms.length-1];if(!rm||rm.ok){c.th=0;break}if(Math.hypot((c.x-rm.x)/1.5,c.y-rm.y)<rm.r+2){stay=true;hwk[c.t]++;burn*=1.3;c.dg=.2}break}
       case'build':if(Math.hypot(c.tx-c.x,c.ty-c.y)<TUN_R+2){c.work=1;wk[c.t]++;wsz[c.t]+=c.sz;burn*=1.4;stay=true;c.dg=.2;S.proj[c.t]?.helpers.add(c.id)}break;
       case'wander':if(cx===(c.tx|0)&&cy===(c.ty|0))stay=true;break;
+      case'tend':{const f=farmById(c.fm);if(!f||!f.ok){c.th=0;break}if(Math.abs(c.x-c.tx)<1.2&&Math.abs(c.y-c.ty)<1.5){stay=true;f.tn++;c.dg=.2;burn*=1.15}break}
+      case'farmbuild':{const f=farmById(c.fm);if(!f||f.ok){c.th=0;break}if(Math.abs(c.x-c.tx)<2.5&&Math.abs(c.y-c.ty)<2.5){stay=true;fwk[c.t]++;c.dg=.2;burn*=1.3}break}
+      case'guard':case'patrol':if(Math.hypot(c.tx-c.x,c.ty-c.y)<1.2)stay=true;break;
     }
     if(!stay){
+      // the pathing is greedy, so a dwarf can get caught in a pit with open air between it and the way out.
+      // after 4 s with no progress it puts up a ladder: for a few seconds it can climb through open air
+      const td=Math.hypot(c.tx-c.x,c.ty-c.y);
+      if(c.ptx!==c.tx||c.pty!==c.ty||td<c.pd-.7){c.ptx=c.tx;c.pty=c.ty;c.pd=td;c.pt=0}
+      else if((c.pt+=dt)>4&&!(c.lad>0)){c.pt=0;c.pd=td;c.lad=5;c.nx=-1}
+      if(c.lad>0)c.lad-=dt;
       if(c.nx<0)chooseNext(c,cx,cy);
       if(c.nx>=0){
         const ni=idx(c.nx,c.ny);
@@ -594,7 +668,7 @@ function step(){
           hp[ni]-=.25*c.sz*dt;burn*=1.3;c.dg=.2;if(c.nx!==cx)c.fd=c.nx>cx?1:-1;
           if(Math.random()<.04&&S.fx.length<400)S.fx.push({x:c.nx+.5,y:c.ny+.5,vx:R(-3,3),vy:R(-6,-1),l:.5,c:'#a97b52'});
           if(hp[ni]<=0){const wasRoot=type[ni]===ROOT;setType(ni,BURROW);c.dug++;
-            if(wasRoot){c.E=Math.min(cap,c.E+14);c.th=0;if(!c.fr){c.fr=1;log(c,'Found a juicy root')}}
+            if(wasRoot&&c.job===DIG&&H&&H.ok&&c.E>.5*cap&&!c.carry){c.carry=1;c.th=0}else if(wasRoot){c.E=Math.min(cap,c.E+14);c.th=0;if(!c.fr){c.fr=1;log(c,'Found a juicy root')}}
             if(c.dug===100)log(c,'Has dug 100 cells of dirt')}
         }else{
           const v=c.sp*(ct===BURROW?.55:ct<=ROOT?.4:1)*(c.carry?.85:1)*dt,dx=c.nx+.5-c.x,dy=c.ny+.5-c.y,d=Math.hypot(dx,dy);
@@ -615,10 +689,10 @@ function step(){
       if(c.kids===1)log(c,`Had a first child, ${kid.name}`);else if(c.kids%5===0)log(c,`Now a parent of ${c.kids}`);else if(c.kids<=3)log(c,`Had a child, ${kid.name}`);
     }
   }
-  S.wk=wk;S.hwk=hwk;S.wsz=wsz;
+  S.wk=wk;S.hwk=hwk;S.wsz=wsz;S.fwk=fwk;
   bury();S.cr.push(...born);census();
   for(const g of S.graves)g.l-=dt;
-  upHomes(dt);upProjects(dt);
+  upHomes(dt);upProjects(dt);upFarms(dt);
   if(S.t-S.lastSample>=1){S.lastSample=S.t;sample()}
 }
 
@@ -664,7 +738,7 @@ function banner(ctx,t,x,y,h,s){
   ctx.fillStyle=TR[t].c;ctx.beginPath();ctx.moveTo(x,by);ctx.quadraticCurveTo(x+w*.5,by-wv,x+w,by+wv);ctx.lineTo(x+w,by+hh+wv);ctx.quadraticCurveTo(x+w*.5,by+hh-wv,x,by+hh);ctx.fill();
   ctx.save();ctx.translate(x+w/2,by+hh/2);ctx.scale(.075,.075);ctx.fillStyle=OUT;ctx.fill(SYMP[S.sym[t]],'evenodd');ctx.restore();
 }
-const HAIR=['#5b3a22','#8a5a2b','#b8572a','#2e2420','#d2a94e'],GREY='#cfc9c0',SKIN=['#f2c9a2','#e2ab7c','#c98d60','#9e6b47'],STEEL='#aab1bb',BOOT='#6e4a2c';
+const HAIR=['#5b3a22','#8a5a2b','#b8572a','#2e2420','#d2a94e'],GREY='#cfc9c0',SKIN=['#f2c9a2','#e2ab7c','#c98d60','#9e6b47'],STEEL='#aab1bb',BOOT='#6e4a2c',STRAW='#d8b65a',LEATHER='#8a5a34',HG=[STEEL,STRAW,LEATHER,STEEL];
 function dwarves(ctx,list){
   // one geometry pass, then a handful of batched draw calls for every dwarf in view
   const G=list.map(c=>{
@@ -696,14 +770,28 @@ function dwarves(ctx,list){
     for(const g of G){if(g.lie||(g.c.tw>.55)!==!!w)continue;const y=g.by+g.ry*.35,hw=g.rx*Math.sqrt(1-.35*.35)*.97;ctx.moveTo(g.bx-hw,y);ctx.lineTo(g.bx+hw,y)}ctx.stroke()}
   ctx.fillStyle='#e9c75a';ctx.beginPath();for(const g of G){if(g.lie)continue;const s=.07*g.u,x=g.bx+g.f*g.rx*.55,y=g.by+g.ry*.35;ctx.rect(x-s,y-s,2*s,2*s)}ctx.fill();
   ctx.lineCap='round';ctx.strokeStyle=OUT;ctx.lineWidth=.07;ctx.beginPath();for(const g of G)body(g);ctx.stroke();
+  // soldiers carry a round shield
+  const sh=G.filter(g=>g.c.job===SOLD&&!g.lie),shp=g=>{const x=g.bx-g.f*g.rx*.15,y=g.by+g.ry*.05,r=g.rx*.72;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)};
+  ctx.fillStyle=STEEL;ctx.beginPath();for(const g of sh)shp(g);ctx.fill();ctx.stroke();
+  for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of sh)if(g.c.t===t){const x=g.bx-g.f*g.rx*.15,y=g.by+g.ry*.05,r=g.rx*.42;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)}ctx.fill()}
   // faces
   const head=g=>{ctx.moveTo(g.hx+g.hr,g.hy);ctx.arc(g.hx,g.hy,g.hr,0,TAU)};
   for(const sk of SKIN){ctx.fillStyle=sk;ctx.beginPath();for(const g of G)if(g.skin===sk)head(g);ctx.fill()}
   ctx.beginPath();for(const g of G)head(g);ctx.stroke();
-  // helmets, except on whoever wears the crown
+  // headgear by job (rulers wear the crown instead): diggers a helmet and lamp, farmers a straw hat,
+  // builders a leather cap, soldiers a crested helmet
   const HELM=[[-1.12,-.3],[-1.04,-.68],[-.72,-1.02],[-.28,-1.18],[.2,-1.18],[.65,-1.02],[1,-.68],[1.12,-.3]];
-  ctx.fillStyle=STEEL;ctx.beginPath();for(const g of G)if(!g.c.lead)poly(g,HELM);ctx.fill();ctx.stroke();
-  ctx.lineWidth=.05;ctx.beginPath();for(const g of G){if(g.c.lead)continue;const[a,b]=g.P(-1.18,-.3),[x,y]=g.P(1.22,-.3);ctx.moveTo(a,b);ctx.lineTo(x,y)}ctx.stroke();
+  const HAT=[[-1.75,-.2],[-1.55,-.42],[-.8,-.5],[-.72,-1.02],[-.3,-1.22],[.35,-1.22],[.78,-1.02],[.85,-.5],[1.6,-.42],[1.8,-.2]];
+  const CAP=[[-1.1,-.28],[-1,-.75],[-.6,-1.08],[0,-1.16],[.6,-1.05],[.95,-.72],[1.05,-.42],[1.55,-.34],[1.5,-.2],[-1.1,-.2]];
+  const CREST=[[-.75,-.95],[-.6,-1.5],[-.1,-1.72],[.45,-1.58],[.62,-1.0]];
+  const hat=G.filter(g=>!g.c.lead);
+  for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of hat)if(g.c.job===SOLD&&g.c.t===t)poly(g,CREST);ctx.fill()}
+  ctx.beginPath();for(const g of hat)if(g.c.job===SOLD)poly(g,CREST);ctx.stroke();
+  for(const[col,sh,js]of[[STEEL,HELM,[DIG,SOLD,undefined]],[STRAW,HAT,[FARM]],[LEATHER,CAP,[BUILD]]]){
+    ctx.fillStyle=col;ctx.beginPath();for(const g of hat)if(js.includes(g.c.job))poly(g,sh);ctx.fill();ctx.stroke()}
+  ctx.lineWidth=.05;ctx.beginPath();for(const g of hat){if(g.c.job===FARM||g.c.job===BUILD)continue;const[a,b]=g.P(-1.18,-.3),[x,y]=g.P(1.22,-.3);ctx.moveTo(a,b);ctx.lineTo(x,y)}ctx.stroke();
+  ctx.fillStyle='#ffe27a';ctx.beginPath();for(const g of hat){if(g.c.job!==DIG)continue;const[x,y]=g.P(.62,-.72),r=g.hr*.24;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)}ctx.fill();ctx.stroke();
+  ctx.lineWidth=.07;
   // beards, grouped by colour; longer with age
   const beard=g=>{const L=g.beard;poly(g,[[1.02,.2],[1.08,.6],[.92,1.05*L],[.6,1.6*L],[.2,1.95*L],[-.1,1.45*L],[-.35,.85],[-.6,.3],[-.25,.32],[.35,.38]])};
   for(const h of[...HAIR,GREY]){ctx.fillStyle=h;ctx.beginPath();for(const g of G)if(g.hair===h)beard(g);ctx.fill()}
@@ -718,15 +806,23 @@ function dwarves(ctx,list){
   ctx.lineWidth=.05;ctx.beginPath();for(const g of G){if(!g.lie)continue;const[a,b]=g.P(.3,-.06),[x,y]=g.P(.72,-.06);ctx.moveTo(a,b);ctx.lineTo(x,y)}ctx.stroke();
   // arms, with a pick swung by anyone digging
   const arm=G.filter(g=>!g.lie).map(g=>{const{c,f,u}=g,sx=g.bx+f*.04*u,sy=g.by-g.ry*.45;
-    const a=c.dg>0?-1.9+Math.abs(Math.sin(S.t*14+c.id))*2.2:.35*Math.sin(c.ph);   // angle from straight down, forward positive
+    const a=c.job===SOLD?.5:c.dg>0?(c.job===FARM?.3+Math.abs(Math.sin(S.t*6+c.id))*.9:-1.9+Math.abs(Math.sin(S.t*14+c.id))*2.2):.35*Math.sin(c.ph);   // angle from straight down, forward positive
     const L=.36*u;return{g,sx,sy,a,ex:sx+f*Math.sin(a)*L,ey:sy+Math.cos(a)*L}});
   ctx.strokeStyle=OUT;ctx.lineWidth=.14;ctx.beginPath();for(const m of arm){ctx.moveTo(m.sx,m.sy);ctx.lineTo(m.ex,m.ey)}ctx.stroke();
   ctx.lineWidth=.07;for(let t=0;t<NT;t++){ctx.strokeStyle=TR[t].c;ctx.beginPath();for(const m of arm)if(m.g.c.t===t){ctx.moveTo(m.sx,m.sy);ctx.lineTo(m.ex,m.ey)}ctx.stroke()}
-  ctx.strokeStyle='#7a5230';ctx.lineWidth=.08;ctx.beginPath();const heads=[];
-  for(const m of arm){if(!(m.g.c.dg>0))continue;const f=m.g.f,u=m.g.u,dx=f*Math.sin(m.a),dy=Math.cos(m.a),L=.55*u,tx=m.ex+dx*L,ty=m.ey+dy*L;
-    ctx.moveTo(m.ex-dx*.1*u,m.ey-dy*.1*u);ctx.lineTo(tx,ty);heads.push([tx,ty,-dy,dx,u])}ctx.stroke();
+  // tools: a pick for diggers, a hoe for farmers, a hammer for builders, a spear that soldiers always carry
+  const T=[];
+  for(const m of arm){const j=m.g.c.job;if(j!==SOLD&&!(m.g.c.dg>0))continue;const f=m.g.f,u=m.g.u;
+    let dx,dy,L,b;if(j===SOLD){dx=f*.1;dy=-1;L=1.1*u;b=.4*u}else{dx=f*Math.sin(m.a);dy=Math.cos(m.a);L=.55*u;b=.1*u}
+    const n=Math.hypot(dx,dy);dx/=n;dy/=n;T.push({j,u,f,x0:m.ex-dx*b,y0:m.ey-dy*b,x:m.ex+dx*L,y:m.ey+dy*L,dx,dy})}
+  ctx.strokeStyle='#7a5230';ctx.lineWidth=.08;ctx.beginPath();for(const q of T){ctx.moveTo(q.x0,q.y0);ctx.lineTo(q.x,q.y)}ctx.stroke();
   ctx.strokeStyle=STEEL;ctx.lineWidth=.1;ctx.beginPath();
-  for(const[x,y,px,py,u]of heads){const k=.26*u;ctx.moveTo(x-px*k,y-py*k);ctx.quadraticCurveTo(x+(py)*.06,y-(px)*.06,x+px*k,y+py*k)}ctx.stroke();
+  for(const q of T){const px=-q.dy,py=q.dx,k=.26*q.u;
+    if(q.j===FARM){const s2=q.f>0?1:-1;ctx.moveTo(q.x,q.y);ctx.lineTo(q.x+px*k*s2*-.9,q.y+py*k*s2*-.9)}
+    else if(q.j===DIG||q.j==null){ctx.moveTo(q.x-px*k,q.y-py*k);ctx.quadraticCurveTo(q.x+py*.06,q.y-px*.06,q.x+px*k,q.y+py*k)}}
+  ctx.stroke();
+  ctx.lineWidth=.18;ctx.lineCap='butt';ctx.beginPath();for(const q of T){if(q.j!==BUILD)continue;const px=-q.dy,py=q.dx,k=.15*q.u;ctx.moveTo(q.x-px*k,q.y-py*k);ctx.lineTo(q.x+px*k,q.y+py*k)}ctx.stroke();ctx.lineCap='round';
+  ctx.fillStyle=STEEL;ctx.beginPath();for(const q of T){if(q.j!==SOLD)continue;const px=-q.dy,py=q.dx,k=.1*q.u;ctx.moveTo(q.x+q.dx*.3*q.u,q.y+q.dy*.3*q.u);ctx.lineTo(q.x+px*k,q.y+py*k);ctx.lineTo(q.x-px*k,q.y-py*k);ctx.closePath()}ctx.fill();ctx.strokeStyle=OUT;ctx.lineWidth=.04;ctx.stroke();
   ctx.fillStyle=SKIN[0];ctx.beginPath();for(const m of arm){const r=.07*m.g.u;ctx.moveTo(m.ex+r,m.ey);ctx.arc(m.ex,m.ey,r,0,TAU)}ctx.fill();
   // carried food, held over the head
   ctx.fillStyle='#8ff5c4';ctx.beginPath();for(const g of G)if(g.c.carry&&!g.lie)ctx.rect(g.hx-.22,g.hy-g.hr*1.2-.5,.44,.44);ctx.fill();
@@ -779,6 +875,12 @@ function draw(){
     ctx.globalAlpha=.9;ctx.lineWidth=Math.max(.35,1.4/s);ctx.setLineDash([3,2.5]);ctx.stroke();ctx.setLineDash([]);
     const[fx,fy]=frontOf(p),pulse=1+.15*Math.sin(S.t*4);
     ctx.lineWidth=lw;ctx.beginPath();ctx.arc(fx,fy,(TUN_R+1.2)*pulse,0,TAU);ctx.stroke();ctx.globalAlpha=1}
+  // farms: tilled floor with a fence post at each end
+  for(const f of S.farms||[]){if(f.x+f.w<x0||f.x-f.w>x1||f.y<y0||f.y>y1)continue;
+    const xa=f.x-f.w,xb=f.x+f.w+1;
+    if(f.ok){ctx.fillStyle='#4f6b2c';ctx.fillRect(xa,f.y+.9,xb-xa,.32);ctx.fillStyle='#6f8f3c';for(let xx=xa;xx<xb;xx++)ctx.fillRect(xx+.2,f.y+.9,.25,.12)}
+    else{ctx.fillStyle='rgba(111,143,60,.45)';const k=Math.max(0,f.cols+1);ctx.fillRect(f.dir>0?xa:xb-k,f.y+.9,k,.2)}
+    ctx.fillStyle=TR[f.t].c;ctx.fillRect(xa-.1,f.y-.1,.22,1.05);ctx.fillRect(xb-.12,f.y-.1,.22,1.05)}
   // graves
   if(sc>=2)for(const g of S.graves){if(g.l<=0||g.x<x0||g.x>x1||g.y<y0||g.y>y1)continue;
     ctx.globalAlpha=Math.min(1,g.l/25)*.7;ctx.fillStyle='#9d9286';ctx.beginPath();ctx.moveTo(g.x-.3,g.y+.5);ctx.lineTo(g.x-.3,g.y+.05);ctx.arc(g.x,g.y+.05,.3,Math.PI,0);ctx.lineTo(g.x+.3,g.y+.5);ctx.fill();
@@ -800,7 +902,7 @@ function draw(){
     ctx.fillStyle=BOOT;ctx.beginPath();for(const d of D)if(!d.sl)ctx.rect(d.bx-.24*d.u,d.by+d.ry*.6,.48*d.u,.36*d.u);ctx.fill();
     for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const d of D)if(d.c.t===t){ctx.moveTo(d.bx+d.rx,d.by);ctx.ellipse(d.bx,d.by,d.rx,d.ry,0,0,TAU)}ctx.fill()}
     ctx.fillStyle=SKIN[1];ctx.beginPath();for(const d of D){ctx.moveTo(d.hx+d.hr,d.hy);ctx.arc(d.hx,d.hy,d.hr,0,TAU)}ctx.fill();
-    ctx.fillStyle=STEEL;ctx.beginPath();for(const d of D)if(!d.sl){ctx.moveTo(d.hx+d.hr*1.1,d.hy);ctx.arc(d.hx,d.hy,d.hr*1.1,Math.PI,TAU)}ctx.fill();
+    for(const col of[STEEL,STRAW,LEATHER]){ctx.fillStyle=col;ctx.beginPath();for(const d of D)if(!d.sl&&HG[d.c.job]===col){const w=d.c.job===FARM?1.7:1.1;ctx.moveTo(d.hx+d.hr*w,d.hy);ctx.ellipse(d.hx,d.hy,d.hr*w,d.hr*1.1,0,Math.PI,TAU)}ctx.fill()}
     ctx.fillStyle=HAIR[1];ctx.beginPath();for(const d of D){const f=d.c.fd;
       if(d.sl){ctx.moveTo(d.hx+d.hr*.9,d.hy-d.hr*.3);ctx.lineTo(d.hx,d.hy-d.hr*1.9);ctx.lineTo(d.hx-d.hr*.9,d.hy-d.hr*.3)}
       else{ctx.moveTo(d.hx+f*d.hr*1.05,d.hy);ctx.lineTo(d.hx+f*d.hr*.2,d.hy+d.hr*2.1);ctx.lineTo(d.hx-f*d.hr*.6,d.hy+d.hr*.3)}}ctx.fill();
@@ -838,9 +940,11 @@ function doing(c){
   const H=S.home[c.t];
   switch(c.mode){
     case'eat':return'Heading for fungus';case'fetch':return S.plenty[c.t]?'Stocking up the store while food is plentiful':'Gathering food for the store';case'haul':return'Carrying food home';
-    case'storeEat':return'Going to eat from the store';case'sleepGo':return'Heading home to sleep';case'root':return'Digging for roots';
+    case'storeEat':return'Going to eat from the store';case'sleepGo':return'Heading home to sleep';case'root':return c.job===DIG?'Mining roots to bring home':'Digging for roots';
     case'home':return H?'Digging out the home':S.site[c.t]?(c.lead?'Leading the way to the new home site':'Heading for the new home site'):'Looking for a home';
     case'room':return'Carving a new room';case'build':return`Digging the ${S.proj[c.t]?.name||'big tunnel'}`;
+    case'tend':return'Tending the mushroom farm';case'farmbuild':return'Building a farm';
+    case'guard':{const L=ldr(c.t);return L?`Guarding ${rtitle(c.t)} ${L.name}`:'Standing guard'}case'patrol':return'Patrolling the territory';
   }
   return H?'Pottering around':'Wandering';
 }
@@ -856,7 +960,7 @@ function updCard(){
   cardEl.classList.toggle('gone',dd);
   $('cnm').textContent=(dd?'In memory of ':'')+c.name;
   const Hs=S.house[c.t],roy=Hs&&c.house===Hs.id;
-  $('csub').textContent=`${c.lead&&!dd?`${rtitle(c.t)} of the ${tname(c.t)}`:`${dd?'One of the':'Of the'} ${TR[c.t].n}`}${roy&&!c.lead?`, royal blood (House of ${Hs.name})`:''} · ${dd?'lived to':'age'} ${yrs(c)}`;
+  $('csub').textContent=`${c.lead&&!dd?`${rtitle(c.t)} of the ${tname(c.t)}, a ${JOBS[c.job]?.n.toLowerCase()||'dwarf'}`:`${JOBS[c.job]?.n||'Dwarf'} of the ${TR[c.t].n}`}${roy&&!c.lead?`, royal blood (House of ${Hs.name})`:''} · ${dd?'lived to':'age'} ${yrs(c)}`;
   const e=Math.max(0,Math.min(1,c.E/mE(c))),st=S._st?.[c.t],pa=c.par?S.cr.find(o=>o.id===c.par):null;
   $('cdyn').innerHTML=`<p class="cs">${doing(c)}</p>${dd?'':`<div class="ce">Energy<div class="meter"><i style="width:${(e*100).toFixed(0)}%;background:var(--s${c.t})"></i></div></div>`}
     <div class="ctr">${TRAITS.map(q=>`<span>${q.n} <b>${c[q.k].toFixed(q.f)}</b>${st&&st.n?fmtD(c[q.k],st[q.k]):''}</span>`).join('')}</div>
@@ -907,6 +1011,8 @@ function homeLine(i,o){
   const rd=H.rooms.filter(r=>r.ok).length,rb=H.rooms.find(r=>!r.ok);
   return`<div class="st"><b>Home:</b> ${H.store}/${storeCap(H)} food stored · ${o.zz} asleep${rd?` · ${rd} extra room${rd>1?'s':''}`:''}${H.r<HOME_R?' · expanding':rb?' · carving a room':''}${S.plenty[i]?(H.store<storeCap(H)?' · <b>stocking up</b>':''):H.store>0?' · <b>living off the store</b>':''}</div>`;
 }
+function jobLine(i){const jc=S.jc?.[i];if(!jc)return'';const fm=(S.farms||[]).filter(f=>f.t===i),fo=fm.filter(f=>f.ok).length,fb=fm.find(f=>!f.ok);
+  return`<div class="st"><b>Jobs:</b> ${JOBS.map((J,j)=>`${jc[j]} ${jc[j]===1?J.n.toLowerCase():J.p}`).join(' · ')}${fo?`<br><b>Farms:</b> ${fo}${fm.length?` · ${(k=>`${k} ${k===1?'farmer':'farmers'} tending`)(fm.reduce((a,f)=>a+(f.ok?f.tn:0),0))}`:''}`:''}${fb?`${fo?' · ':'<br>'}building a farm ${Math.round(fb.p*100)}%`:''}</div>`}
 const nb=(lbl,c,v)=>c?`${lbl} <button class="nm" data-id="${c.id}">${c.name}</button> · ${v}<br>`:'';
 function renderTribes(s){
   tribesEl.innerHTML=TR.map((T,i)=>{const o=s[i],p=S.proj[i];
@@ -915,7 +1021,7 @@ function renderTribes(s){
     return`<div class="tribe"><h2>${symSvg(i)}${o.n?tname(i):T.n}</h2>
     <div class="pop">${o.n}${o.n?'':' <small>extinct</small>'}</div>
     ${o.n&&ldr(i)?(()=>{const L=ldr(i),Hs=S.house[i],h=heirOf(i);return`<div class="nb" style="margin-top:2px">${rtitle(i)} <button class="nm" data-id="${L.id}">${L.name}</button> · House of ${Hs.name}${Hs.n>1?`, ${ord(Hs.n)} ruler`:''}${h?`<br>Heir <button class="nm" data-id="${h.id}">${h.name}</button>`:''}</div>`})():''}
-    ${o.n?`<div class="traits">${TRAITS.map(q=>`<span>${q.n} <b>${o[q.k].toFixed(q.f)}</b>${fmtD(o[q.k],BASE[q.k])}</span>`).join('')}</div>${homeLine(i,o)}${tun}
+    ${o.n?`<div class="traits">${TRAITS.map(q=>`<span>${q.n} <b>${o[q.k].toFixed(q.f)}</b>${fmtD(o[q.k],BASE[q.k])}</span>`).join('')}</div>${homeLine(i,o)}${jobLine(i)}${tun}
     <div class="nb">${nb('Eldest',o.old,`age ${o.old?yrs(o.old):0}`)}${nb('Most children',o.par,o.par?.kids)}${nb('Best digger',o.dig,`${o.dig?.dug} cells`)}</div>`:'<div class="traits"><span>No survivors</span></div>'}</div>`}).join('');
   document.getElementById('clock').textContent='Day '+day();
 }
