@@ -170,10 +170,10 @@ const CAUSE={starve:'Starved',old:'Died of old age',cave:'Was buried in a cave-i
 const CAUSE_C={starve:'starved',old:'died of old age',cave:'was buried in a cave-in',plague:'died of plague'};
 
 /* ---------- grid ---------- */
-const type=new Uint8Array(N),hp=new Float32Array(N),noise=new Uint8Array(N),foodAt=new Uint8Array(N),pocketOf=new Int16Array(N);
+const ladAt=new Uint8Array(N),type=new Uint8Array(N),hp=new Float32Array(N),noise=new Uint8Array(N),foodAt=new Uint8Array(N),pocketOf=new Int16Array(N);
 const idx=(x,y)=>y*GW+x;
 const solidAt=(x,y)=>x<0||y<0||x>=GW||y>=GH||type[y*GW+x]<=ROOT;
-const supported=(x,y)=>{for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if((ox||oy)&&solidAt(x+ox,y+oy))return true;return false};
+const supported=(x,y)=>{if(ladAt[y*GW+x])return true;for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if((ox||oy)&&solidAt(x+ox,y+oy))return true;return false};
 const floorAt=i=>solidAt(i%GW,((i/GW)|0)+1);
 const bkOf=i=>((((i/GW)|0)/BK)|0)*BW+(((i%GW)/BK)|0);
 let foodB=[],rootB=[],openList=[],pockets=[],nFood=0;
@@ -191,12 +191,14 @@ function paint(i){
 function setType(i,t){
   const was=type[i];if(was===t)return;
   if(was===ROOT){rootB[bkOf(i)].delete(i);const p=pockets[pocketOf[i]];if(p)p.left--}
-  type[i]=t;hp[i]=1;
+  type[i]=t;hp[i]=1;if(t<=ROOT)ladAt[i]=0;
   if(t===OPEN&&was!==OPEN)openList.push(i);
   if(t<=ROOT&&foodAt[i])removeFood(i);
   if(t>ROOT&&i>=GW&&foodAt[i-GW])removeFood(i-GW);
   paint(i);
 }
+// ladders make an open cell climbable, so dwarves can cross open air in shafts and caverns
+function addLadder(i){if(ladAt[i]||type[i]<=ROOT)return;ladAt[i]=1;S.lad.push(i)}
 function addFood(i){if(foodAt[i]||type[i]!==OPEN)return;foodAt[i]=1;foodB[bkOf(i)].add(i);nFood++}
 function removeFood(i){if(!foodAt[i])return;foodAt[i]=0;foodB[bkOf(i)].delete(i);nFood--}
 function foodNear(x,y,r){let k=0;const x0=Math.max(0,((x-r)/BK)|0),x1=Math.min(BW-1,((x+r)/BK)|0),y0=Math.max(0,((y-r)/BK)|0),y1=Math.min(BH-1,((y+r)/BK)|0);
@@ -226,7 +228,7 @@ function log(c,txt){c.log.push(`Day ${day()} · ${txt}`);if(c.log.length>12)c.lo
 function chron(t,txt){S.chron.unshift({d:day(),t,txt});if(S.chron.length>80)S.chron.pop();S.chronV++}
 function kill(c,cause){if(c.dead)return;c.dead=true;c.cause=cause;c.died=S.t}
 function gen(){
-  type.fill(SOLID);hp.fill(1);foodAt.fill(0);pocketOf.fill(-1);nFood=0;
+  type.fill(SOLID);ladAt.fill(0);hp.fill(1);foodAt.fill(0);pocketOf.fill(-1);nFood=0;
   foodB=Array.from({length:BW*BH},()=>new Set());rootB=Array.from({length:BW*BH},()=>new Set());
   for(let i=0;i<N;i++)noise[i]=Math.random()*255;
   const ph=R(0,TAU);
@@ -252,7 +254,7 @@ const blank=v=>TR.map(()=>v);
 function freshS(){
   const sy=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(Math.random()*(i+1))|0;[sy[i],sy[j]]=[sy[j],sy[i]]}
   return{t:0,cr:[],nid:0,proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:blank(30),home:blank(null),site:blank(null),
-    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1),jc:TR.map(()=>[0,0,0,0]),farms:[],fid:0,fwk:blank(0)};
+    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1),jc:TR.map(()=>[0,0,0,0]),farms:[],fid:0,fwk:blank(0),lad:[]};
 }
 function newWorld(){
   gen();
@@ -501,7 +503,9 @@ function upProjects(dt){
     const LA=Math.ceil(TUN_R/.7)+2;
     while(Math.floor(p.f)+LA<p.pts.length){const[q,r]=p.pts[Math.floor(p.f)+LA];if(type[idx(q|0,r|0)]===OPEN)p.f+=1;else break}
     const to=Math.min(p.pts.length-1,Math.floor(p.f));
-    for(let i=p.carved+1;i<=to;i++)carveDisk(p.pts[i][0],p.pts[i][1],TUN_R);
+    for(let i=p.carved+1;i<=to;i++){carveDisk(p.pts[i][0],p.pts[i][1],TUN_R);
+      const q=p.pts[Math.max(0,i-3)],r=p.pts[Math.min(p.pts.length-1,i+3)];   // steep stretch: a ladder up the middle
+      if(Math.abs(r[1]-q[1])>Math.abs(r[0]-q[0])*.5)addLadder(idx(p.pts[i][0]|0,p.pts[i][1]|0))}
     p.carved=Math.max(p.carved,to);
     if(p.f>=p.pts.length-1){
       S.built[t]++;S.proj[t]=null;S.pt[t]=R(4,9);if(p.pocket>=0)pockets[p.pocket].claimed=-1;
@@ -574,12 +578,12 @@ function think(c){
   const a=R(0,TAU),L=R(8,25);c.tx=Math.max(1,Math.min(GW-1,c.x+Math.cos(a)*L));c.ty=Math.max(1,Math.min(GH-1,c.y+Math.sin(a)*L));
 }
 function chooseNext(c,cx,cy){
-  let best=1e9,bx=-1,by=-1;const gx=c.tx,gy=c.ty,tcx=gx|0,tcy=gy|0,lad=c.lad>0,dp=c.mode==='home'&&!S.home[c.t]?.ok?1:DIGPEN;   // on the trek they tunnel on purpose
+  let best=1e9,bx=-1,by=-1;const gx=c.dto>0?c.dgx:c.tx,gy=c.dto>0?c.dgy:c.ty,tcx=gx|0,tcy=gy|0,dp=c.mode==='home'&&!S.home[c.t]?.ok?1:DIGPEN;   // on the trek they tunnel on purpose
   for(let pass=0;pass<2&&bx<0;pass++)for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
     if(!ox&&!oy)continue;const x=cx+ox,y=cy+oy;if(x<0||y<0||x>=GW||y>=GH)continue;
     const t=type[idx(x,y)];let s=Math.hypot(gx-x-.5,gy-y-.5);
     if(t<=ROOT){if(!(x===tcx&&y===tcy))s+=dp;if(ox&&oy)s+=1.2}
-    else{if(!lad&&t===OPEN&&!supported(x,y)&&(oy<0||!pass&&oy===0&&!(x===tcx&&y===tcy)))continue;if(t===BURROW)s+=.3}
+    else{if(t===OPEN&&!supported(x,y)&&(oy<0||!pass&&oy===0&&!(x===tcx&&y===tcy)))continue;if(t===BURROW)s+=.3}
     if(x===c.px&&y===c.py)s+=.6;
     s+=Math.random()*.25;
     if(s<best){best=s;bx=x;by=y}
@@ -646,8 +650,14 @@ function step(){
       continue;
     }
     c.tired+=dt;
+    if(c.lbt>0){   // building a ladder: one rung at a time, climbing as it goes
+      c.lbt-=dt;c.dg=.2;burn*=1.2;c.nx=-1;const gy=c.lby+.5;c.x+=(c.lbx+.5-c.x)*Math.min(1,dt*8);if(Math.abs(gy-c.y)>.02){const v=Math.min(Math.abs(gy-c.y),2.5*dt);c.y+=Math.sign(gy-c.y)*v;c.ph+=v*5}
+      if(c.lbt<=0){addLadder(idx(c.lbx,c.lby));const ny=c.lby-1;
+        if(c.lbn++<40&&ny>0&&!solidAt(c.lbx,ny)&&!ladAt[idx(c.lbx,ny)]&&c.ty<c.lby){c.lby=ny;c.lbt=.45}
+        else{c.lbt=0;c.pt=0;c.th=0;if(c.lbn>=6&&!c.lfirst){c.lfirst=1;log(c,'Built a ladder')}}}
+      c.E-=burn*dt;if(c.E<=0||c.age>c.life)kill(c,c.E<=0?'starve':'old');continue}
     const cx=Math.min(GW-1,Math.max(0,c.x|0)),cy=Math.min(GH-1,Math.max(0,c.y|0)),ci=idx(cx,cy),ct=type[ci];
-    if(c.nx<0&&ct===OPEN&&!(c.lad>0)&&!supported(cx,cy)){c.y=Math.min(GH-.5,c.y+16*dt);c.nx=-1;c.E-=burn*dt;if(c.E<=0)kill(c,'starve');continue}
+    if(c.nx<0&&ct===OPEN&&!supported(cx,cy)){c.y=Math.min(GH-.5,c.y+16*dt);c.nx=-1;c.E-=burn*dt;if(c.E<=0)kill(c,'starve');continue}
     if(c.mourn>0){c.mourn-=dt;c.E-=burn*.6*dt;if(c.E<=0)kill(c,'starve');continue}
     if((c.th-=dt)<=0){c.th=.3+R(0,.15);think(c);if(c.sleep>0)continue}
     const near=Math.abs(c.tx-c.x)<1&&Math.abs(c.ty-c.y)<1,md=c.mode,atHome=(md==='haul'||md==='storeEat'||md==='sleepGo')&&H&&hdist(H,c.x,c.y)<H.r+1.5;
@@ -670,11 +680,14 @@ function step(){
     }
     if(!stay){
       // the pathing is greedy, so a dwarf can get caught in a pit with open air between it and the way out.
-      // after 4 s with no progress it puts up a ladder: for a few seconds it can climb through open air
+      // after 4 s without progress it heads for a ladder nearby, or builds one up toward its goal
       const td=Math.hypot(c.tx-c.x,c.ty-c.y);
       if(c.ptx!==c.tx||c.pty!==c.ty||td<c.pd-.7){c.ptx=c.tx;c.pty=c.ty;c.pd=td;c.pt=0}
-      else if((c.pt+=dt)>4&&!(c.lad>0)){c.pt=0;c.pd=td;c.lad=5;c.nx=-1}
-      if(c.lad>0)c.lad-=dt;
+      else if((c.pt+=dt)>4&&!(c.dto>0)){c.pt=0;c.pd=td;c.nx=-1;
+        let lx=-1;for(let k=0;k<=6&&lx<0;k++)for(const sx of[-1,1]){const x=cx+sx*k;if(lx<0&&x>=0&&x<GW&&(ladAt[idx(x,cy)]||cy>0&&ladAt[idx(x,cy-1)]))lx=x}
+        if(lx>=0&&lx!==cx){c.dto=3;c.dgx=lx+.5;c.dgy=cy-4}
+        else if(c.ty<c.y-1&&cy>1&&!solidAt(cx,cy-1)){c.lbx=cx;c.lby=cy;c.lbt=.45;c.lbn=0}}
+      if(c.dto>0)c.dto-=dt;
       if(c.nx<0)chooseNext(c,cx,cy);
       if(c.nx>=0){
         const ni=idx(c.nx,c.ny);
@@ -895,6 +908,11 @@ function draw(){
     if(f.ok){ctx.fillStyle='#4f6b2c';ctx.fillRect(xa,f.y+.9,xb-xa,.32);ctx.fillStyle='#6f8f3c';for(let xx=xa;xx<xb;xx++)ctx.fillRect(xx+.2,f.y+.9,.25,.12)}
     else{ctx.fillStyle='rgba(111,143,60,.45)';const k=Math.max(0,f.cols+1);ctx.fillRect(f.dir>0?xa:xb-k,f.y+.9,k,.2)}
     ctx.fillStyle=TR[f.t].c;ctx.fillRect(xa-.1,f.y-.1,.22,1.05);ctx.fillRect(xb-.12,f.y-.1,.22,1.05)}
+  // ladders: two wooden rails and a rung per cell
+  if(sc>=1.5&&S.lad?.length){ctx.strokeStyle='#c08a52';ctx.lineWidth=Math.max(.09,1.2/s);ctx.lineCap='butt';ctx.beginPath();
+    for(const i of S.lad){if(!ladAt[i])continue;const x=i%GW,y=(i/GW)|0;if(x<x0||x>x1||y<y0||y>y1)continue;
+      ctx.moveTo(x+.25,y);ctx.lineTo(x+.25,y+1);ctx.moveTo(x+.75,y);ctx.lineTo(x+.75,y+1);ctx.moveTo(x+.25,y+.35);ctx.lineTo(x+.75,y+.35);ctx.moveTo(x+.25,y+.85);ctx.lineTo(x+.75,y+.85)}
+    ctx.stroke();ctx.lineCap='round'}
   // graves
   if(sc>=2)for(const g of S.graves){if(g.l<=0||g.x<x0||g.x>x1||g.y<y0||g.y>y1)continue;
     ctx.globalAlpha=Math.min(1,g.l/25)*.7;ctx.fillStyle='#9d9286';ctx.beginPath();ctx.moveTo(g.x-.3,g.y+.5);ctx.lineTo(g.x-.3,g.y+.05);ctx.arc(g.x,g.y+.05,.3,Math.PI,0);ctx.lineTo(g.x+.3,g.y+.5);ctx.fill();
@@ -1138,7 +1156,7 @@ function boot(d){
   pockets=d.pk.map(([x,y])=>({x,y,left:0,claimed:-1}));
   for(let i=0;i<N;i++){if(type[i]===ROOT){rootB[bkOf(i)].add(i);let b=-1,bd=64;pockets.forEach((p,k)=>{const dd=(p.x-i%GW)**2+(p.y-((i/GW)|0))**2;if(dd<bd){bd=dd;b=k}});pocketOf[i]=b;if(b>=0)pockets[b].left++}paint(i)}
   rebuildOpen();for(const i of d.food)addFood(i);
-  const o=d.S;
+  const o=d.S;ladAt.fill(0);for(const i of o.lad||[])if(type[i]>ROOT)ladAt[i]=1;
   S=Object.assign(freshS(),o,{fx:[],wk:blank(0),hwk:blank(0),cnt:blank(0),pt:TR.map(()=>R(2,6)),cr:[]});
   S.proj=o.proj.map((p,t)=>{if(!p)return null;p.helpers=new Set(p.helpers||[]);if(p.pocket>=0&&pockets[p.pocket])pockets[p.pocket].claimed=t;return p});
   const nid=S.nid;S.cr=o.cr.map(q=>Object.assign(mk(q.t,q.x,q.y,q,q.E,q.age),q,{nx:-1,ny:-1,dead:false}));S.nid=nid;
