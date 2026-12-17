@@ -143,7 +143,7 @@ const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
 // a dwarf lives 12 to 18 minutes and comes of age at 1; a ruler reigns 15 to 20 minutes
 const LIFE=[720,1080],REIGN=[900,1200],ADULT=60;
 // time between children: long, and longer still as the tribe grows, so tribes stay in the low hundreds
-const birthGap=n=>R(50,80)*(1+n/60);
+const birthGap=(n,t)=>{const I=ideo(t),H=S.home[t];return R(50,80)*(1+n/60)*I.birth*(H&&H.ok&&H.store>=storeCap(H)*.5?I.full:1)};
 const BASE={sp:7,sz:3,sg:22,tw:.5};
 const TR=[{n:'Blues',s:'Blue',c:'#4b9bff',x:206},{n:'Ambers',s:'Amber',c:'#ffb81f',x:229},{n:'Violets',s:'Violet',c:'#9a7dff',x:252},{n:'Embers',s:'Ember',c:'#ff7a45',x:275}];
 const TRAITS=[{k:'sp',n:'Speed',lo:2,hi:16,f:1,d:'How fast they move'},{k:'sz',n:'Strength',lo:1.2,hi:7,f:1,d:'How fast they dig'},{k:'sg',n:'Sight',lo:6,hi:60,f:0,d:'How far they spot food'},{k:'tw',n:'Teamwork',lo:0,hi:1,f:2,d:'How often they help the tribe'}];
@@ -169,9 +169,21 @@ const symSvg=t=>`<svg class="sy" viewBox="-10 -10 20 20" aria-hidden="true"><pat
 const RANKS=[{min:0,n:'Band',r:'Elder'},{min:25,n:'Clan',r:'Chief'},{min:75,n:'Tribe',r:'Chief'},{min:150,n:'Chiefdom',r:'High Chief'},{min:250,n:'Kingdom',r:'Monarch'},{min:500,n:'Empire',r:'Sovereign'}];
 const rk=t=>RANKS[S.rank?.[t]??1],tname=t=>`${TR[t].s} ${rk(t).n}`,rtitle=t=>rk(t).r;
 const JOBS=[{n:'Digger',p:'diggers',w:.3},{n:'Farmer',p:'farmers',w:.35},{n:'Builder',p:'builders',w:.2},{n:'Soldier',p:'soldiers',w:.15}],DIG=0,FARM=1,BUILD=2,SOLD=3,FW=6;
+// each tribe follows an ideology; job weights are digger, farmer, builder, soldier
+const IDEO=[
+  {n:'Expansionist',a:'expansionist',d:'grow fast, build more and push tunnels out toward new land',jobs:[.28,.25,.32,.15],birth:.8,tunnel:.5,rooms:4,far:1},
+  {n:'Agrarian',a:'agrarian',d:'farm, build tall and raise big families close to home',jobs:[.12,.58,.2,.1],farms:3,full:.55,tunnel:2,rooms:4},
+  {n:'Warlike',a:'warlike',d:'train soldiers, move fast and raid others for food',jobs:[.2,.22,.13,.45],speed:1.2,raid:1},
+  {n:'Delvers',a:'delver',d:'dig deep and fast and live off the roots they mine',jobs:[.52,.2,.15,.13],dig:1.6,tunnel:.5,farms:.5},
+  {n:'Ancestor-keepers',a:'ancestor-keeping',d:'have few children, live long and honour their elders',jobs:[.25,.35,.25,.15],birth:1.6,life:1.3,elder:1}];
+const IDEF={birth:1,tunnel:1,rooms:3,farms:1,speed:1,dig:1,life:1,full:1};
+const ideo=t=>({...IDEF,...IDEO[S.ideo?.[t]??0]});
+// a ruler who shares the tribe's ideology unites it: everyone eats a little less and works faster
+const united=t=>{const L=ldr(t);return!!L&&L.pers===S.ideo?.[t]};
+const zeal=t=>united(t)?1.15:1;
 const ROM=['','','II','III','IV','V','VI','VII','VIII','IX','X'];
-const CAUSE={starve:'Starved',old:'Died of old age',cave:'Was buried in a cave-in',plague:'Died of plague'};
-const CAUSE_C={starve:'starved',old:'died of old age',cave:'was buried in a cave-in',plague:'died of plague'};
+const CAUSE={battle:'Fell in battle',starve:'Starved',old:'Died of old age',cave:'Was buried in a cave-in',plague:'Died of plague'};
+const CAUSE_C={battle:'fell in battle',starve:'starved',old:'died of old age',cave:'was buried in a cave-in',plague:'died of plague'};
 
 /* ---------- grid ---------- */
 const ladAt=new Uint8Array(N),type=new Uint8Array(N),hp=new Float32Array(N),noise=new Uint8Array(N),foodAt=new Uint8Array(N),pocketOf=new Int16Array(N);
@@ -218,7 +230,7 @@ function nearestIn(bks,x,y,r){
 let S,fert=1,speed=1,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,tool=null,sel=null,follow=false;
 function mk(t,x,y,g,E,age,par){
   g=g||{...BASE};
-  const c={t,x,y,sp:g.sp,sz:g.sz,sg:g.sg,tw:g.tw,cost:cost(g),E:E??mE(g)*.6,age:age||0,life:R(...LIFE),cool:R(20,60),
+  const c={t,x,y,sp:g.sp,sz:g.sz,sg:g.sg,tw:g.tw,cost:cost(g),E:E??mE(g)*.6,age:age||0,life:R(...LIFE)*(S.ideo?ideo(t).life:1),cool:R(20,60),
     role:0,mode:'',tx:x,ty:y,th:R(0,.3),nx:-1,ny:-1,px:-1,py:-1,work:0,hw:0,dead:false,tired:R(0,30),tlim:R(45,70),sleep:0,carry:0,
     id:++S.nid,name:nm(),par:par?par.id:0,house:par&&par.house===S.house[t]?.id?par.house:0,lead:false,parN:par?par.name:'',kids:0,dug:0,hauled:0,tun:0,log:[],
     ph:R(0,TAU),fd:Math.random()<.5?1:-1,dg:0,emo:null,mourn:0,hop:0,zx:-1,zy:0,job:pickJob(t)};
@@ -227,7 +239,7 @@ function mk(t,x,y,g,E,age,par){
 }
 // a newborn takes whichever job its tribe is shortest of, with a little chance
 function pickJob(t){const jc=S.jc?.[t]||[0,0,0,0],n=jc[0]+jc[1]+jc[2]+jc[3]+1;let b=0,bs=-1e9;
-  for(let j=0;j<4;j++){const v=JOBS[j].w*n-jc[j]+Math.random()*.8;if(v>bs){bs=v;b=j}}if(S.jc)S.jc[t][b]++;return b}
+  const W=S.ideo?ideo(t).jobs:JOBS.map(J=>J.w);for(let j=0;j<4;j++){const v=W[j]*n-jc[j]+Math.random()*.8;if(v>bs){bs=v;b=j}}if(S.jc)S.jc[t][b]++;return b}
 function log(c,txt){c.log.push(`Day ${day()} · ${txt}`);if(c.log.length>12)c.log.splice(1,1)}
 function chron(t,txt){S.chron.unshift({d:day(),t,txt});if(S.chron.length>80)S.chron.pop();S.chronV++}
 function kill(c,cause){if(c.dead)return;c.dead=true;c.cause=cause;c.died=S.t}
@@ -258,14 +270,15 @@ const blank=v=>TR.map(()=>v);
 function freshS(){
   const sy=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(Math.random()*(i+1))|0;[sy[i],sy[j]]=[sy[j],sy[i]]}
   return{t:0,cr:[],nid:0,proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:blank(30),home:blank(null),site:blank(null),
-    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1),jc:TR.map(()=>[0,0,0,0]),farms:[],fid:0,fwk:blank(0),lad:[]};
+    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1),jc:TR.map(()=>[0,0,0,0]),farms:[],fid:0,fwk:blank(0),lad:[],ideo:null,raid:blank(null),rt:TR.map(()=>R(60,120)),alarm:blank(-99),rid:0};
 }
 function newWorld(){
   gen();
-  S=freshS();
+  S=freshS();{const k=IDEO.map((_,i)=>i).sort(()=>Math.random()-.5);S.ideo=TR.map((_,t)=>k[t])}
   TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-6,6),122);S.cr.push(mk(t,x,y,null,null,R(ADULT,240)))}});
   for(let k=0;k<4000;k++){const i=openList[(Math.random()*openList.length)|0];if(floorAt(i))addFood(i)}
   chron(-1,'Four tribes woke in the great cavern, as alike as four drops of water');
+  dealIdeologies();
   for(let t=0;t<NT;t++){const e=elect(t);chron(t,`The ${TR[t].n} chose ${e.name} as their leader`)}
   closeCard();sample();
 }
@@ -290,7 +303,7 @@ const byId=id=>id?S.cr.find(c=>c.id===id&&!c.dead):null;
 const ldr=t=>byId(S.lead[t]);
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 function leader(t){const L=ldr(t);return L&&[L.x,L.y]}
-function crown(t,c){const o=ldr(t);if(o)o.lead=false;S.lead[t]=c.id;c.lead=true;c.life=Math.max(c.life,c.age+R(...REIGN));c.house=S.house[t].id;S.house[t].n++}
+function crown(t,c){const o=ldr(t);if(o)o.lead=false;S.lead[t]=c.id;c.lead=true;if(c.pers==null){c.pers=(Math.random()*IDEO.length)|0;c.init=Math.round(R(.05,1)*100)/100}c.ic=0;log(c,`Took the throne: ${IDEO[c.pers].a} at heart, ${Math.round(c.init*100)}% initiative`);c.life=Math.max(c.life,c.age+R(...REIGN));c.house=S.house[t].id;S.house[t].n++}
 function elect(t){
   let b=null,bs=-1e9;
   for(const c of S.cr)if(c.t===t&&!c.dead){const sc=c.sz/3+c.sg/22+c.sp/7+c.tw*2+Math.min(c.age,300)/300+Math.random()*.6;if(sc>bs){bs=sc;b=c}}
@@ -410,7 +423,7 @@ function upHomes(dt){
       const w=S.hwk[t],rm=H.rooms[H.rooms.length-1];
       if(H.r<HOME_R){
         if(w>0){
-          H.r=Math.min(HOME_R,H.r+.02*Math.pow(w,.85)*dt);
+          H.r=Math.min(HOME_R,H.r+.02*Math.pow(w,.85)*zeal(t)*dt);
           if(H.r-H.cr>=.25||H.r>=HOME_R){H.cr=H.r;carveHome(H)}
           const was=H.ok;H.ok=H.r>=HOME_OK;
           if(H.ok&&!was){chron(t,`The ${n} home is ready. They sleep under their own roof now`);celebrate(t,H.x,H.y,16)}
@@ -423,7 +436,7 @@ function upHomes(dt){
           if(rm.r>=rm.R){rm.ok=true;chron(t,`The ${n} carved out ${/^[aeiou]/.test(ROOMN[rm.k])?'an':'a'} ${ROOMN[rm.k]}`);celebrate(t,rm.x,rm.y,14)}
         }
       }else if(!S.farms.some(f=>f.t===t&&!f.ok)&&S.jc[t][BUILD]&&S.farms.filter(f=>f.t===t).length<farmWant(t)&&!((H.fmT||0)>S.t)){if(!planFarm(t,H))H.fmT=S.t+20}
-      else if(H.rooms.length<3&&!((H.rmT||0)>S.t)&&S.cnt[t]>=35+30*H.rooms.length&&H.age>50+80*H.rooms.length)planRoom(t,H);
+      else if(H.rooms.length<ideo(t).rooms&&!((H.rmT||0)>S.t)&&S.cnt[t]>=35+30*H.rooms.length&&H.age>50+80*H.rooms.length)planRoom(t,H);
     }
   }
 }
@@ -431,11 +444,11 @@ const building=H=>H.rooms.length>0&&!H.rooms[H.rooms.length-1].ok;
 
 /* ---------- farms ---------- */
 const farmById=id=>S.farms.find(f=>f.id===id);
-const farmWant=t=>Math.min(6,Math.ceil(S.jc[t][FARM]/5));
+const farmWant=t=>{const f=ideo(t).farms;return Math.min(Math.round(6*f),Math.ceil(S.jc[t][FARM]/(f>1?3:5)))};
 function planFarm(t,H){
   let best=null,bd=1e9;
   for(let k=0;k<60;k++){
-    const dir=Math.random()<.5?-1:1,x=Math.round(H.x+dir*R(H.r*1.7+FW+3,H.r*1.7+FW+24)),y=Math.round(H.y+R(-3,9));
+    const nf=S.farms.filter(f=>f.t===t).length,dir=Math.random()<.5?-1:1,x=Math.round(H.x+dir*R(H.r*1.7+FW+3,H.r*1.7+FW+24+6*nf)),y=Math.round(H.y+R(-3-2*nf,9+2*nf));
     if(x-FW<3||x+FW>GW-3||y<6||y+2>GH-3)continue;
     if(others(t).some(o=>Math.hypot(o.x-x,o.y-y)<28))continue;
     if(S.farms.some(f=>Math.abs(f.x-x)<FW*2+4&&Math.abs(f.y-y)<6))continue;
@@ -458,13 +471,13 @@ function upFarms(dt){
   for(let i=S.farms.length-1;i>=0;i--){const f=S.farms[i];
     if(!S.cnt[f.t]){S.farms.splice(i,1);continue}
     if(!f.ok){const w=S.fwk[f.t];if(!w)continue;
-      f.p=Math.min(1,f.p+.012*Math.pow(w,.85)*dt);
+      f.p=Math.min(1,f.p+.012*Math.pow(w,.85)*zeal(f.t)*dt);
       const to=Math.floor(f.p*(2*f.w+1))-1;
       for(;f.cols<to;){f.cols++;const xx=f.x-f.dir*f.w+f.dir*f.cols;for(let yy=f.y-1;yy<=f.y;yy++)if(xx>=0&&xx<GW&&yy>=0){const q=idx(xx,yy);const r=type[q]===ROOT;setType(q,OPEN);if(r)addFood(q)}}
       if(f.p>=1){f.ok=true;const k=S.farms.filter(o=>o.t===f.t&&o.ok).length;chron(f.t,`The ${TR[f.t].n} finished ${k===1?'their first farm':`farm number ${k}`}. Mushrooms will grow faster where farmers tend them`);celebrate(f.t,f.x,f.y,12)}
       continue}
     // fungus grows on the farm floor, much faster while farmers tend it
-    f.acc+=fert*(.06+.3*Math.min(f.tn,4))*dt;
+    f.acc+=fert*(.06+.3*Math.min(f.tn,4))*zeal(f.t)*dt;
     while(f.acc>=1){f.acc--;const xx=Math.round(f.x+R(-f.w,f.w)),q=idx(xx,f.y);if(type[q]===OPEN&&floorAt(q))addFood(q)}
   }
 }
@@ -481,7 +494,7 @@ function planTunnel(t){
   const sx=H.x,sy=H.y+H.r*.4,o=others(t);
   let ex,ey,best=null,bd=1e9;
   for(const p of pockets){if(p.left<=0||p.claimed>=0)continue;const d=Math.hypot(p.x-sx,p.y-sy);if(d<15||d>150)continue;
-    if(o.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<40))continue;if(d<bd){bd=d;best=p}}
+    const fr=ideo(t).far;if(o.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<(fr?20:40)))continue;const sc2=fr?d*.5:d;if(sc2<bd){bd=sc2;best=p}}
   if(best){ex=best.x;ey=best.y;best.claimed=t}
   else{const a=R(0,TAU),L=R(40,90);ex=Math.max(5,Math.min(GW-5,sx+Math.cos(a)*L));ey=Math.max(5,Math.min(GH-5,sy+Math.sin(a)*L*.6))}
   const L=Math.hypot(ex-sx,ey-sy),k=R(-.3,.3),cx=(sx+ex)/2-(ey-sy)*k,cy=(sy+ey)/2+(ex-sx)*k,pts=[];
@@ -500,9 +513,9 @@ function upProjects(dt){
   for(let t=0;t<NT;t++){
     const p=S.proj[t];
     if(p&&!S.cnt[t]){S.proj[t]=null;if(p.pocket>=0)pockets[p.pocket].claimed=-1;continue}
-    if(!p){if(S.home[t]?.ok&&(S.pt[t]-=dt)<=0){S.pt[t]=R(6,12);planTunnel(t)}continue}
+    if(!p){if(S.home[t]?.ok&&(S.pt[t]-=dt)<=0){S.pt[t]=R(6,12)*ideo(t).tunnel;planTunnel(t)}continue}
     const w=S.wk[t];
-    if(w>0){p.f+=.1*Math.pow(w,.85)*(S.wsz[t]/w/3)*dt;
+    if(w>0){p.f+=.1*Math.pow(w,.85)*(S.wsz[t]/w/3)*ideo(t).dig*zeal(t)*dt;
       if(Math.random()<.25&&S.fx.length<400){const[fx,fy]=frontOf(p);S.fx.push({x:fx+R(-2,2),y:fy+R(-2,1),vx:R(-4,4),vy:R(-7,-2),l:.6,c:'#b88a5e'})}}
     const LA=Math.ceil(TUN_R/.7)+2;
     while(Math.floor(p.f)+LA<p.pts.length){const[q,r]=p.pts[Math.floor(p.f)+LA];if(type[idx(q|0,r|0)]===OPEN)p.f+=1;else break}
@@ -512,7 +525,7 @@ function upProjects(dt){
       if(Math.abs(r[1]-q[1])>Math.abs(r[0]-q[0])*.5)addLadder(idx(p.pts[i][0]|0,p.pts[i][1]|0))}
     p.carved=Math.max(p.carved,to);
     if(p.f>=p.pts.length-1){
-      S.built[t]++;S.proj[t]=null;S.pt[t]=R(4,9);if(p.pocket>=0)pockets[p.pocket].claimed=-1;
+      S.built[t]++;S.proj[t]=null;S.pt[t]=R(4,9)*ideo(t).tunnel;if(p.pocket>=0)pockets[p.pocket].claimed=-1;
       const[fx,fy]=p.pts[p.pts.length-1];let k=0;
       for(const c of S.cr)if(c.t===t&&p.helpers.has(c.id)){c.tun++;log(c,`Helped dig the ${p.name}`);k++}
       celebrate(t,fx,fy,12);
@@ -535,6 +548,8 @@ function bed(c,H){
 function think(c){
   const cap=mE(c),H=S.home[c.t],ok=H&&H.ok,p=S.proj[c.t],hd=H?hdist(H,c.x,c.y):1e9;
   if(c.carry){if(ok){c.mode='haul';c.tx=H.x;c.ty=H.y+H.r*.5;return}c.carry=0}
+  if(c.raid){const r=S.raid?.[c.t],Ht=r&&S.home[r.target];
+    if(!r||r.id!==c.raid||!Ht)c.raid=0;else{const g=r.back&&ok?H:Ht;c.mode='raid';c.tx=g.x;c.ty=g.y+g.r*.5;return}}
   if(c.tired>c.tlim&&c.E>.3*cap){
     if(ok&&hd<H.r+1.5){bed(c,H);return}
     if(ok&&hd<130){c.mode='sleepGo';c.tx=H.x;c.ty=H.y+H.r*.5;return}
@@ -574,6 +589,9 @@ function think(c){
       c.mode='tend';c.fm=f.id;c.tx=f.x+Math.round(R(-f.w,f.w))+.5;c.ty=f.y+.5;c.th=R(2,4);return}
   }
   if(c.E<.75*cap&&(goEat(c)||((!pl||H.store>=.9*storeCap(H))&&goStore(c,H,hd,80))||goRoot(c)))return;
+  if(j===SOLD&&ok&&S.t-(S.alarm?.[c.t]??-99)<15){let b=null,bd=40;
+    for(const r of S.raiders||[]){if(r.dead||S.raid[r.t]?.target!==c.t)continue;const d=Math.hypot(r.x-c.x,r.y-c.y);if(d<bd){bd=d;b=r}}
+    if(b){c.mode='defend';c.tx=b.x;c.ty=b.y;c.th=.25;return}}
   if(j===SOLD&&ok){
     const L=ldr(c.t);
     if(L&&c.id%3===0&&L.sleep<=0){c.mode='guard';c.tx=L.x-L.fd*R(1.5,3);c.ty=L.y;return}
@@ -588,7 +606,7 @@ function think(c){
   const a=R(0,TAU),L=R(8,25);c.tx=Math.max(1,Math.min(GW-1,c.x+Math.cos(a)*L));c.ty=Math.max(1,Math.min(GH-1,c.y+Math.sin(a)*L));
 }
 function chooseNext(c,cx,cy){
-  let best=1e9,bx=-1,by=-1;const gx=c.dto>0?c.dgx:c.tx,gy=c.dto>0?c.dgy:c.ty,tcx=gx|0,tcy=gy|0,dp=c.mode==='home'&&!S.home[c.t]?.ok?1:DIGPEN;   // on the trek they tunnel on purpose
+  let best=1e9,bx=-1,by=-1;const gx=c.dto>0?c.dgx:c.tx,gy=c.dto>0?c.dgy:c.ty,tcx=gx|0,tcy=gy|0,dp=c.mode==='home'&&!S.home[c.t]?.ok||c.raid?1:DIGPEN;   // on the trek they tunnel on purpose
   for(let pass=0;pass<2&&bx<0;pass++)for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
     if(!ox&&!oy)continue;const x=cx+ox,y=cy+oy;if(x<0||y<0||x>=GW||y>=GH)continue;
     const t=type[idx(x,y)];let s=Math.hypot(gx-x-.5,gy-y-.5);
@@ -607,7 +625,7 @@ function bury(){
   for(const c of dead){
     log(c,CAUSE[c.cause]||'Died');
     let gy=Math.min(GH-1,c.y|0);for(let k=0;k<8&&!solidAt(c.x|0,gy+1);k++)gy++;
-    if(S.graves.length<200)S.graves.push({x:c.x,y:gy+.5,t:c.t,l:70});
+    if(S.graves.length<200)S.graves.push({x:c.x,y:gy+.5,t:c.t,l:S.ideo?.[c.t]===4?240:70});
     S.lastDead[c.t]=c.name;if(c.lead)S.deadLead[c.t]=c;
     const mass=c.cause==='cave'||c.cause==='plague';let m=0;
     for(const o of alive){
@@ -646,7 +664,7 @@ function step(){
   const fwk=blank(0),wk=blank(0),hwk=blank(0),wsz=blank(0),born=[],se=blank(0);for(const c of S.cr)if(c.mode==='storeEat'&&c.sleep<=0)se[c.t]++;S.se=se;let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
   for(const c of S.cr){
     if(c.dead)continue;
-    const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t],trek=!(H&&H.ok);let burn=c.cost*(.45+.55*kk)*(c.lead?.6:1);
+    const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t],trek=!(H&&H.ok)||!!c.raid;let burn=c.cost*(.45+.55*kk)*(c.lead?.6:1)*(united(c.t)?.9:1)*(S.ideo?.[c.t]===4&&c.age>c.life*.5?.8:1);
     // on the trek to a new home they live off travel rations: hungry, but nobody starves before the home is built
     if(trek&&c.E<.4*cap)c.E=.4*cap;
     c.age+=dt;c.cool-=dt;c.work=0;
@@ -675,7 +693,12 @@ function step(){
     switch(c.mode){
       case'eat':if(near&&foodAt[ci]){removeFood(ci);c.E=Math.min(cap,c.E+12);c.th=0;stay=true}break;
       case'fetch':if(near&&foodAt[ci]){removeFood(ci);c.carry=1;c.th=0;stay=true}break;
-      case'haul':if(atHome){
+      case'raid':{const r=S.raid?.[c.t],Ht=r&&S.home[r.target];if(!Ht){c.raid=0;c.th=0;break}
+        if(r.back){if(H&&hdist(H,c.x,c.y)<H.r+1.5){c.raid=0;c.th=0;stay=true}break}
+        if(hdist(Ht,c.x,c.y)<25)S.alarm[r.target]=S.t;
+        if(hdist(Ht,c.x,c.y)<Ht.r+1.5){if(Ht.store>0){Ht.store--;c.carry=1;r.stolen++}else c.raid=0;c.th=0;stay=true}break}
+      case'defend':break;
+      case'haul':if(atHome){if(c.raid){const r=S.raid?.[c.t];if(r)r.home++;c.raid=0}
         if(H.store<storeCap(H)){H.store++;c.hauled++;if(c.hauled===1||c.hauled===10||c.hauled===50||c.hauled===100)log(c,c.hauled===1?'Brought food home for the first time':`Has hauled ${c.hauled} food home`)}else addFood(ci);
         c.carry=0;c.th=0;stay=true}break;
       case'storeEat':if(atHome){if(H.store>0){H.store--;c.E=Math.min(cap,c.E+12)}c.th=0;stay=true}break;
@@ -702,13 +725,13 @@ function step(){
       if(c.nx>=0){
         const ni=idx(c.nx,c.ny);
         if(type[ni]<=ROOT){
-          hp[ni]-=.25*c.sz*(trek?3:1)*dt;burn*=1.3;c.dg=.2;if(c.nx!==cx)c.fd=c.nx>cx?1:-1;
+          hp[ni]-=.25*c.sz*(trek?3:1)*ideo(c.t).dig*zeal(c.t)*dt;burn*=1.3;c.dg=.2;if(c.nx!==cx)c.fd=c.nx>cx?1:-1;
           if(Math.random()<.04&&S.fx.length<400)S.fx.push({x:c.nx+.5,y:c.ny+.5,vx:R(-3,3),vy:R(-6,-1),l:.5,c:'#a97b52'});
           if(hp[ni]<=0){const wasRoot=type[ni]===ROOT;setType(ni,BURROW);c.dug++;
             if(wasRoot&&c.job===DIG&&H&&H.ok&&c.E>.5*cap&&!c.carry){c.carry=1;c.th=0}else if(wasRoot){c.E=Math.min(cap,c.E+14);c.th=0;if(!c.fr){c.fr=1;log(c,'Found a juicy root')}}
             if(c.dug===100)log(c,'Has dug 100 cells of dirt')}
         }else{
-          const v=c.sp*(ct===BURROW?.55:ct<=ROOT?.4:1)*(c.carry?.85:1)*dt,dx=c.nx+.5-c.x,dy=c.ny+.5-c.y,d=Math.hypot(dx,dy);
+          const v=c.sp*(ct===BURROW?.55:ct<=ROOT?.4:1)*(c.carry?.85:1)*ideo(c.t).speed*dt,dx=c.nx+.5-c.x,dy=c.ny+.5-c.y,d=Math.hypot(dx,dy);
           if(Math.abs(dx)>.05)c.fd=dx>0?1:-1;c.ph+=Math.min(d,v)*5;
           if(d<=v){c.x=c.nx+.5;c.y=c.ny+.5;c.px=cx;c.py=cy;c.nx=-1}else{c.x+=dx/d*v;c.y+=dy/d*v}
         }
@@ -719,7 +742,7 @@ function step(){
     if(c.E<.2*cap&&!c.hg){c.hg=1;log(c,'Went hungry')}
     if(c.E<=0||c.age>c.life){kill(c,c.E<=0?'starve':'old');if(c.carry)addFood(ci);continue}
     if(c.E>(.42+.26*kk)*cap&&c.age>ADULT&&c.cool<=0&&n<CAP){
-      c.E*=.5;c.cool=birthGap(S.cnt[c.t]);n++;
+      c.E*=.5;c.cool=birthGap(S.cnt[c.t],c.t);n++;
       const tw=Math.max(.02,Math.min(1,c.tw+(Math.random()+Math.random()-1)*.08));
       const kid=mk(c.t,c.x,c.y,{sp:mut(c.sp,2,16),sz:mut(c.sz,1.2,7),sg:mut(c.sg,6,60),tw},c.E,0,c);born.push(kid);
       c.kids++;c.emo={k:'heart',t:1.6};
@@ -727,6 +750,13 @@ function step(){
     }
   }
   S.wk=wk;S.hwk=hwk;S.wsz=wsz;S.fwk=fwk;
+  // skirmishes: a raider and a defender in reach fight; about one falls every two seconds of fighting
+  S.raiders=S.cr.filter(c=>c.raid&&!c.dead);
+  if(S.raiders.length){const D=S.cr.filter(c=>c.mode==='defend'&&!c.dead);
+    for(const r of S.raiders)for(const d of D){if(r.dead||d.dead||Math.abs(r.x-d.x)>1.3||Math.abs(r.y-d.y)>1.3)continue;
+      r.emo=d.emo={k:'!',t:.8};if(Math.random()>dt*.22)continue;
+      const lose=r.sz*R(.5,1.5)*zeal(r.t)<d.sz*R(.5,1.5)*zeal(d.t)*1.1?r:d;kill(lose,'battle');
+      if(lose===r){const q=S.raid[r.t];if(q){q.lost++;if(q.lost*2>=q.n)q.back=1}}else{const q=S.raid[r.t];if(q)q.kills++}}}
   // in hard times the tribe feeds its ruler: a well-fed dwarf close by (usually a bodyguard) shares its food
   for(let t=0;t<NT;t++){const L=ldr(t);if(!L||L.dead||L.E>=.3*mE(L))continue;const cl=mE(L);
     for(const o of S.cr){if(o.t!==t||o===L||o.dead||o.sleep>0||Math.abs(o.x-L.x)>4||Math.abs(o.y-L.y)>4)continue;const oc=mE(o);if(o.E<.55*oc)continue;
@@ -985,12 +1015,12 @@ function doing(c){
   if(c.mourn>0)return'Mourning';
   const H=S.home[c.t];
   switch(c.mode){
-    case'eat':return'Heading for fungus';case'fetch':return S.plenty[c.t]?'Stocking up the store while food is plentiful':'Gathering food for the store';case'haul':return'Carrying food home';
+    case'eat':return'Heading for fungus';case'fetch':return S.plenty[c.t]?'Stocking up the store while food is plentiful':'Gathering food for the store';case'haul':return c.raid?'Hauling stolen food home':'Carrying food home';
     case'storeEat':return'Going to eat from the store';case'sleepGo':return'Heading home to sleep';case'root':return c.job===DIG?'Mining roots to bring home':'Digging for roots';
     case'home':return H?'Digging out the home':S.site[c.t]?(c.lead?'Leading the way to the new home site':'Heading for the new home site'):'Looking for a home';
     case'room':return'Carving a new room';case'build':return`Digging the ${S.proj[c.t]?.name||'big tunnel'}`;
     case'tend':return'Tending the mushroom farm';case'farmbuild':return'Building a farm';
-    case'court':return'Holding court at home';case'guard':{const L=ldr(c.t);return L?`Guarding ${rtitle(c.t)} ${L.name}`:'Standing guard'}case'patrol':return'Patrolling the territory';
+    case'court':return'Holding court at home';case'raid':return`Raiding the ${TR[S.raid?.[c.t]?.target]?.n||'enemy'} home`;case'defend':return'Fighting off raiders';case'guard':{const L=ldr(c.t);return L?`Guarding ${rtitle(c.t)} ${L.name}`:'Standing guard'}case'patrol':return'Patrolling the territory';
   }
   return H?'Pottering around':'Wandering';
 }
@@ -1008,7 +1038,7 @@ function updCard(){
   const Hs=S.house[c.t],roy=Hs&&c.house===Hs.id;
   $('csub').textContent=`${c.lead&&!dd?`${rtitle(c.t)} of the ${tname(c.t)}, a ${JOBS[c.job]?.n.toLowerCase()||'dwarf'}`:`${JOBS[c.job]?.n||'Dwarf'} of the ${TR[c.t].n}`}${roy&&!c.lead?`, royal blood (House of ${Hs.name})`:''} · ${dd?'lived to':'age'} ${yrs(c)}`;
   const e=Math.max(0,Math.min(1,c.E/mE(c))),st=S._st?.[c.t],pa=c.par?S.cr.find(o=>o.id===c.par):null;
-  $('cdyn').innerHTML=`<p class="cs">${doing(c)}</p>${dd?'':`<div class="ce">Energy<div class="meter"><i style="width:${(e*100).toFixed(0)}%;background:var(--s${c.t})"></i></div></div>`}
+  $('cdyn').innerHTML=`<p class="cs">${doing(c)}</p>${c.lead&&!dd&&c.pers!=null?`<p class="cf"><b>Personality:</b> ${IDEO[c.pers].n} · <b>Initiative:</b> ${Math.round(c.init*100)}%${c.pers===S.ideo?.[c.t]?' · <b>uniting the tribe</b>':''}</p>`:''}${dd?'':`<div class="ce">Energy<div class="meter"><i style="width:${(e*100).toFixed(0)}%;background:var(--s${c.t})"></i></div></div>`}
     <div class="ctr">${TRAITS.map(q=>`<span>${q.n} <b>${c[q.k].toFixed(q.f)}</b>${st&&st.n?fmtD(c[q.k],st[q.k]):''}</span>`).join('')}</div>
     <p class="cf">${c.par?`Child of ${pa?`<button class="nm" data-id="${pa.id}">${pa.name}</button>`:`${c.parN} (gone)`}`:'One of the first generation'} · ${c.kids} ${c.kids===1?'child':'children'}<br>Dug ${c.dug} cells · hauled ${c.hauled} food${c.tun?` · ${c.tun} tunnel${c.tun>1?'s':''}`:''}<br><small>Traits compared with the ${TR[c.t].n} average</small></p>`;
   const fb=$('cfol');fb.hidden=dd;fb.textContent=follow?'Following':'Follow';fb.setAttribute('aria-pressed',follow);
@@ -1047,7 +1077,43 @@ function upPlenty(s){
     if(H.lean&&H.store===0){H.lean=false;if(!S.plenty[t])chron(t,`Lean times. The ${TR[t].n} have eaten through their stores`)}
   }
 }
-function sample(){const s=stats();upPlenty(s);S._st=s;S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();
+// each world the tribes take up four different ideologies
+function dealIdeologies(){if(!S.ideo){const k=IDEO.map((_,i)=>i).sort(()=>Math.random()-.5);S.ideo=TR.map((_,t)=>k[t])}
+  for(let t=0;t<NT;t++)chron(t,`The ${TR[t].n} hold to the ${IDEO[S.ideo[t]].n} way: they ${IDEO[S.ideo[t]].d}`)}
+// once a second: rulers may turn the tribe to their own beliefs, dwarves retrain to fit, warlike rulers send raids
+function upIdeology(){
+  if(!S.ideo)dealIdeologies();if(!S.raid){S.raid=blank(null);S.rt=TR.map(()=>R(60,120));S.alarm=blank(-99);S.rid=0}
+  for(let t=0;t<NT;t++){if(!S.cnt[t])continue;const L=ldr(t);
+    if(L&&L.pers!=null&&L.pers!==S.ideo[t]&&(L.ic=(L.ic||0)+1)>=30){L.ic=0;
+      if(Math.random()<L.init*.5){const was=IDEO[S.ideo[t]].n;S.ideo[t]=L.pers;const I=IDEO[L.pers];
+        chron(t,`${rtitle(t)} ${L.name} turned the ${TR[t].n} from the ${was} way to the ${I.n} way: now they ${I.d}`);log(L,`Turned the tribe ${I.a}`);celebrate(t,L.x,L.y,10)}}
+    // retraining toward the ideology's job mix, a dwarf or two a second
+    const jc=S.jc[t],n=S.cnt[t],W=IDEO[S.ideo[t]].jobs;let hi=-1,lo=-1,hv=1.5,lv=1.5;
+    for(let j=0;j<4;j++){const x=jc[j]-W[j]*n;if(x>hv){hv=x;hi=j}if(-x>lv){lv=-x;lo=j}}
+    if(hi>=0&&lo>=0)for(let k=0;k<(hv>12?2:1);k++){const c=S.cr.find(q=>q.t===t&&q.job===hi&&!q.lead&&!q.raid&&!q.carry&&Math.random()<.2);
+      if(c){c.job=lo;jc[hi]--;jc[lo]++;c.mode='';c.th=0;log(c,`Retrained as a ${JOBS[lo].n.toLowerCase()}`)}}
+    raids(t,L);
+  }
+}
+function raids(t,L){
+  const r=S.raid[t],I=IDEO[S.ideo[t]];
+  if(r){const left=S.cr.filter(c=>c.raid===r.id);
+    if(!left.length||S.t-r.start>240){for(const c of left)c.raid=0;S.raid[t]=null;
+      const n=TR[t].n,vn=TR[r.target].n;
+      chron(t,r.home?`The ${n} raiders came home from the ${vn} with ${r.home} food${r.lost?`, losing ${r.lost} of ${r.n}`:''}${r.kills?`. ${r.kills} ${vn} defenders fell`:''}`
+        :`The ${n} raid on the ${vn} ${r.back?'was driven off':'came to nothing'}${r.lost?`. ${r.lost} of ${r.n} raiders fell`:''}${r.kills?`, taking ${r.kills} defenders with them`:''}`)}
+    return}
+  if(!I.raid||!L||!S.home[t]?.ok||(S.rt[t]-=1)>0)return;S.rt[t]=R(60,120);
+  const H=S.home[t];let tg=-1,bd=1e9;
+  for(let u=0;u<NT;u++){const Hu=S.home[u];if(u===t||!S.cnt[u]||!Hu?.ok||Hu.store<3)continue;const d=Math.hypot(Hu.x-H.x,Hu.y-H.y);if(d<bd){bd=d;tg=u}}
+  if(tg<0)return;
+  const sol=S.cr.filter(c=>c.t===t&&c.job===SOLD&&!c.lead&&c.sleep<=0&&!c.carry&&c.E>.5*mE(c));if(sol.length<4)return;
+  const band=sol.sort(()=>Math.random()-.5).slice(0,Math.min(8,Math.max(4,Math.floor(sol.length*.5))));
+  const id=++S.rid;S.raid[t]={id,target:tg,start:S.t,n:band.length,stolen:0,home:0,lost:0,kills:0};
+  for(const c of band){c.raid=id;c.mode='raid';c.th=0;log(c,`Marched on the ${TR[tg].n} in a raid`)}
+  chron(t,`${rtitle(t)} ${L.name} sent ${band.length} raiders against the ${TR[tg].n} home`);log(L,`Sent a raid against the ${TR[tg].n}`);
+}
+function sample(){upIdeology();const s=stats();upPlenty(s);S._st=s;S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();
   if(S.graves.some(g=>g.l<=0))S.graves=S.graves.filter(g=>g.l>0);
   renderTribes(s);renderDrift(s);renderChron();drawChart()}
 function homeLine(i,o){
@@ -1064,7 +1130,7 @@ function renderTribes(s){
   tribesEl.innerHTML=TR.map((T,i)=>{const o=s[i],p=S.proj[i];
     const pct=p?Math.round(p.f/(p.pts.length-1)*100):0;
     const tun=!o.n||!S.home[i]?.ok?'':p?`<div class="st"><b>${p.name}:</b> ${pct}% · ${S.wk[i]} digging · ${S.built[i]} built<div class="meter"><i style="width:${pct}%;background:var(--s${i})"></i></div></div>`:`<div class="st"><b>Big tunnels:</b> ${S.built[i]} built, planning the next</div>`;
-    return`<div class="tribe"><h2>${symSvg(i)}${o.n?tname(i):T.n}</h2>
+    const L0=o.n&&ldr(i),I0=S.ideo&&IDEO[S.ideo[i]];return`<div class="tribe"><h2>${symSvg(i)}${o.n?tname(i):T.n}</h2>${I0&&o.n?`<div class="st" style="margin-top:2px"><b>${I0.n}</b>${L0&&L0.pers!=null?(L0.pers===S.ideo[i]?' · <b>united</b> behind a like-minded ruler':` · ruler leans ${IDEO[L0.pers].n}, ${Math.round(L0.init*100)}% initiative`):''}${S.raid?.[i]?` · <b>raiding the ${TR[S.raid[i].target].n}</b>`:''}</div>`:''}
     <div class="pop">${o.n}${o.n?'':' <small>extinct</small>'}</div>
     ${o.n&&ldr(i)?(()=>{const L=ldr(i),Hs=S.house[i],h=heirOf(i);return`<div class="nb" style="margin-top:2px">${rtitle(i)} <button class="nm" data-id="${L.id}">${L.name}</button> · House of ${Hs.name}${Hs.n>1?`, ${ord(Hs.n)} ruler`:''}${h?`<br>Heir <button class="nm" data-id="${h.id}">${h.name}</button>`:''}</div>`})():''}
     ${o.n?`<div class="traits">${TRAITS.map(q=>`<span>${q.n} <b>${o[q.k].toFixed(q.f)}</b>${fmtD(o[q.k],BASE[q.k])}</span>`).join('')}</div>${homeLine(i,o)}${jobLine(i)}${tun}
