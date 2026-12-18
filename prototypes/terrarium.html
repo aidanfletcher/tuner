@@ -1379,6 +1379,7 @@ const probe=document.createElement('i');probe.hidden=true;document.body.append(p
 const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
 let hoverI=null;
 function drawChart(){
+  if(!S)return;
   const d=devicePixelRatio||1,w=ch.clientWidth,h=ch.clientHeight;if(!w)return;
   if(ch.width!==Math.round(w*d)){ch.width=Math.round(w*d);ch.height=Math.round(h*d)}
   C.setTransform(d,0,0,d,0,0);C.clearRect(0,0,w,h);
@@ -1468,15 +1469,18 @@ function boot(d){
   setFert(d.fert);setSpeed(d.speed);setPause(d.paused);zoom=d.zoom;vx=d.vx;vy=d.vy;sample();
   const c=d.sel&&S.cr.find(q=>q.id===d.sel);if(c)select(c);
 }
-h?.ready?h.ready(boot):boot(h?.data);
+// a saved world that fails to load gives way to a fresh one rather than a blank screen
+const safeBoot=d=>{try{boot(d)}catch(e){console.error('Could not restore the saved world',e);newWorld()}};
+h?.ready?h.ready(safeBoot):safeBoot(h?.data);
 
 let last=performance.now(),acc=0,cardT=0;
 function frame(t){
-  const real=Math.min(.1,(t-last)/1000);last=t;
+  requestAnimationFrame(frame);   // scheduled first, so one bad frame can never stop the animation
+  const real=Math.min(.1,(t-last)/1000);last=t;if(!S)return;
   if(!paused){acc+=real*speed;let k=0;while(acc>=DT&&k<speed*6){step();acc-=DT;k++}if(k>=speed*6)acc=0;upFx(real)}
   if(follow&&sel&&!sel.dead){const{vw,vh}=view();vx+=(sel.x-vw/2-vx)*.12;vy+=(sel.y-vh/2-vy)*.12}
   if((cardT-=real)<=0){cardT=.25;updCard()}
-  draw();requestAnimationFrame(frame);
+  draw();
 }
 requestAnimationFrame(frame);
 window.__sim={draw,mk:(t,x,y)=>S.cr.push(mk(t,x,y,null,null,R(0,40))),zoomTo:(z,x,y)=>{zoom=z;const v=view();vx=x-v.vw/2;vy=y-v.vh/2},S:()=>S,step:n=>{for(let i=0;i<n;i++)step()},counts:()=>stats().map(o=>o.n),stats,select:id=>{const c=S.cr.find(o=>o.id===id);if(c)select(c)},sel:()=>sel};
