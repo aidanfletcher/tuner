@@ -10,7 +10,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#efe6da,#16100c);--ink:light-dark(#2a1b12,#f0e6dc);--card:light-dark(#ffffff,#211812);--line:light-dark(#dccbb7,#3d2d22);--muted:light-dark(#6b5444,#bfa995);--earth:#3b2416;--sand:#f3e3b5;--coral:#f47230;
---s0:light-dark(#257de0,#338ced);--s1:light-dark(#f2a600,#d28e05);--s2:light-dark(#6a4ce2,#9887ef);--s3:light-dark(#f47230,#e76624)}
+--s0:light-dark(#257de0,#338ced);--s1:light-dark(#f2a600,#d28e05);--s2:light-dark(#6a4ce2,#9887ef);--s3:light-dark(#f47230,#e76624);
+--s4:light-dark(#229146,#45d06a);--s5:light-dark(#d63c8a,#ff6fb5);--s6:light-dark(#8a7a4e,#ece3c4);--s7:light-dark(#c11d36,#e8364f);--s8:light-dark(#12868a,#26c6c9);--s9:light-dark(#5b6677,#8f9db8)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
@@ -118,6 +119,7 @@ input[type=range]{width:130px;accent-color:var(--earth);height:44px}
     <button class="tool" data-t="plague" aria-pressed="false">Plague</button>
   </div>
   <button id="arena">Call the Arena now</button>
+  <button id="split">Stir up a breakaway</button>
 </div>
 <div class="tank"><canvas id="tank" aria-label="Underground map with tribes digging tunnels and homes"></canvas><div id="card" hidden></div></div>
 <p class="hint">Click a creature to follow it and read its journal. Drag to pan, scroll to zoom; zoom in to see them up close. Banners mark homes and chosen home sites, the lights inside a home grow as the tribe prospers, and dashed lines are big tunnels being dug. Gold patches in the dirt are roots and green specks are fungus. Grey is cobblestone that builders lay along their halls and tunnels; grown tribes raise a castle in their home and watchtower outposts out in the tunnels.</p>
@@ -146,7 +148,10 @@ const LIFE=[720,1080],REIGN=[900,1200],ADULT=60;
 // time between children: long, and much longer as the tribe grows, so a tribe takes many minutes to reach a hundred
 const birthGap=(n,t)=>{const I=ideo(t),H=S.home[t];return R(110,170)*(.6+n/35+(n/120)**2)*I.birth*(has(t,'nurs')?.9:1)*(H&&H.ok&&H.store>=storeCap(H)*.5?I.full:1)};
 const BASE={sp:7,sz:3,sg:22,tw:.5};
-const TR=[{n:'Blues',s:'Blue',c:'#4b9bff',x:206},{n:'Ambers',s:'Amber',c:'#ffb81f',x:229},{n:'Violets',s:'Violet',c:'#9a7dff',x:252},{n:'Embers',s:'Ember',c:'#ff7a45',x:275}];
+// ten clan slots: four founding tribes, and room for six clans that break away later. A slot whose clan died out can be taken up by a new clan under a new name
+const CNAMES=[[['Blues','Blue'],['Azures','Azure'],['Sapphires','Sapphire']],[['Ambers','Amber'],['Golds','Gold'],['Saffrons','Saffron']],[['Violets','Violet'],['Lilacs','Lilac'],['Irises','Iris']],[['Embers','Ember'],['Coppers','Copper'],['Flames','Flame']],
+  [['Jades','Jade'],['Mosses','Moss'],['Ferns','Fern']],[['Roses','Rose'],['Corals','Coral'],['Blossoms','Blossom']],[['Ivories','Ivory'],['Pearls','Pearl'],['Chalks','Chalk']],[['Crimsons','Crimson'],['Rubies','Ruby'],['Scarlets','Scarlet']],[['Teals','Teal'],['Tides','Tide'],['Lagoons','Lagoon']],[['Slates','Slate'],['Ashes','Ash'],['Irons','Iron']]];
+const NF=4,TR=['#4b9bff','#ffb81f','#9a7dff','#ff7a45','#45d06a','#ff6fb5','#ece3c4','#e8364f','#26c6c9','#8f9db8'].map((c,t)=>({n:CNAMES[t][0][0],s:CNAMES[t][0][1],c,x:[206,229,252,275][t]}));
 const TRAITS=[{k:'sp',n:'Speed',lo:2,hi:16,f:1,d:'How fast they move'},{k:'sz',n:'Strength',lo:1.2,hi:7,f:1,d:'How fast they dig'},{k:'sg',n:'Sight',lo:6,hi:60,f:0,d:'How far they spot food'},{k:'tw',n:'Teamwork',lo:0,hi:1,f:2,d:'How often they help the tribe'}];
 const NT=TR.length,TRGB=TR.map(T=>[1,3,5].map(k=>parseInt(T.c.slice(k,k+2),16)));
 const cost=g=>.75*(.3+.04*g.sz*g.sz+.03*g.sp+.012*g.sg);
@@ -164,7 +169,7 @@ const SYL=['pi','mo','ka','ru','ze','lo','fi','na','bo','ti','vu','sa','do','mi'
 const END=['','','','','n','k','b','sh','p','t','x','m'];
 const nm=()=>{const s=pick(SYL)+pick(SYL)+pick(END);return s[0].toUpperCase()+s.slice(1)};
 const STAR=(()=>{let s='';for(let i=0;i<10;i++){const r=i%2?4.2:9.6,a=-Math.PI/2+i*Math.PI/5;s+=(i?'L':'M')+(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)+.6).toFixed(2)}return s+'Z'})();
-const SYM=['M0-8A8 8 0 1 1 0 8A8 8 0 1 1 0-8Z','M0-9L9 7H-9Z','M0-10L8 0L0 10L-8 0Z',STAR,'M-3-9H3V-3H9V3H3V9H-3V3H-9V-3H-3Z','M-9-7L0 1L9-7V0L0 8L-9 0Z','M2-8.5A8.5 8.5 0 0 0 2 8.5A3.5 8.5 0 0 1 2-8.5Z','M0-8.5A8.5 8.5 0 1 1 0 8.5A8.5 8.5 0 1 1 0-8.5ZM0-4A4 4 0 1 1 0 4A4 4 0 1 1 0-4Z'];
+const SYM=['M0-8A8 8 0 1 1 0 8A8 8 0 1 1 0-8Z','M0-9L9 7H-9Z','M0-10L8 0L0 10L-8 0Z',STAR,'M-3-9H3V-3H9V3H3V9H-3V3H-9V-3H-3Z','M-9-7L0 1L9-7V0L0 8L-9 0Z','M2-8.5A8.5 8.5 0 0 0 2 8.5A3.5 8.5 0 0 1 2-8.5Z','M0-8.5A8.5 8.5 0 1 1 0 8.5A8.5 8.5 0 1 1 0-8.5ZM0-4A4 4 0 1 1 0 4A4 4 0 1 1 0-4Z','M0-9L7.8-4.5V4.5L0 9L-7.8 4.5V-4.5Z','M-8-9H8L0 0L8 9H-8L0 0Z'];
 const SYMP=SYM.map(d=>new Path2D(d));
 const symSvg=t=>`<svg class="sy" viewBox="-10 -10 20 20" aria-hidden="true"><path fill-rule="evenodd" fill="var(--s${t})" d="${SYM[S.sym[t]]}"/></svg>`;
 const RANKS=[{min:0,n:'Band',r:'Elder'},{min:25,n:'Clan',r:'Chief'},{min:75,n:'Tribe',r:'Chief'},{min:150,n:'Chiefdom',r:'High Chief'},{min:250,n:'Kingdom',r:'Monarch'},{min:500,n:'Empire',r:'Sovereign'}];
@@ -294,18 +299,18 @@ function gen(){
 function openNear(x,y){for(let r=0;r<40;r++)for(let k=0;k<12;k++){const a=R(0,TAU),xx=Math.round(x+Math.cos(a)*r),yy=Math.round(y+Math.sin(a)*r);if(xx>=0&&yy>=0&&xx<GW&&yy<GH&&type[idx(xx,yy)]===OPEN)return[xx+.5,yy+.5]}return[x,y]}
 const blank=v=>TR.map(()=>v);
 function freshS(){
-  const sy=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(Math.random()*(i+1))|0;[sy[i],sy[j]]=[sy[j],sy[i]]}
-  return{t:0,cr:[],nid:0,proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:blank(30),home:blank(null),site:blank(null),
-    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1),jc:TR.map(()=>[0,0,0,0]),farms:[],fid:0,fwk:blank(0),lad:[],ideo:null,raid:blank(null),rt:TR.map(()=>R(60,120)),alarm:blank(-99),rid:0,stn:blank(0),pq:TR.map(()=>[]),pqT:blank(0),tuns:TR.map(()=>[]),posts:[],poid:0,RM:TR.map(()=>({})),arena:null,arenaAt:480,aw:blank(0),glory:blank(-1)};
+  const sy=[0,1,2,3,4,5,6,7,8,9];for(let i=9;i>0;i--){const j=(Math.random()*(i+1))|0;[sy[i],sy[j]]=[sy[j],sy[i]]}
+  return{t:0,cr:[],nid:0,proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:TR.map((_,t)=>t<NF?30:0),home:blank(null),site:blank(null),
+    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1),jc:TR.map(()=>[0,0,0,0]),farms:[],fid:0,fwk:blank(0),lad:[],ideo:null,raid:blank(null),rt:TR.map(()=>R(60,120)),alarm:blank(-99),rid:0,stn:blank(0),pq:TR.map(()=>[]),pqT:blank(0),tuns:TR.map(()=>[]),posts:[],poid:0,RM:TR.map(()=>({})),nm:CNAMES.map(p=>p[0]),fd:TR.map((_,t)=>t<NF?0:-1),nmk:TR.map((_,t)=>t<NF?1:0),gone:blank(-1),from:blank(''),spl:blank(0),spT:0,dow:blank(0),arena:null,arenaAt:480,aw:blank(0),glory:blank(-1)};
 }
 function newWorld(){
   gen();
-  S=freshS();{const k=IDEO.map((_,i)=>i).sort(()=>Math.random()-.5);S.ideo=TR.map((_,t)=>k[t])}
-  TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-6,6),122);const c=mk(t,x,y,null,null,R(ADULT,240));c.life+=R(0,420);S.cr.push(c)}});   // the founders die off over many minutes, not all at once
+  S=freshS();applyNames();{const k=IDEO.map((_,i)=>i).sort(()=>Math.random()-.5);S.ideo=TR.map((_,t)=>k[t%k.length])}
+  TR.slice(0,NF).forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-6,6),122);const c=mk(t,x,y,null,null,R(ADULT,240));c.life+=R(0,420);S.cr.push(c)}});   // the founders die off over many minutes, not all at once
   for(let k=0;k<4000;k++){const i=openList[(Math.random()*openList.length)|0];if(floorAt(i))addFood(i)}
   chron(-1,'Four tribes woke in the great cavern, as alike as four drops of water');
   dealIdeologies();
-  for(let t=0;t<NT;t++){const e=elect(t);chron(t,`The ${TR[t].n} chose ${e.name} as their leader`)}
+  for(let t=0;t<NF;t++){const e=elect(t);chron(t,`The ${TR[t].n} chose ${e.name} as their leader`)}
   closeCard();sample();
 }
 
@@ -366,9 +371,15 @@ function landOf(t){
     // four regions well apart from each other, handed out west to east so no tribe crosses another's path
     let pick;do{pick=LANDS.map(l=>[l[0]+R(-18,18),l[1]+R(-12,12)]).sort(()=>Math.random()-.5).slice(0,4)}
     while(pick.some((a,i)=>pick.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<100)));
-    const byX=TR.map((T,t)=>t).sort((a,b)=>TR[a].x-TR[b].x);pick.sort((a,b)=>a[0]-b[0]);S.land=[];byX.forEach((t,i)=>S.land[t]=pick[i])}
+    const byX=TR.slice(0,NF).map((T,t)=>t).sort((a,b)=>TR[a].x-TR[b].x);pick.sort((a,b)=>a[0]-b[0]);S.land=[];byX.forEach((t,i)=>S.land[t]=pick[i])}
+  if(!S.land[t])S.land[t]=newLand(t);
   return S.land[t];
 }
+// a breakaway clan heads for the emptiest stretch of the map it can find, not too far from where it set out
+function newLand(t){const c=leader(t)||centroid(t)||[240,120],o=others(t);let b=null,bs=-1e9;
+  for(let k=0;k<300;k++){const x=R(30,GW-30),y=R(30,GH-25);let sep=1e9;for(const H of o)sep=Math.min(sep,Math.hypot(H.x-x,H.y-y));
+    const sc=Math.min(sep,140)-Math.hypot(x-c[0],y-c[1])*.15+R(0,10);if(sc>bs){bs=sc;b=[x,y]}}
+  return b}
 function pickSite(t,relax,why,lvl=relax?1:0){
   const cen=leader(t)||centroid(t);if(!cen)return;const o=others(t),land=landOf(t);
   // until the leader reaches the homeland, every pick is made there; only close to it does the tribe settle for nearer ground
@@ -515,7 +526,7 @@ function upHomes(dt){
       const f=[];for(const c of S.cr)if(c.t===t&&Math.hypot(c.x-s.x,c.y-s.y)<6)f.push(c);
       if(f.length>=3&&(!Ld||f.includes(Ld))){
         if(Ld){f.splice(f.indexOf(Ld),1);f.unshift(Ld)}
-        const Hn=S.home[t]={x:s.x,y:s.y,r:1.4,store:0,ok:false,cr:1.4,age:0,rooms:[],full:false};S.site[t]=null;carveHome(Hn);
+        const Hn=S.home[t]={x:s.x,y:s.y,r:1.4,store:S.dow?.[t]||0,ok:false,cr:1.4,age:0,rooms:[],full:false};S.site[t]=null;if(S.dow)S.dow[t]=0;carveHome(Hn);
         for(const c of f)log(c,c===Ld?`Led the founding of the ${n} home`:`Broke ground on the ${n} home`);
         chron(t,`${andList(f.slice(0,3).map(c=>c.name))} broke ground on the ${n} home in ${region(s.x,s.y)}`);
       }
@@ -801,7 +812,7 @@ function census(){
   const prev=S.cnt;S.cnt=blank(0);S.jc=TR.map(()=>[0,0,0,0]);for(const c of S.cr){S.cnt[c.t]++;if(c.job!=null)S.jc[c.t][c.job]++}
   for(let t=0;t<NT;t++){
     if(S.cnt[t]&&!ldr(t))succeed(t);
-    if(prev[t]>0&&!S.cnt[t])chron(t,`The ${TR[t].n} are gone. The last of them was ${S.lastDead[t]||'nameless'}`);
+    if(prev[t]>0&&!S.cnt[t]){S.gone[t]=S.t;S.raid[t]=null}if(prev[t]>0&&!S.cnt[t])chron(t,`The ${TR[t].n} are gone. The last of them was ${S.lastDead[t]||'nameless'}`);
     if(S.cnt[t]){let r=S.rank[t];const was=tname(t);
       while(r<RANKS.length-1&&S.cnt[t]>=RANKS[r+1].min)r++;
       while(r>0&&S.cnt[t]<RANKS[r].min*.85)r--;
@@ -960,8 +971,8 @@ function startArena(why){
   let fl=arenaFloor();
   if(fl.length<40){carveDisk(ARENA_X,ARENA_Y+10,12);fl=arenaFloor();chron(-1,'The floor of the great cavern was cleared for the Arena')}
   const mid=fl.filter(([x])=>Math.abs(x-ARENA_X)<14).sort((a,b)=>a[0]-b[0]),out=fl.filter(([x])=>Math.abs(x-ARENA_X)>=18).sort((a,b)=>a[0]-b[0]);
-  const chunk=(a,k)=>{const n=Math.max(1,Math.floor(a.length/NT));return a.length?a.slice(Math.min(a.length-1,k*n),Math.min(a.length,(k+1)*n)):[[ARENA_X,ARENA_Y]]};
-  const order=TR.map((T,t)=>t).sort((a,b)=>TR[a].x-TR[b].x),ch=[],teams={};
+  const chunk=(a,k)=>{const n=Math.max(1,Math.floor(a.length/live.length));return a.length?a.slice(Math.min(a.length-1,k*n),Math.min(a.length,(k+1)*n)):[[ARENA_X,ARENA_Y]]};
+  const hx=t=>S.home[t]?.x??centroid(t)?.[0]??240,order=[...live].sort((a,b)=>hx(a)-hx(b)),ch=[],teams={};
   for(const t of live){const side=order.indexOf(t),n=Math.min(10,Math.floor(S.cnt[t]/4));
     const pool=S.cr.filter(c=>c.t===t&&!c.lead&&!c.roy&&c.age>ADULT);
     const pickd=pool.filter(c=>c.job===SOLD).sort((a,b)=>b.sz-a.sz).slice(0,n);
@@ -1082,7 +1093,7 @@ function dwarves(ctx,list){
   ctx.stroke();
   // tunics, one fill per tribe
   const body=g=>{ctx.moveTo(g.bx+g.rx,g.by);ctx.ellipse(g.bx,g.by,g.rx,g.ry,0,0,TAU)};
-  for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of G)if(g.c.t===t)body(g);ctx.fill()}
+  for(let t=0;t<NT;t++){if(!S.cnt[t])continue;ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of G)if(g.c.t===t)body(g);ctx.fill()}
   // belts, wider for dwarves who pull together
   ctx.strokeStyle='#3a2414';ctx.lineCap='butt';
   for(const w of[0,1]){ctx.lineWidth=w?.13:.07;ctx.beginPath();
@@ -1092,7 +1103,7 @@ function dwarves(ctx,list){
   // soldiers carry a round shield
   const sh=G.filter(g=>g.c.job===SOLD&&!g.lie),shp=g=>{const x=g.bx-g.f*g.rx*.15,y=g.by+g.ry*.05,r=g.rx*.72;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)};
   ctx.fillStyle=STEEL;ctx.beginPath();for(const g of sh)shp(g);ctx.fill();ctx.stroke();
-  for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of sh)if(g.c.t===t){const x=g.bx-g.f*g.rx*.15,y=g.by+g.ry*.05,r=g.rx*.42;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)}ctx.fill()}
+  for(let t=0;t<NT;t++){if(!S.cnt[t])continue;ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of sh)if(g.c.t===t){const x=g.bx-g.f*g.rx*.15,y=g.by+g.ry*.05,r=g.rx*.42;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,TAU)}ctx.fill()}
   // faces
   const head=g=>{ctx.moveTo(g.hx+g.hr,g.hy);ctx.arc(g.hx,g.hy,g.hr,0,TAU)};
   for(const sk of SKIN){ctx.fillStyle=sk;ctx.beginPath();for(const g of G)if(g.skin===sk)head(g);ctx.fill()}
@@ -1104,7 +1115,7 @@ function dwarves(ctx,list){
   const CAP=[[-1.1,-.28],[-1,-.75],[-.6,-1.08],[0,-1.16],[.6,-1.05],[.95,-.72],[1.05,-.42],[1.55,-.34],[1.5,-.2],[-1.1,-.2]];
   const CREST=[[-.75,-.95],[-.6,-1.5],[-.1,-1.72],[.45,-1.58],[.62,-1.0]];
   const hat=G.filter(g=>!g.c.lead);
-  for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of hat)if(g.c.job===SOLD&&g.c.t===t)poly(g,CREST);ctx.fill()}
+  for(let t=0;t<NT;t++){if(!S.cnt[t])continue;ctx.fillStyle=TR[t].c;ctx.beginPath();for(const g of hat)if(g.c.job===SOLD&&g.c.t===t)poly(g,CREST);ctx.fill()}
   ctx.beginPath();for(const g of hat)if(g.c.job===SOLD)poly(g,CREST);ctx.stroke();
   for(const[col,sh,js]of[[STEEL,HELM,[DIG,SOLD,undefined]],[STRAW,HAT,[FARM]],[LEATHER,CAP,[BUILD]]]){
     ctx.fillStyle=col;ctx.beginPath();for(const g of hat)if(js.includes(g.c.job))poly(g,sh);ctx.fill();ctx.stroke()}
@@ -1128,7 +1139,7 @@ function dwarves(ctx,list){
     const a=c.job===SOLD?.5:c.dg>0?(c.job===FARM?.3+Math.abs(Math.sin(S.t*6+c.id))*.9:-1.9+Math.abs(Math.sin(S.t*14+c.id))*2.2):.35*Math.sin(c.ph);   // angle from straight down, forward positive
     const L=.36*u;return{g,sx,sy,a,ex:sx+f*Math.sin(a)*L,ey:sy+Math.cos(a)*L}});
   ctx.strokeStyle=OUT;ctx.lineWidth=.14;ctx.beginPath();for(const m of arm){ctx.moveTo(m.sx,m.sy);ctx.lineTo(m.ex,m.ey)}ctx.stroke();
-  ctx.lineWidth=.07;for(let t=0;t<NT;t++){ctx.strokeStyle=TR[t].c;ctx.beginPath();for(const m of arm)if(m.g.c.t===t){ctx.moveTo(m.sx,m.sy);ctx.lineTo(m.ex,m.ey)}ctx.stroke()}
+  ctx.lineWidth=.07;for(let t=0;t<NT;t++){if(!S.cnt[t])continue;ctx.strokeStyle=TR[t].c;ctx.beginPath();for(const m of arm)if(m.g.c.t===t){ctx.moveTo(m.sx,m.sy);ctx.lineTo(m.ex,m.ey)}ctx.stroke()}
   // tools: a pick for diggers, a hoe for farmers, a hammer for builders, a spear that soldiers always carry
   const T=[];
   for(const m of arm){const j=m.g.c.job;if(j!==SOLD&&!(m.g.c.dg>0))continue;const f=m.g.f,u=m.g.u;
@@ -1255,7 +1266,7 @@ function draw(){
   if(lod===0){
     const minR=1.5/s;
     for(const sl of[1,0]){ctx.globalAlpha=sl?.45:1;
-      for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();
+      for(let t=0;t<NT;t++){if(!S.cnt[t])continue;ctx.fillStyle=TR[t].c;ctx.beginPath();
         for(const c of S.cr){if(c.t!==t||(c.sleep>0)!==!!sl||!inV(c))continue;const r=Math.max(.3+c.sz*.13,minR);ctx.moveTo(c.x+r,c.y);ctx.arc(c.x,c.y,r,0,TAU)}
         ctx.fill()}}
     ctx.globalAlpha=1;
@@ -1264,7 +1275,7 @@ function draw(){
     const D=[];for(const c of vis){const u=.45+c.sz*.13,hop=c.hop>0?Math.abs(Math.sin(c.hop*9))*.7:0,fy=c.y+.5-hop,sl=c.sleep>0;
       D.push(sl?{c,sl,bx:c.x,by:fy-.2*u,rx:.42*u,ry:.2*u,hx:c.x+c.fd*.42*u,hy:fy-.22*u,hr:.24*u,u}:{c,sl,bx:c.x,by:fy-.52*u,rx:.33*u,ry:.38*u,hx:c.x+c.fd*.06*u,hy:fy-1.0*u,hr:.29*u,u})}
     ctx.fillStyle=BOOT;ctx.beginPath();for(const d of D)if(!d.sl)ctx.rect(d.bx-.24*d.u,d.by+d.ry*.6,.48*d.u,.36*d.u);ctx.fill();
-    for(let t=0;t<NT;t++){ctx.fillStyle=TR[t].c;ctx.beginPath();for(const d of D)if(d.c.t===t){ctx.moveTo(d.bx+d.rx,d.by);ctx.ellipse(d.bx,d.by,d.rx,d.ry,0,0,TAU)}ctx.fill()}
+    for(let t=0;t<NT;t++){if(!S.cnt[t])continue;ctx.fillStyle=TR[t].c;ctx.beginPath();for(const d of D)if(d.c.t===t){ctx.moveTo(d.bx+d.rx,d.by);ctx.ellipse(d.bx,d.by,d.rx,d.ry,0,0,TAU)}ctx.fill()}
     ctx.fillStyle=SKIN[1];ctx.beginPath();for(const d of D){ctx.moveTo(d.hx+d.hr,d.hy);ctx.arc(d.hx,d.hy,d.hr,0,TAU)}ctx.fill();
     for(const col of[STEEL,STRAW,LEATHER]){ctx.fillStyle=col;ctx.beginPath();for(const d of D)if(!d.sl&&HG[d.c.job]===col){const w=d.c.job===FARM?1.7:1.1;ctx.moveTo(d.hx+d.hr*w,d.hy);ctx.ellipse(d.hx,d.hy,d.hr*w,d.hr*1.1,0,Math.PI,TAU)}ctx.fill()}
     ctx.fillStyle=HAIR[1];ctx.beginPath();for(const d of D){const f=d.c.fd;
@@ -1374,7 +1385,7 @@ function upPlenty(s){
 }
 // each world the tribes take up four different ideologies
 function dealIdeologies(){if(!S.ideo){const k=IDEO.map((_,i)=>i).sort(()=>Math.random()-.5);S.ideo=TR.map((_,t)=>k[t])}
-  for(let t=0;t<NT;t++)chron(t,`The ${TR[t].n} hold to the ${IDEO[S.ideo[t]].n} way: they ${IDEO[S.ideo[t]].d}`)}
+  for(let t=0;t<NT;t++)if(S.cnt[t])chron(t,`The ${TR[t].n} hold to the ${IDEO[S.ideo[t]].n} way: they ${IDEO[S.ideo[t]].d}`)}
 // once a second: rulers may turn the tribe to their own beliefs, dwarves retrain to fit, warlike rulers send raids
 function upIdeology(){
   if(!S.ideo)dealIdeologies();if(!S.raid){S.raid=blank(null);S.rt=TR.map(()=>R(60,120));S.alarm=blank(-99);S.rid=0}
@@ -1408,6 +1419,62 @@ function raids(t,L){
   for(const c of band){c.raid=id;c.mode='raid';c.th=0;log(c,`Marched on the ${TR[tg].n} in a raid`)}
   chron(t,`${rtitle(t)} ${L.name} sent ${band.length} raiders against the ${TR[tg].n} home`);log(L,`Sent a raid against the ${TR[tg].n}`);
 }
+/* ---------- breakaway clans ---------- */
+// a big clan sometimes splits: a respected dwarf who doesn't share the clan's beliefs gathers followers, takes the title of ruler and leads them off to found a new clan
+const SPLIT_MIN=70,MAXC=10;
+function applyNames(){TR.forEach((T,t)=>{const v=S.nm?.[t]||CNAMES[t][0];T.n=v[0];T.s=v[1]})}
+const liveN=()=>{let k=0;for(let t=0;t<NT;t++)if(S.cnt[t])k++;return k};
+function freeSlot(){let b=-1,bg=1e9;for(let t=0;t<NT;t++){if(S.cnt[t]||S.cr.some(c=>c.t===t))continue;
+  if(S.fd[t]<0)return t;if(S.gone[t]>=0&&S.t-S.gone[t]>120&&S.gone[t]<bg){bg=S.gone[t];b=t}}return b}
+function upSplits(){
+  if(!S.fd)return;
+  if(S.arena||S.t<540||S.t<S.spT||liveN()>=MAXC)return;
+  for(let t=0;t<NT;t++){const n=S.cnt[t],H=S.home[t];if(n<SPLIT_MIN||!H?.ok||S.raid[t]||S.t<S.spl[t])continue;
+    const L=ldr(t),I=S.ideo[t];
+    // about once an hour at 70, every five minutes or so past 150; restless clans split sooner, loyal ones later
+    let p=(n-SPLIT_MIN+10)/36000;
+    if(L&&L.pers!==I)p*=1.4;if(H.store<storeCap(H)*.2)p*=1.4;if(IDEO[I].far)p*=1.5;if(IDEO[I].elder)p*=.6;
+    if(Math.random()<p&&split(t))return}
+}
+function split(t,why){
+  const u=freeSlot();if(u<0)return false;
+  const H=S.home[t],heir=heirOf(t),n=S.cnt[t];
+  const adults=S.cr.filter(c=>c.t===t&&!c.dead&&c.age>ADULT&&!c.lead&&!c.roy&&c!==heir&&!c.ar&&!c.raid);
+  if(adults.length<16)return false;
+  let P=null,bs=-1e9;for(const c of adults){const sc=c.tw*2+Math.min(c.age,400)/200+c.sz/3+(c.kids||0)*.3+Math.random()*1.5;if(sc>bs){bs=sc;P=c}}
+  if(P.pers==null||P.pers===S.ideo[t]){P.pers=pick(IDEO.map((_,i)=>i).filter(i=>i!==S.ideo[t]));P.init=Math.round(R(.3,1)*100)/100}
+  // followers: kin first, then like minds and neighbours; their young children come too
+  const k=Math.max(10,Math.min(Math.round(n*R(.2,.32)),adults.length-4)),fol=new Set([P]);
+  const rest=adults.filter(c=>c!==P).map(c=>[c,(c.par===P.id||P.par===c.id||c.par&&c.par===P.par?5:0)+(c.pers===P.pers?1.5:0)+Math.random()*2-Math.hypot(c.x-P.x,c.y-P.y)/60]).sort((a,b)=>b[1]-a[1]);
+  for(const[c]of rest){if(fol.size>=k)break;fol.add(c)}
+  const ids=new Set([...fol].map(c=>c.id));
+  for(const c of S.cr)if(c.t===t&&!c.dead&&c.age<=ADULT&&ids.has(c.par)&&!c.roy&&!c.lead)fol.add(c);
+  // the new clan starts from a clean slate
+  const F=freshS(),old=TR[t].n,oldS=TR[t].s;
+  for(const key in F){const v=F[key];if(key!=='nm'&&key!=='nmk'&&Array.isArray(v)&&v.length===NT&&Array.isArray(S[key]))S[key][u]=v[u]}
+  S.farms=S.farms.filter(f=>f.t!==u);S.posts=S.posts.filter(P=>P.t!==u);
+  S.nm[u]=CNAMES[u][S.nmk[u]%CNAMES[u].length];S.nmk[u]++;applyNames();
+  const used=new Set();for(let o=0;o<NT;o++)if(o!==u&&(S.cnt[o]||o<NF&&S.fd[o]>=0&&S.gone[o]<0))used.add(S.sym[o]);
+  S.sym[u]=[0,1,2,3,4,5,6,7,8,9].sort(()=>Math.random()-.5).find(x=>!used.has(x))??S.sym[u];
+  if(S.land)S.land[u]=null;S.ideo[u]=P.pers;S.fd[u]=S.t;S.gone[u]=-1;S.from[u]=old;S.spl[t]=S.spl[u]=S.t+420;S.spT=S.t+240;
+  const d=Math.floor(H.store*fol.size/n);H.store-=d;S.dow[u]=d;
+  for(const c of fol){S.jc[t][c.job]--;S.jc[u][c.job]++;c.t=u;c.mode='';c.th=0;c.way=null;c.wr=0;c.svFor=0;c.sv=0;c.roy=0;c.hp=0;c.po=0;c.fm=0;c.bd=null;c.inBed=false;c.ret=0;c.house=0;c.lead=false;c.sleep=0;
+    c.emo={k:'note',t:R(2,3)};if(c!==P)log(c,`Left the ${old} to follow ${P.name} and found the ${TR[u].n}`)}
+  S.cnt[t]-=fol.size;S.cnt[u]=fol.size;
+  let r=0;while(r<RANKS.length-1&&fol.size>=RANKS[r+1].min)r++;S.rank[u]=r;
+  S.house[u]={id:++S.hid,name:P.name,n:0};crown(u,P);
+  let more=true;while(more){more=false;for(const c of fol)if(!c.house&&c.par&&S.cr.some(q=>q.id===c.par&&q.house===P.house)){c.house=P.house;more=true}}
+  log(P,`Broke with the ${old}, ${IDEO[P.pers].a} at heart, and was hailed ${rtitle(u)} of the new ${TR[u].n}`);
+  const L=ldr(t);if(L)log(L,`${P.name} led ${fol.size} of the ${old} away to found the ${TR[u].n}`);
+  for(const c of S.cr)if(c.t===t&&c.sleep<=0&&Math.hypot(c.x-P.x,c.y-P.y)<25&&Math.random()<.5)c.emo={k:ids.has(c.par)||fol.has(byId(c.par))?'tear':'!',t:R(1.5,2.5)};
+  chron(t,`${why?why+'. ':''}${P.name}, ${IDEO[P.pers].a} at heart, would no longer follow the ${IDEO[S.ideo[t]].n} way of the ${old}`);
+  chron(u,`${fol.size} ${fol.size===1?oldS:old} followed ${P.name} out of the ${old} home to found the ${TR[u].n}, a new clan of the ${IDEO[P.pers].n} way, ${d?`taking ${d} food with them`:'with nothing but their picks'}`);
+  return true;
+}
+function splitBiggest(){let b=-1;for(let t=0;t<NT;t++)if(S.cnt[t]>=30&&(b<0||S.cnt[t]>S.cnt[b]))b=t;
+  if(b<0){chron(-1,'A god stirred up dissent, but no clan was big enough to split');return}
+  if(liveN()>=MAXC){chron(-1,`A god stirred up dissent, but the land already holds ${MAXC} clans`);return}
+  if(!split(b,'A god stirred up dissent among the '+TR[b].n))chron(-1,`A god stirred up dissent, but the ${TR[b].n} held together`)}
 // the royal court: the ruler's heir, children and parent join them in the throne room, and farmers and builders bring them meals
 function upCourt(){
   const taken=new Set();for(const c of S.cr)if(c.svFor)taken.add(c.svFor);
@@ -1422,7 +1489,7 @@ function upCourt(){
       if(b){b.svFor=r.id;b.sv=0;b.th=0;b.svT=S.t+40;taken.add(r.id)}}
   }
 }
-function sample(){upIdeology();upCourt();tidyLadders();upArena();const s=stats();upPlenty(s);S._st=s;S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();
+function sample(){upIdeology();upSplits();upCourt();tidyLadders();upArena();const s=stats();upPlenty(s);S._st=s;S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();
   if(S.graves.some(g=>g.l<=0))S.graves=S.graves.filter(g=>g.l>0);
   renderTribes(s);renderDrift(s);renderChron();drawChart()}
 function homeLine(i,o){
@@ -1438,12 +1505,13 @@ function homeLine(i,o){
 function jobLine(i){const jc=S.jc?.[i];if(!jc)return'';const fm=(S.farms||[]).filter(f=>f.t===i),fo=fm.filter(f=>f.ok).length,fb=fm.find(f=>!f.ok);
   return`<div class="st"><b>Jobs:</b> ${JOBS.map((J,j)=>`${jc[j]} ${jc[j]===1?J.n.toLowerCase():J.p}`).join(' · ')}${fo?`<br><b>Farms:</b> ${fo}${fm.length?` · ${(k=>`${k} ${k===1?'farmer':'farmers'} tending`)(fm.reduce((a,f)=>a+(f.ok?f.tn:0),0))}`:''}`:''}${fb?`${fo?' · ':'<br>'}building a farm ${Math.round(fb.p*100)}%`:''}</div>`}
 const nb=(lbl,c,v)=>c?`${lbl} <button class="nm" data-id="${c.id}">${c.name}</button> · ${v}<br>`:'';
+const shown=i=>S.cnt[i]>0||(S.gone?.[i]>=0&&S.t-S.gone[i]<180)||!S.fd&&i<NF;
 function renderTribes(s){
-  tribesEl.innerHTML=TR.map((T,i)=>{const o=s[i],p=S.proj[i];
+  tribesEl.innerHTML=TR.map((T,i)=>{if(!shown(i))return'';const o=s[i],p=S.proj[i];
     const pct=p?Math.round(p.f/(p.pts.length-1)*100):0;
     const tun=!o.n||!S.home[i]?.ok?'':p?`<div class="st"><b>${p.name}:</b> ${pct}% · ${S.wk[i]} digging · ${S.built[i]} built<div class="meter"><i style="width:${pct}%;background:var(--s${i})"></i></div></div>`:`<div class="st"><b>Big tunnels:</b> ${S.built[i]} built, planning the next</div>`;
     const L0=o.n&&ldr(i),I0=S.ideo&&IDEO[S.ideo[i]];return`<div class="tribe"><h2>${symSvg(i)}${o.n?tname(i):T.n}</h2>${I0&&o.n?`<div class="st" style="margin-top:2px"><b>${I0.n}</b>${L0&&L0.pers!=null?(L0.pers===S.ideo[i]?' · <b>united</b> behind a like-minded ruler':` · ruler leans ${IDEO[L0.pers].n}, ${Math.round(L0.init*100)}% initiative`):''}${S.raid?.[i]?` · <b>raiding the ${TR[S.raid[i].target].n}</b>`:''}${S.aw?.[i]?` · ${S.aw[i]} arena win${S.aw[i]>1?'s':''}`:''}${S.glory?.[i]>S.t?' · <b>glorious</b>':''}</div>`:''}
-    <div class="pop">${o.n}${o.n?'':' <small>extinct</small>'}</div>
+    <div class="pop">${o.n}${o.n?'':' <small>extinct</small>'}</div>${S.from?.[i]&&o.n?`<div class="st">Broke away from the ${S.from[i]} on day ${1+Math.floor(S.fd[i]/60)}</div>`:''}
     ${o.n&&ldr(i)?(()=>{const L=ldr(i),Hs=S.house[i],h=heirOf(i);return`<div class="nb" style="margin-top:2px">${rtitle(i)} <button class="nm" data-id="${L.id}">${L.name}</button> · House of ${Hs.name}${Hs.n>1?`, ${ord(Hs.n)} ruler`:''}${h?`<br>Heir <button class="nm" data-id="${h.id}">${h.name}</button>`:''}</div>`})():''}
     ${o.n?`<div class="traits">${TRAITS.map(q=>`<span>${q.n} <b>${o[q.k].toFixed(q.f)}</b>${fmtD(o[q.k],BASE[q.k])}</span>`).join('')}</div>${homeLine(i,o)}${jobLine(i)}${tun}
     <div class="nb">${nb('Eldest',o.old,`age ${o.old?yrs(o.old):0}`)}${nb('Most children',o.par,o.par?.kids)}${nb('Best digger',o.dig,`${o.dig?.dug} cells`)}</div>`:'<div class="traits"><span>No survivors</span></div>'}</div>`}).join('');
@@ -1472,26 +1540,27 @@ function drawChart(){
   if(ch.width!==Math.round(w*d)){ch.width=Math.round(w*d);ch.height=Math.round(h*d)}
   C.setTransform(d,0,0,d,0,0);C.clearRect(0,0,w,h);
   const hs=S.hist,n=hs.length,L=36,Rp=70,T=8,Bt=22,pw=w-L-Rp,ph=h-T-Bt;
-  const mx=Math.max(10,...hs.flat()),st=[10,20,50,100,200,250,500,1000].find(v=>mx/v<=5)||1000,top=Math.ceil(mx/st)*st;
+  const mx=Math.max(10,...hs.flat().map(v=>v||0)),st=[10,20,50,100,200,250,500,1000].find(v=>mx/v<=5)||1000,top=Math.ceil(mx/st)*st;
   const ink=css('--ink'),muted=css('--muted'),line=css('--line');
   C.font='12px Nunito,sans-serif';C.fillStyle=muted;C.strokeStyle=line;C.lineWidth=1;
   for(let v=0;v<=top;v+=st){const y=T+ph-v/top*ph;C.beginPath();C.moveTo(L,y+.5);C.lineTo(L+pw,y+.5);C.stroke();C.textAlign='right';C.fillText(v,L-6,y+4)}
   const xs=i=>L+(n<2?0:i/(n-1)*pw);
   C.textAlign='left';C.fillText(n>60?`last ${Math.round(n/60)} min`:`last ${n}s`,L,h-4);C.textAlign='right';C.fillText('now',L+pw,h-4);
   const ends=[];
-  TR.forEach((Tt,k)=>{C.strokeStyle=css('--s'+k);C.lineWidth=2;C.lineJoin='round';C.beginPath();
-    hs.forEach((r,i)=>{const y=T+ph-r[k]/top*ph;i?C.lineTo(xs(i),y):C.moveTo(xs(i),y)});C.stroke();
-    if(n)ends.push({k,y:T+ph-hs[n-1][k]/top*ph})});
+  const on=TR.map((_,k)=>S.cnt[k]>0||hs.some(r=>r[k]>0));
+  TR.forEach((Tt,k)=>{if(!on[k])return;C.strokeStyle=css('--s'+k);C.lineWidth=2;C.lineJoin='round';C.beginPath();let pen=false;
+    hs.forEach((r,i)=>{const v=r[k]||0,y=T+ph-v/top*ph;if(!v&&!pen)return;pen?C.lineTo(xs(i),y):C.moveTo(xs(i),y);pen=true});C.stroke();
+    if(n&&S.cnt[k])ends.push({k,y:T+ph-(hs[n-1][k]||0)/top*ph})});
   ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+14);
   for(const e of ends){C.fillStyle=css('--s'+e.k);C.beginPath();C.arc(L+pw+6,e.y,3.5,0,TAU);C.fill();C.fillStyle=ink;C.textAlign='left';C.fillText(TR[e.k].n,L+pw+13,e.y+4)}
   if(hoverI!=null&&hoverI<n){const x=xs(hoverI);C.strokeStyle=muted;C.lineWidth=1;C.beginPath();C.moveTo(x+.5,T);C.lineTo(x+.5,T+ph);C.stroke();
-    TR.forEach((Tt,k)=>{C.fillStyle=css('--s'+k);C.strokeStyle=css('--card');C.lineWidth=2;C.beginPath();C.arc(x,T+ph-hs[hoverI][k]/top*ph,4,0,TAU);C.fill();C.stroke()})}
+    TR.forEach((Tt,k)=>{if(!on[k]||!hs[hoverI][k])return;C.fillStyle=css('--s'+k);C.strokeStyle=css('--card');C.lineWidth=2;C.beginPath();C.arc(x,T+ph-hs[hoverI][k]/top*ph,4,0,TAU);C.fill();C.stroke()})}
   ch._geo={L,pw,n};
 }
 ch.addEventListener('pointermove',e=>{const g=ch._geo;if(!g||g.n<1)return;const r=ch.getBoundingClientRect(),x=e.clientX-r.left;
   hoverI=Math.max(0,Math.min(g.n-1,Math.round((x-g.L)/g.pw*(g.n-1))));
   const row=S.hist[hoverI],ago=g.n-1-hoverI;
-  tip.innerHTML=`<b>${ago?ago+'s ago':'now'}</b><br>`+TR.map((T,k)=>`<i style="background:var(--s${k})"></i>${T.n}: ${row[k]}`).join('<br>');
+  tip.innerHTML=`<b>${ago?ago+'s ago':'now'}</b><br>`+TR.map((T,k)=>row[k]?`<i style="background:var(--s${k})"></i>${T.n}: ${row[k]}`:'').filter(Boolean).join('<br>');
   tip.hidden=false;tip.style.left=Math.min(x+28,r.width-tip.offsetWidth+4)+'px';tip.style.top='44px';drawChart()});
 ch.addEventListener('pointerleave',()=>{hoverI=null;tip.hidden=true;drawChart()});
 
@@ -1532,6 +1601,7 @@ fertEl.oninput=()=>setFert(+fertEl.value);
 function setTool(t){tool=tool===t?null:t;for(const b of document.querySelectorAll('.tool'))b.setAttribute('aria-pressed',b.dataset.t===tool);cv.classList.toggle('aim',!!tool)}
 for(const b of document.querySelectorAll('.tool'))b.onclick=()=>setTool(b.dataset.t);
 document.getElementById('reset').onclick=()=>newWorld();
+document.getElementById('split').onclick=()=>{splitBiggest();sample()};
 document.getElementById('arena').onclick=()=>{if(!S.arena){startArena('A god called the clans together');sample()}};
 
 /* ---------- keep the world across page updates ---------- */
@@ -1552,6 +1622,10 @@ function boot(d){
   rebuildOpen();for(const i of d.food)addFood(i);
   const o=d.S;ladAt.fill(0);for(const i of o.lad||[])if(type[i]>ROOT)ladAt[i]=1;for(const v of d.lk||[]){const i=v>>2;if(ladAt[i])ladAt[i]=v&3}ladUse.fill(o.t||0);
   S=Object.assign(freshS(),o,{fx:[],wk:blank(0),hwk:blank(0),cnt:blank(0),pt:TR.map(()=>R(2,6)),cr:[]});
+  {const F0=freshS();for(const k in F0){const v=F0[k],w=S[k];if(Array.isArray(v)&&v.length===NT&&Array.isArray(w)&&w.length<NT)for(let i=w.length;i<NT;i++)w.push(v[i])}
+    if(S.ideo)while(S.ideo.length<NT)S.ideo.push(0);const su=new Set(S.sym.slice(0,NF));for(let i=NF;i<NT;i++)if(su.has(S.sym[i])){S.sym[i]=[0,1,2,3,4,5,6,7,8,9].find(x=>!su.has(x));su.add(S.sym[i])}
+    while(S.proj.length<NT)S.proj.push(null);o.proj=S.proj}
+  applyNames();
   S.proj=o.proj.map((p,t)=>{if(!p)return null;p.helpers=new Set(p.helpers||[]);if(p.pocket>=0&&pockets[p.pocket])pockets[p.pocket].claimed=t;return p});
   const nid=S.nid;S.cr=o.cr.map(q=>Object.assign(mk(q.t,q.x,q.y,q,q.E,q.age),q,{nx:-1,ny:-1,dead:false}));S.nid=nid;
   for(const c of S.cr)S.cnt[c.t]++;
