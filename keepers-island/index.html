@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keeper's Island</title>
+<meta name="claude:search" content="A cozy pixel-art village sim where you are a lighthouse keeper on a small island. You never command the villagers: you guide shipwrecked strangers ashore with your light, leave secret gifts, read letters and whisper rumors at supper, then watch friendships, feuds, weddings and a lighthouse cult emerge. Played in turns of day, supper and night, like a social sandbox or god game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d3440;--deep:#082630;--paper:#f3ead6;--paper2:#e6d9bd;--ink:#2b2420;--soft:#6b5d50;--red:#d9483b;--lamp:#ffd36a;--sea:#9cc3c4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--paper);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Pixelify Sans',ui-monospace,monospace;font-weight:700;line-height:1.05;margin:0;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0}
+header{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between;padding:10px max(16px,env(safe-area-inset-left,0px));background:var(--deep)}
+h1{font-size:clamp(26px,6vw,34px);color:var(--lamp)}
+#stats{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;color:var(--sea)}
+#stats b{color:var(--paper);font-weight:800}
+main{max-width:1240px;margin:0 auto;display:grid}
+.stage{position:relative;background:#082630}
+canvas{display:block;width:100%;height:auto;aspect-ratio:192/168;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:manipulation;cursor:pointer}
+.side{padding:14px 16px 40px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;padding:20px}.stage{position:sticky;top:16px;align-self:start;border-radius:8px;overflow:hidden}.side{padding:0 0 40px}}
+.panel{background:var(--paper);color:var(--ink);border-radius:8px;padding:16px;box-shadow:0 4px 0 #051c23}
+.panel h2{font-size:26px;margin-bottom:4px}
+.panel h3{font-size:19px;margin:0 0 6px}
+.panel p{margin:6px 0}
+.wxl{color:var(--soft);font-size:15px}
+.report{margin:10px 0;padding:10px 12px;background:var(--paper2);border-radius:6px;font-size:15px}
+.report ul{margin:4px 0 0;padding-left:18px}
+.report li{margin:3px 0}
+button,select{font:700 16px/1.2 Nunito,system-ui,sans-serif;min-height:44px;padding:10px 14px;border-radius:6px;border:2px solid var(--ink);background:#fffaf0;color:var(--ink);cursor:pointer}
+select{font-weight:600;width:100%}
+button.go{background:var(--red);color:#fff;border-color:#7d241b}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.row button{flex:1 1 140px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{min-height:40px;padding:8px 10px;font-size:15px;background:transparent}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pick label{font-size:14px;color:var(--soft)}
+.quote{font-style:italic;background:var(--paper2);padding:10px 12px;border-radius:6px;margin-top:10px}
+.ev p{margin:6px 0}
+.who{padding:8px 10px;border-left:4px solid var(--red);background:var(--paper2);border-radius:0 6px 6px 0;margin:8px 0}
+.tags{font-size:14px;color:var(--soft)}
+.tabs{display:flex;gap:6px;margin:18px 0 10px}
+.tabs button{flex:1;background:transparent;color:var(--paper);border-color:#2f6170}
+.tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.list{display:grid;gap:8px}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,110px);gap:4px 12px;align-items:center;text-align:left;background:#0a2c36;color:var(--paper);border-color:#2f6170;width:100%}
+.vrow small{display:block;font-weight:600;color:var(--sea);font-size:13px}
+.bars{display:grid;gap:5px}
+.bar{height:8px;background:#ffffff1f;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%}
+.mood i{background:#7fc97a}.faith i{background:var(--lamp)}.sus i{background:var(--red)}
+.chron{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.chron li{padding:8px 12px;background:#0a2c36;border-radius:6px;font-size:15px}
+.chron li.goal{border-left:4px solid var(--lamp)}
+.chron li.dark{border-left:4px solid var(--red)}
+.chron .d{display:block;font-size:13px;color:var(--sea)}
+.goals{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.goals li{padding:10px 12px;background:#0a2c36;border-radius:6px;display:flex;justify-content:space-between;gap:10px}
+.goals li.done{color:var(--lamp)}
+.howto{background:#0a2c36;border-radius:6px;padding:12px 14px;margin-top:14px}
+.howto summary{cursor:pointer;font-weight:800}
+.howto ul{padding-left:18px;margin:8px 0 0}
+.sheet{position:fixed;inset:0;background:#000b;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.sheet[hidden]{display:none}
+.card{background:var(--paper);color:var(--ink);width:min(560px,100%);max-height:88%;overflow:auto;border-radius:12px 12px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom,0px))}
+@media(min-width:900px){.sheet{align-items:center}.card{border-radius:12px}}
+.card h2{font-size:28px}
+.card h4{margin:14px 0 4px;font-size:15px;color:var(--soft)}
+.card .bar{background:#0000001a}
+.card ul{margin:4px 0;padding-left:18px}
+.card .j li{margin:4px 0}
+.secret{background:#2b2420;color:var(--lamp);padding:8px 12px;border-radius:6px;margin-top:8px}
+.top2{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.small{font-size:14px;color:var(--soft)}
+.dang{color:var(--red);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>Keeper's Island</h1>
+  <div id="stats"></div>
+</header>
+<main>
+  <div class="stage"><canvas id="scene" width="192" height="168" aria-label="The island, seen from the sea. Tap an islander to see them."></canvas></div>
+  <section class="side">
+    <div id="panel" class="panel"></div>
+    <div class="tabs" role="tablist">
+      <button id="t-vil" role="tab" data-act="tab" data-t="vil" aria-selected="true">Islanders</button>
+      <button id="t-chr" role="tab" data-act="tab" data-t="chr" aria-selected="false">Chronicle</button>
+      <button id="t-goal" role="tab" data-act="tab" data-t="goal" aria-selected="false">Goals</button>
+    </div>
+    <div id="tabbody"></div>
+  </section>
+</main>
+<div id="sheet" class="sheet" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+const W=192,H=168,KEY='keepers-island-v1';
+const $=id=>document.getElementById(id);
+const cv=$('scene'),cx=cv.getContext('2d');
+const R=Math.random,ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const wpick=(arr,f)=>{let t=0;const w=arr.map(x=>{const v=Math.max(0,f(x));t+=v;return v});if(!t)return null;let r=R()*t;for(let i=0;i<arr.length;i++){r-=w[i];if(r<=0)return arr[i]}return arr[arr.length-1]};
+
+/* ---------- data ---------- */
+const FIRST=['Ada','Bram','Cora','Dell','Esme','Finn','Greta','Hal','Ines','Jory','Kit','Lark','Mara','Ned','Orla','Pip','Rosa','Silas','Tamsin','Ulla','Vic','Wren','Yan','Zeb','Morwen','Tobin','Elsie','Corin','Bea','Jago','Nell','Ossie','Petra','Rafe','Sable','Hester','Loveday','Gwen','Arlo','Bryony'];
+const LAST=['Penhallow','Tregear','Wick','Saltmarsh','Fennick','Hale','Crabbe','Mulberry','Rook','Gannet','Kettle','Tide','Lowen','Brine','Ashby','Marrow','Pell','Quayle'];
+const TRAITS={Gossip:'Passes on every rumor they hear',Shy:'Rarely repeats what they hear',Pious:'Quick to believe in the Light',Skeptic:'Doubts miracles and watches the lighthouse',Kind:'Thinks the best of people',Proud:'Takes slights hard and envies others',Romantic:'Falls in love easily',Grudging:'Never forgets a wrong',Hardworking:'Does twice the work',Lazy:'Does as little as possible'};
+const CLASH=[['Gossip','Shy'],['Pious','Skeptic'],['Hardworking','Lazy'],['Kind','Grudging']];
+const JOBS={fisher:'Fisher',gardener:'Gardener',builder:'Builder',salvager:'Beachcomber',child:'Child'};
+const SECRETS=[['was once a smuggler',18],['fled their own wedding on the mainland',10],['cannot swim a stroke',6],['once wrecked a ship through carelessness',20],['writes letters to a lover overseas',8],['buried a pouch of gold somewhere on the island',14],['is terrified of the dark',6],['was thrown out of a monastery',12],['has a stolen ring sewn into their coat',16],['still owes money to a mainland gang',14]];
+const QUIRKS=['Hums sea shanties off-key.','Collects odd-shaped shells.','Talks to the gulls.','Never takes off their hat.','Swears they once saw a mermaid.','Bakes bread when nervous.','Counts the stars every night.','Whittles tiny boats.','Knows every knot ever tied.','Sleeps with one eye open.','Tells terrible jokes.','Rereads the same battered book.'];
+const SHIPS=['the Gull','the Merry Kettle','the Lantern Moth','the Brave Herring','the Old Tom',"the Widow's Hope",'the Cormorant','the Little Auk','the Blue Hare','the Patience'];
+const HAIR=['#2b1d14','#5a3a22','#8a5a2b','#c98a3a','#e3c27a','#a8a39a','#6e2a1e','#1c1c22'];
+const SHIRT=['#c4453a','#3f74b5','#e0b340','#5c9a5a','#8b5ca8','#d9773a','#2f8f8f','#b24f7a','#e8e2d0'];
+const SKIN=['#f2cfae','#e2b089','#c58b62','#8f5f3d','#6b4428'];
+const SEASONS=['Spring','Summer','Autumn','Winter'];
+const SPOT={fire:{x:96,y:104},garden:{x:63,y:92},dock:{x:40,y:130},beach:{x:126,y:134},boat:{x:30,y:118}};
+const SLOTS=[{x:72,y:118},{x:120,y:86},{x:58,y:108},{x:134,y:108},{x:82,y:82},{x:112,y:122},{x:46,y:98},{x:142,y:92},{x:96,y:126},{x:100,y:78}];
+const GOALS=[['first','Guide a castaway ashore'],['friends','See two islanders become friends'],['six','Grow the village to 6 souls'],['circle','The Circle of the Lamp forms'],['wed','A wedding on the island'],['child','A child born on the island'],['winter','Survive your first winter'],['ten','Grow the village to 10 souls']];
+
+/* ---------- rumors ---------- */
+const RT={
+  blessed:{label:'Blessed by the Light',n:1,mut:'chosen',txt:(s)=>`${s} has been blessed by the Light`},
+  chosen:{txt:(s)=>`${s} was chosen by the Light to speak for it`},
+  thief:{label:'Pilfering the stores',n:1,mut:'thiefL',bad:1,txt:(s)=>`${s} has been pilfering the food stores`},
+  thiefL:{bad:1,txt:(s)=>`${s} has been stealing oil from the Light itself`},
+  sweet:{label:'Sweet on someone',n:2,mut:'engaged',txt:(s,o)=>`${s} is sweet on ${o}`},
+  engaged:{txt:(s,o)=>`${s} and ${o} are secretly engaged`},
+  cruel:{label:'Said something cruel',n:2,mut:'plot',bad:1,txt:(s,o)=>`${s} said something cruel about ${o}`},
+  plot:{bad:1,txt:(s,o)=>`${s} is plotting to drive ${o} off the island`},
+  watched:{label:'The Light watches over us',n:0,mut:'hungry',txt:()=>`the Light watches over everyone on this island`},
+  hungry:{txt:()=>`the Light is hungry and wants offerings`},
+  secret:{label:'Reveal a secret',n:1,bad:1,txt:(s,o,r)=>`${s} ${SECRETS[r.sec][0]}`}
+};
+
+let S=null,tab='vil',sel=0,ui={rt:'blessed',rs:0,ro:0},confirmNew=false;
+const vById=id=>S.vs.find(v=>v.id===id);
+const nm=id=>{const v=vById(id);return v?v.name:'someone long gone'};
+const adults=()=>S.vs.filter(v=>v.job!=='child');
+const has=(v,t)=>v.traits.includes(t);
+const op=(a,b)=>a.op[b.id]||0;
+const addOp=(a,b,d)=>{if(a&&b&&a!==b)a.op[b.id]=clamp(op(a,b)+d,-100,100)};
+const season=()=>Math.floor(((S.day-1)%40)/10);
+const year=()=>Math.floor((S.day-1)/40)+1;
+const pkey=(a,b)=>a.id<b.id?a.id+'-'+b.id:b.id+'-'+a.id;
+const rtext=r=>RT[r.t].txt(nm(r.s),nm(r.o),r);
+
+function log(t,k=''){S.chron.push({d:S.day,t,k});if(S.chron.length>300)S.chron.shift();S.report.push(t)}
+function jot(v,t){v.journal.push({d:S.day,t});if(v.journal.length>24)v.journal.shift()}
+function goal(k){if(S.goals[k])return;S.goals[k]=S.day;log('Milestone: '+GOALS.find(g=>g[0]===k)[1]+'.','goal')}
+
+function traits(){const t=[];const keys=Object.keys(TRAITS);while(t.length<2){const k=pick(keys);if(t.includes(k)||CLASH.some(c=>c.includes(k)&&c.some(x=>x!==k&&t.includes(x))))continue;t.push(k)}return t}
+function mkV(o={}){
+  const tr=o.traits||traits();
+  return {id:S.nextId++,name:o.name||pick(FIRST.filter(n=>!S.vs.some(v=>v.name===n)&&!(S.pending||[]).includes(n)))||pick(FIRST),last:o.last||pick(LAST),job:o.job||pick(['fisher','gardener','builder','salvager']),traits:tr,
+    faith:o.faith??(tr.includes('Pious')?45:tr.includes('Skeptic')?5:ri(15,35)),mood:o.mood??60,op:{},sus:0,sec:ri(0,SECRETS.length-1),peeked:false,quirk:pick(QUIRKS),
+    hair:pick(HAIR),shirt:pick(SHIRT),skin:pick(SKIN),journal:[],arrived:S.day,spouse:0,born:o.born||0,low:0,home:-1,
+    x:SPOT.dock.x,y:SPOT.dock.y,tx:SPOT.dock.x,ty:SPOT.dock.y,wait:0,inside:false,face:1,bub:null,bt:0};
+}
+function mkGroup(){ // a castaway or two
+  const g=[],r=R();
+  S.pending=[];const a=mkV();g.push(a);S.pending.push(a.name);
+  if(r<.3){const b=mkV({last:a.last});g.push(b);const rel=pick(['siblings','old friends','a married couple']);
+    if(rel==='a married couple'&&!has(a,'Shy')){a.spouse=b.id;b.spouse=a.id}
+    a.op[b.id]=b.op[a.id]=rel==='old friends'?45:60;return {g,rel:rel}}
+  return {g,rel:''};
+}
+function newGame(){
+  S={day:1,phase:'day',deeds:2,bell:false,oil:10,food:14,weather:'calm',lamp:null,cottages:3,build:0,nextId:1,vs:[],rumors:[],chron:[],report:[],friends:[],feuds:[],cult:false,events:[],goals:{},chats:[],lastStorm:false,hungry:false,ship:null};
+  const fam=pick(LAST);
+  const a=mkV({last:fam,job:'fisher'});S.vs.push(a);
+  const b=mkV({last:fam,job:'gardener'});S.vs.push(b);
+  const c=mkV({job:'builder'});S.vs.push(c);
+  a.op[b.id]=b.op[a.id]=55;
+  S.vs.forEach((v,i)=>{v.x=v.tx=SLOTS[i].x;v.y=v.ty=SLOTS[i].y+3;jot(v,'We are alive. The keeper\'s light brought us in from the storm. This island will have to be home now.')});
+  assignHomes();
+  S.chron=[];S.report=[];
+  log(`The wreck of the Saltwife left three survivors on your island: ${a.name} and ${b.name} ${fam}, and ${c.name} ${c.last}. They have taken over the old cottages.`);
+  log('You are the keeper. You cannot command anyone. Leave gifts, read letters, whisper at supper, and choose which ships your light brings in.');
+}
+
+/* ---------- homes ---------- */
+function assignHomes(){
+  const done=new Set(),houses=[];
+  for(const v of S.vs){if(done.has(v.id))continue;const h=[v];done.add(v.id);
+    const sp=v.spouse&&vById(v.spouse);if(sp&&!done.has(sp.id)){h.push(sp);done.add(sp.id)}
+    for(const c of S.vs)if(!done.has(c.id)&&c.parents&&c.parents.some(p=>h.some(x=>x.id===p))){h.push(c);done.add(c.id)}
+    houses.push(h)}
+  houses.forEach((h,i)=>h.forEach(v=>v.home=i<S.cottages?i:-1));
+}
+const homeless=()=>S.vs.filter(v=>v.home<0).length;
+
+/* ---------- hearing rumors ---------- */
+function hear(v,r,from){
+  if(r.k.includes(v.id))return false;
+  r.k.push(v.id);
+  const s=vById(r.s),o=vById(r.o),me=v.id,T=r.t,S1=s?s.name:'',O1=o?o.name:'';
+  const fm=has(v,'Pious')?2:has(v,'Skeptic')?.25:1;let j='';
+  if(T==='blessed'||T==='chosen'){const k=T==='chosen'?2:1;
+    if(me===r.s){v.faith+=10*k*fm;v.mood+=8;j=k>1?'They say the Light chose me to speak for it. Me!':'People say I have been blessed by the Light. Have I?'}
+    else{v.faith+=4*k*fm;if(s){if(has(v,'Proud'))addOp(v,s,-6*k);else if(has(v,'Pious'))addOp(v,s,8*k);else addOp(v,s,3)}
+      j=has(v,'Skeptic')?`More talk of ${S1} and the Light. Nonsense.`:has(v,'Proud')?`Why ${S1}? What makes them so special to the Light?`:`I heard ${S1} has been ${k>1?'chosen':'blessed'} by the Light.`;
+      if(has(v,'Skeptic'))v.sus+=3}}
+  else if(T==='thief'||T==='thiefL'){const k=T==='thiefL'?(v.faith>50?2:1.2):1;
+    if(me===r.s){v.mood-=15;if(from)addOp(v,from,-15);j='Someone is telling people I steal. It is a lie.'}
+    else{addOp(v,s,-(has(v,'Kind')?6:12)*k);j=`${S1} has been ${T==='thief'?'pilfering the food stores':'stealing oil from the Light'}. ${has(v,'Kind')?'I hope it isn\'t true.':'I knew it.'}`}}
+  else if(T==='sweet'||T==='engaged'){const k=T==='engaged'?1.6:1;
+    if(me===r.s){addOp(v,o,(has(v,'Romantic')?20:10)*k);j=`Everyone thinks I am sweet on ${O1}. ...Am I?`}
+    else if(me===r.o){addOp(v,s,(has(v,'Romantic')?20:10)*k);j=`They say ${S1} is sweet on me. Fancy that.`}
+    else{v.mood+=2;j=T==='engaged'?`${S1} and ${O1}, engaged! In secret! Who knew?`:`Did you hear? ${S1} and ${O1}!`}}
+  else if(T==='cruel'||T==='plot'){const k=T==='plot'?1.7:1;
+    if(me===r.o){addOp(v,s,-(has(v,'Proud')?35:22)*k);v.mood-=8;j=T==='plot'?`${S1} wants me gone from this island. I won't forget it.`:`${S1} has been saying cruel things about me.`}
+    else if(me===r.s){v.mood-=6;if(from)addOp(v,from,-10);j=`People think I spoke ill of ${O1}. I never did.`}
+    else{addOp(v,s,-(o&&op(v,o)>30?12:4)*k);j=`I heard ${S1} ${T==='plot'?'is scheming against':'was cruel about'} ${O1}.`}}
+  else if(T==='watched'||T==='hungry'){
+    if(T==='hungry'){v.faith+=has(v,'Pious')?8:has(v,'Skeptic')?-4:2;j=has(v,'Skeptic')?'Now the Light wants offerings. Convenient for someone.':'The Light hungers. We should leave it something.'}
+    else{v.faith+=5*fm;v.mood+=3;j=has(v,'Skeptic')?'People keep saying the Light watches us. It is a lamp.':'They say the Light watches over all of us. I feel safer.'}
+    if(has(v,'Skeptic'))v.sus+=3}
+  else if(T==='secret'){const sec=SECRETS[r.sec];
+    if(me===r.s){v.mood-=25;if(from)addOp(v,from,-20);j='Everyone knows my secret now. How? Who told?'}
+    else{addOp(v,s,-(has(v,'Kind')?.5:1)*sec[1]);j=`So ${S1} ${sec[0]}. I had no idea.`}}
+  clampV(v);if(j)jot(v,j);return true;
+}
+function clampV(v){v.mood=clamp(v.mood,0,100);v.faith=clamp(v.faith,0,100);v.sus=clamp(v.sus,0,100)}
+
+function spreadRumors(){
+  const n=S.vs.length;
+  for(const r of S.rumors.slice()){
+    r.age++;
+    for(const id of r.k.slice()){
+      const v=vById(id);if(!v||v.job==='child')continue;
+      let p=has(v,'Gossip')?.75:has(v,'Shy')?.12:.35;if(r.age>6)p*=.35;
+      if(R()>p)continue;
+      const c=wpick(S.vs.filter(x=>x!==v&&!r.k.includes(x.id)&&x.job!=='child'),x=>(25+op(v,x))*(x.id===r.s||x.id===r.o?.4:1));
+      if(!c)continue;
+      let rr=r;
+      if(RT[r.t].mut&&R()<.15){
+        rr=S.rumors.find(q=>q.t===RT[r.t].mut&&q.s===r.s&&q.o===r.o);
+        if(!rr){rr={id:S.nextId++,t:RT[r.t].mut,s:r.s,o:r.o,sec:r.sec,age:0,k:[],loud:false};S.rumors.push(rr);log(`The tale has grown in the telling. Now they say ${rtext(rr)}.`)}
+      }
+      if(hear(c,rr,v)){
+        S.chats.push([v.id,c.id,rr.t]);
+        if(RT[rr.t].bad&&c.id===rr.s)log(`${c.name} has heard what people are saying about them.`);
+      }
+    }
+    if(!r.loud&&n>=4&&r.k.length>=Math.ceil(n*.6)){r.loud=true;log(`The whole island is talking: ${rtext(r)}.`)}
+  }
+  S.rumors=S.rumors.filter(r=>r.age<14);
+}
+
+/* ---------- daily tick ---------- */
+function drift(){
+  const vs=S.vs;
+  for(const a of vs)for(const id in a.op){const v=a.op[id];a.op[id]=v>0?v*.975:v*(has(a,'Grudging')?.996:.975)}
+  for(let i=0;i<vs.length;i++)for(let j=i+1;j<vs.length;j++){
+    const a=vs[i],b=vs[j];
+    if(a.spouse===b.id){addOp(a,b,2);addOp(b,a,2)}
+    if(R()<.35){
+      let d=ri(-2,4)+(a.job===b.job?2:0)+(has(a,'Kind')||has(b,'Kind')?1:0)-((has(a,'Proud')||has(b,'Proud'))?1:0);
+      addOp(a,b,d+ri(-1,1));addOp(b,a,d+ri(-1,1));
+    }
+  }
+}
+function work(){
+  let food=0,oil=0,bp=0;const se=season();
+  for(const v of adults()){
+    const m=(has(v,'Hardworking')?1.8:has(v,'Lazy')?.6:1)*(v.mood<20?.5:1);
+    if(v.job==='fisher')food+=(S.weather==='storm'?.5:2)*m;
+    else if(v.job==='gardener')food+=[1.8,2.4,2,.2][se]*m;
+    else if(v.job==='builder')bp+=m;
+    else if(v.job==='salvager')oil+=(S.lastStorm?1.4:.5)*m;
+  }
+  const eat=adults().length+.5*(S.vs.length-adults().length);
+  const net=S.food*.95+food-eat;S.hungry=net<0;S.food=Math.max(0,net);
+  S.oil+=oil;
+  if(S.hungry)log('The food stores ran dry. Bellies rumble at supper.','dark');
+  const idle=adults().find(v=>v.job==='builder'&&S.cottages>=SLOTS.length);
+  const sw=idle||(S.hungry&&R()<.6&&adults().filter(v=>v.job==='builder'||v.job==='salvager').sort((a,b)=>b.mood-a.mood)[0]);
+  if(sw){const nj=R()<.5?'fisher':'gardener';log(`${sw.name} has put down their ${sw.job==='builder'?'hammer':'beachcomber\'s sack'} and taken up work as a ${JOBS[nj].toLowerCase()}.`);sw.job=nj;jot(sw,idle?'Nothing left to build. I may as well fish.':'We need food more than anything else right now.')}
+  else if(S.food>adults().length*8&&R()<.3){const f=adults().filter(v=>v.job==='fisher'||v.job==='gardener').sort((a,b)=>a.mood-b.mood)[0];
+    if(f){const nj=S.cottages<SLOTS.length&&!adults().some(v=>v.job==='builder')?'builder':'salvager';log(`The stores are full, so ${f.name} has taken up work as a ${JOBS[nj].toLowerCase()}.`);f.job=nj}}
+  if(S.cottages<SLOTS.length&&bp>0){S.build+=bp;if(S.build>=6){S.build-=6;S.cottages++;log('A new cottage stands on the island, built by '+adults().filter(v=>v.job==='builder').map(v=>v.name).join(' and ')+'.')}}
+}
+function moodFaith(){
+  for(const v of S.vs){
+    const fr=S.vs.filter(x=>x!==v&&op(v,x)>=40).length,fo=S.vs.filter(x=>x!==v&&op(v,x)<=-40).length;
+    const t=55+(S.hungry?-25:0)+(v.home<0?-12:0)+fr*6-fo*7+(v.spouse?10:0)+(v.faith>60?4:0)+(S.weather==='storm'?-4:0);
+    v.mood+=(t-v.mood)*.3;v.faith-=.6;v.sus-=2;clampV(v);
+    v.low=v.mood<12?v.low+1:0;
+  }
+}
+function neededJob(){
+  const c={fisher:0,gardener:0,builder:0,salvager:0};adults().forEach(v=>c[v.job]++);
+  if(S.food<adults().length*2)return c.fisher<=c.gardener?'fisher':'gardener';
+  if(!c.builder&&S.cottages<SLOTS.length)return 'builder';
+  if(!c.salvager)return 'salvager';
+  return Object.keys(c).sort((a,b)=>c[a]-c[b])[0];
+}
+function socialEvents(){
+  const vs=S.vs;
+  for(let i=0;i<vs.length;i++)for(let j=i+1;j<vs.length;j++){
+    const a=vs[i],b=vs[j],k=pkey(a,b),lo=Math.min(op(a,b),op(b,a));
+    if(lo>=50&&!S.friends.includes(k)){S.friends.push(k);log(`${a.name} and ${b.name} have become fast friends.`);jot(a,`${b.name} is the best of this island.`);jot(b,`I'd be lost here without ${a.name}.`);goal('friends')}
+    if(a.job!=='child'&&b.job!=='child'&&!a.spouse&&!b.spouse&&lo>=65&&!(a.parents||[]).includes(b.id)&&!(b.parents||[]).includes(a.id)){
+      const rom=S.rumors.some(r=>(r.t==='sweet'||r.t==='engaged')&&[r.s,r.o].includes(a.id)&&[r.s,r.o].includes(b.id));
+      if(R()<.1+(has(a,'Romantic')||has(b,'Romantic')?.12:0)+(rom?.2:0)){
+        a.spouse=b.id;b.spouse=a.id;log(`${a.name} and ${b.name} were married at the supper fire. The whole island ate and sang until the lamp was lit.`,'goal');
+        S.vs.forEach(v=>v.mood+=8);jot(a,`I married ${b.name} today.`);jot(b,`I married ${a.name} today.`);goal('wed');assignHomes()}}
+    const neg=Math.min(op(a,b),op(b,a));
+    if(neg<=-45&&!S.feuds.includes(k)){S.feuds.push(k);log(`A feud has begun between ${a.name} and ${b.name}.`,'dark');jot(a,`I can't stand ${b.name}.`);jot(b,`${a.name} had better keep away from me.`)}
+    else if(S.feuds.includes(k)){
+      if(op(a,b)>-15&&op(b,a)>-15){S.feuds=S.feuds.filter(x=>x!==k);log(`${a.name} and ${b.name} have made their peace.`)}
+      else if(R()<.3){a.mood-=6;b.mood-=6;S.chats.push([a.id,b.id,'fight']);
+        if(R()<.4&&!S._argued){S._argued=1;log(pick([`${a.name} and ${b.name} had a shouting match by the nets.`,`${a.name} refused to sit near ${b.name} at supper.`,`Someone tangled ${b.name}'s lines. ${b.name} blames ${a.name}.`]))}
+        for(const x of vs){if(x===a||x===b)continue;if(op(x,a)>30)addOp(x,b,-3);if(op(x,b)>30)addOp(x,a,-3)}}}
+  }
+  // births and growing up
+  for(const a of vs.slice())if(a.spouse&&a.id<a.spouse){const b=vById(a.spouse);
+    if(b&&vs.length<18&&R()<.04){const c=mkV({last:a.last,job:'child',born:S.day,traits:traits(),faith:Math.round((a.faith+b.faith)/2),mood:80});
+      c.parents=[a.id,b.id];c.x=c.tx=a.x;c.y=c.ty=a.y;c.hair=pick([a.hair,b.hair]);c.skin=pick([a.skin,b.skin]);
+      vs.push(c);a.op[c.id]=b.op[c.id]=80;c.op[a.id]=c.op[b.id]=70;
+      log(`A child was born to ${a.name} and ${b.name}. They named the baby ${c.name}.`,'goal');jot(a,`Our little ${c.name} arrived today.`);jot(b,`${c.name}. Our ${c.name}.`);goal('child');assignHomes()}}
+  for(const c of vs)if(c.job==='child'&&S.day-c.born>=16){c.job=neededJob();log(`${c.name} is grown, and has taken up work as a ${JOBS[c.job].toLowerCase()}.`);jot(c,`I'm a ${JOBS[c.job].toLowerCase()} now.`)}
+  // departures
+  for(const v of vs.slice())if(v.low>=3&&vs.length>1&&v.job!=='child'){
+    S.vs=S.vs.filter(x=>x!==v);
+    log(`${v.name} ${v.last} could bear the island no longer and rowed out to a passing boat at dawn.`,'dark');
+    for(const x of S.vs){if(op(x,v)>30){x.mood-=10;jot(x,`${v.name} is gone. I should have said something.`)}if(x.spouse===v.id){x.spouse=0;x.mood-=20}
+      if(x.parents&&x.parents.includes(v.id))x.parents=x.parents.filter(p=>p!==v.id)}
+    S.friends=S.friends.filter(k=>!k.split('-').includes(String(v.id)));S.feuds=S.feuds.filter(k=>!k.split('-').includes(String(v.id)));
+    assignHomes();
+  }
+}
+function cultAndSuspicion(){
+  const f=adults().filter(v=>v.faith>=70);
+  if(!S.cult&&f.length>=3){S.cult=true;log(`${f.map(v=>v.name).join(', ')} have begun meeting at the foot of the lighthouse after dark. They call themselves the Circle of the Lamp.`,'goal');goal('circle');f.forEach(v=>jot(v,'We are the Circle of the Lamp now. The Light keeps us, and we keep the Light.'))}
+  else if(S.cult&&f.length<2){S.cult=false;log('The Circle of the Lamp has quietly stopped meeting.')}
+  for(const v of S.vs)if(has(v,'Skeptic')&&v.sus>=100){
+    log(`${v.name} caught the keeper creeping away from a cottage door before dawn. "It's no miracle. It's the keeper!" Word spreads fast.`,'dark');
+    jot(v,'I knew it. The keeper. All those so-called gifts.');
+    S.vs.forEach(x=>{x.faith-=has(x,'Pious')?10:20;clampV(x)});v.sus=25;
+  }
+}
+function newWeather(){
+  const se=season();const r=R();
+  S.weather=r<[.18,.1,.28,.42][se]?'storm':r<[.18,.1,.28,.42][se]+.14?'fog':'calm';
+}
+function dawn(){
+  S.chats=[];S.day++;S._argued=0;
+  spreadRumors();drift();work();moodFaith();socialEvents();cultAndSuspicion();
+  if(S.day===41)goal('winter');
+  if(S.vs.length>=6)goal('six');if(S.vs.length>=10)goal('ten');
+  if(S.day%10===1)log(`${SEASONS[season()]} comes to the island.`);
+  S.lastStorm=S.weather==='storm';newWeather();
+  S.phase='day';S.deeds=2;S.bell=false;S.lamp=null;S.ship=null;
+  assignHomes();retarget();save();draw();
+}
+
+/* ---------- player actions ---------- */
+function gift(v){
+  if(S.deeds<1||S.food<2)return;S.food-=2;S.deeds--;v.mood+=18;
+  if(has(v,'Skeptic')){v.faith+=3;jot(v,'A basket of food on my step. No note. Someone is playing games, and I will find out who.');v.sus+=18}
+  else if(v.faith>=35||has(v,'Pious')){v.faith+=12;jot(v,'Found a basket of bread and dried fish on my step this morning. The Light provides.')}
+  else{const f=S.vs.filter(x=>x!==v).sort((a,b)=>op(v,b)-op(v,a))[0];
+    if(f){addOp(v,f,15);jot(v,`A basket of food on my step. It must have been ${f.name}. How kind.`)}else{v.faith+=8;jot(v,'A basket of food on my step. From whom?')}}
+  for(const s of S.vs)if(s!==v&&has(s,'Skeptic'))s.sus+=8+(op(s,v)>30?6:0);
+  clampV(v);log(`Before dawn, you left a basket at ${v.name}'s door.`);save();refresh();openV(v.id);
+}
+function peek(v){
+  if(S.deeds<1||v.peeked)return;S.deeds--;v.peeked=true;
+  for(const s of S.vs)if(has(s,'Skeptic'))s.sus+=(s===v?20:10);
+  log(`You read ${v.name}'s letters while they were out.`);save();refresh();openV(v.id);
+}
+function bell(){
+  if(S.bell)return;S.bell=true;
+  S.vs.forEach(v=>{v.mood+=4;v.faith+=has(v,'Pious')?4:has(v,'Skeptic')?0:2;clampV(v)});
+  log('You rang the lighthouse bell at noon. Heads turned up from nets and furrows.');save();refresh();
+}
+function toSupper(){S.phase='supper';ui.rs=(S.vs.find(v=>v.job!=='child')||{}).id||0;ui.ro=0;retarget();save();refresh()}
+function whisper(){
+  const t=ui.rt,d=RT[t];const s=d.n>0?ui.rs:0,o=d.n>1?ui.ro:0;
+  if(d.n>0&&!vById(s))return;if(d.n>1&&(!vById(o)||o===s))return;
+  const r={id:S.nextId++,t,s,o,sec:t==='secret'?vById(s).sec:0,age:0,k:[],loud:false};
+  S.rumors.push(r);
+  const pool=adults().filter(v=>v.id!==s&&v.id!==o);
+  const L=[];for(let i=0;i<2&&pool.length;i++){const c=wpick(pool,v=>has(v,'Gossip')?3:has(v,'Shy')?.5:1);pool.splice(pool.indexOf(c),1);L.push(c)}
+  log(`At supper you let slip, to ${L.map(v=>v.name).join(' and ')||'the empty air'}, that ${rtext(r)}.`);
+  if(t==='secret'){const v=vById(s);v.revealed=true}
+  L.forEach(v=>{hear(v,r,null);S.chats.push([0,v.id,t])});
+  toNight();
+}
+function toNight(){S.phase='night';S.report=[];S.events=[];S.lamp=null;retarget();save();refresh()}
+function lamp(lit){
+  S.lamp=lit;const st=S.weather==='storm';
+  if(lit){S.oil-=2;S.vs.forEach(v=>{v.faith+=has(v,'Pious')?2:has(v,'Skeptic')?.3:1;clampV(v)})}
+  else{S.vs.forEach(v=>{v.faith-=3;clampV(v)});log('You left the lamp dark tonight.','dark')}
+  const ev=[];
+  if(lit){
+    const roll=R(),pc=st?.4:S.weather==='fog'?.25:.15;
+    if(roll<pc+.14){
+      if(roll<pc){const g=mkGroup();ev.push({k:'cast',ship:pick(SHIPS),storm:st,fog:S.weather==='fog',g:g.g,rel:g.rel});S.nextId=Math.max(S.nextId,...g.g.map(v=>v.id+1))}
+      else ev.push({k:'trade',ship:pick(SHIPS),off:pick([{give:'food',gn:4,get:'oil',tn:3},{give:'oil',gn:3,get:'food',tn:6},{give:'food',gn:6,get:'oil',tn:5}])});
+    }
+  }else if(st&&R()<.45){
+    const surv=R()<.5;let g=null;
+    if(surv){g=mkV({mood:30,faith:0,traits:['Skeptic',pick(['Grudging','Proud','Hardworking','Kind'])]});}
+    ev.push({k:'wreck',ship:pick(SHIPS),g});
+  }
+  if(S.cult){const n=Math.min(1,adults().filter(v=>v.faith>=70&&R()<.2).length);if(n)ev.push({k:'info',t:`The Circle of the Lamp climbed to your door after dark and left ${n} jar${n>1?'s':''} of oil as an offering.`,oil:n})}
+  S.events=ev;
+  if(ev[0]&&(ev[0].k==='cast'||ev[0].k==='trade'))S.ship={x:st?150:-14,y:st?62:52,tx:96,ty:st?60:52};
+  save();refresh();
+}
+function resolve(choice){
+  const e=S.events.shift();if(!e)return;
+  if(e.k==='cast'){
+    const names=e.g.map(v=>v.name+' '+v.last).join(' and ');
+    if(choice){
+      e.g.forEach(v=>{v.arrived=S.day;v.x=v.tx=SPOT.dock.x+ri(-3,3);v.y=v.ty=SPOT.dock.y;v.inside=false;
+        jot(v,e.storm?'The light pulled us off the rocks. I owe that lighthouse my life.':'A light in the dark, and then a quiet cove. Is this where I live now?');
+        if(e.storm)v.faith+=15;clampV(v);S.vs.push(v)});
+      log(`Your light guided ${e.ship} into the cove. ${names} came ashore${e.storm?', soaked and shaking,':''} and ${e.g.length>1?'have':'has'} decided to stay.`);
+      goal('first');assignHomes();S.ship={x:S.ship?S.ship.x:96,y:S.ship?S.ship.y:52,tx:40,ty:122};
+    }else{log(`You signalled ${e.ship} onward. Its lantern faded into the dark.`);if(S.ship)S.ship.tx=230}
+  }else if(e.k==='trade'){
+    if(choice){S[e.off.give]-=e.off.gn;S[e.off.get]+=e.off.tn;log(`You traded ${e.off.gn} ${e.off.give} for ${e.off.tn} ${e.off.get} with the crew of ${e.ship}.`)}
+    if(S.ship)S.ship.tx=230;
+  }else if(e.k==='wreck'){
+    S.oil+=3;S.vs.forEach(v=>{v.faith-=8;if(has(v,'Pious'))v.mood-=10;clampV(v)});
+    log(`In the black of the storm, ${e.ship} struck the rocks below the lighthouse. "The Light failed them," the islanders whisper.`,'dark');
+    if(e.g){const v=e.g;v.x=v.tx=SPOT.beach.x;v.y=v.ty=SPOT.beach.y;jot(v,'I am the only one who lived. There was no light. There was no light at all.');S.vs.push(v);log(`One soul crawled out of the surf at dawn: ${v.name} ${v.last}. They do not speak of the lighthouse kindly.`,'dark');assignHomes()}
+  }else if(e.k==='info'){S.oil+=e.oil||0;log(e.t)}
+  save();refresh();
+}
+
+/* ---------- save ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
+
+/* ---------- UI ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const bar=(c,v)=>`<div class="bar ${c}"><i style="width:${Math.round(v)}%"></i></div>`;
+const WX={calm:['Clear skies and a calm sea.','The sea is calm. Ships pass by on quiet nights.'],fog:['A thick sea fog has rolled in.','Fog. Ships will be feeling their way blind tonight.'],storm:['Storm clouds are piling up over the sea.','A storm is raging. Any ship out there needs your light.']};
+function stats(){
+  const fa=S.vs.length?Math.round(S.vs.reduce((a,v)=>a+v.faith,0)/S.vs.length):0;
+  $('stats').innerHTML=`<span>Day <b>${S.day}</b>, ${SEASONS[season()]}, year ${year()}</span><span>Oil <b>${Math.floor(S.oil)}</b></span><span>Food <b>${Math.floor(S.food)}</b></span><span>Souls <b>${S.vs.length}</b></span><span>Faith in the Light <b>${fa}%</b></span>`;
+}
+function panel(){
+  let h='';
+  if(S.phase==='day'){
+    const rep=S.report.length?`<div class="report"><b>Since you last looked</b><ul>${S.report.slice(-8).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'';
+    h=`<h2>Day ${S.day}</h2><p class="wxl">${WX[S.weather][0]}</p>${rep}
+    <p>${S.deeds?`You have <b>${S.deeds} deed${S.deeds>1?'s':''}</b> left today. Tap an islander to leave a gift or read their letters.`:'You have done all you can today without being seen.'}</p>
+    <div class="row"><button id="b-bell" data-act="bell" ${S.bell?'disabled':''}>Ring the bell</button><button id="b-sup" class="go" data-act="supper">Call everyone to supper</button></div>`;
+  }else if(S.phase==='supper'){
+    const ad=adults(),types=Object.keys(RT).filter(k=>RT[k].label&&(k!=='secret'||S.vs.some(v=>v.peeked&&!v.revealed)));
+    if(!types.includes(ui.rt))ui.rt='watched';
+    const d=RT[ui.rt];
+    const subs=ui.rt==='secret'?S.vs.filter(v=>v.peeked&&!v.revealed):ad;
+    if(d.n>0&&!subs.some(v=>v.id===ui.rs))ui.rs=subs[0]?subs[0].id:0;
+    const objs=ad.filter(v=>v.id!==ui.rs);if(d.n>1&&!objs.some(v=>v.id===ui.ro))ui.ro=objs[0]?objs[0].id:0;
+    const ok=(d.n<1||ui.rs)&&(d.n<2||ui.ro);
+    const opt=(arr,cur)=>arr.map(v=>`<option value="${v.id}" ${v.id===cur?'selected':''}>${esc(v.name)}</option>`).join('');
+    const prev=ok?rtext({t:ui.rt,s:ui.rs,o:ui.ro,sec:ui.rt==='secret'?vById(ui.rs).sec:0}):'';
+    h=`<h2>Supper by the fire</h2><p class="wxl">${WX[S.weather][0]}</p><p>The island has gathered to eat. What will you let slip?</p>
+    <div class="chips">${types.map(k=>`<button data-act="rt" data-t="${k}" aria-pressed="${k===ui.rt}">${RT[k].label}</button>`).join('')}</div>
+    ${d.n>0?`<div class="pick"><div><label for="rs">${d.n>1?'Who':'About'}</label><select id="rs">${opt(subs,ui.rs)}</select></div>${d.n>1?`<div><label for="ro">${ui.rt==='sweet'?'Sweet on':'About'}</label><select id="ro">${opt(objs,ui.ro)}</select></div>`:''}</div>`:''}
+    ${ok?`<p class="quote">"I heard ${esc(prev)}."</p>`:'<p class="small">There is no one to whisper about yet.</p>'}
+    ${ui.rt==='secret'?'<p class="small">A secret is true, so it never changes as it spreads. It hurts more.</p>':''}
+    <div class="row"><button id="b-none" data-act="nothing">Say nothing</button><button id="b-wh" class="go" data-act="whisper" ${ok&&ad.length>1?'':'disabled'}>Whisper it</button></div>`;
+  }else{
+    if(S.lamp===null){
+      h=`<h2>Night</h2><p class="wxl">${WX[S.weather][1]}</p><p>The lamp burns 2 oil a night. A lit lamp brings ships in and keeps faith alive. A dark one saves oil.</p>
+      <div class="row"><button id="b-dark" data-act="dark">Leave it dark</button><button id="b-lamp" class="go" data-act="lamp" ${S.oil>=2?'':'disabled'}>Light the lamp</button></div>`;
+    }else if(S.events.length){
+      const e=S.events[0];
+      if(e.k==='cast'){
+        const free=S.cottages-new Set(S.vs.filter(v=>v.home>=0).map(v=>v.home)).size;
+        h=`<div class="ev"><h2>${esc(e.ship[0].toUpperCase()+e.ship.slice(1))}</h2><p>${e.storm?'is foundering in the storm, close to the rocks.':e.fog?'is groping through the fog toward your light.':'signals from the dark, asking for harbour.'}${e.rel?` Aboard are ${e.rel}:`:' Aboard:'}</p>
+        ${e.g.map(v=>`<div class="who"><b>${esc(v.name)} ${esc(v.last)}</b>, ${JOBS[v.job].toLowerCase()}<br><span class="tags">${v.traits.join(', ')}</span><br><i>${esc(v.quirk)}</i></div>`).join('')}
+        ${(()=>{const room=Math.max(0,free)*2+3-homeless();return `<p class="small">${free>=1?'There is a free cottage waiting.':room>=e.g.length?'There is no free cottage. Newcomers will sleep in the cramped boathouse until one is built.':'<span class="dang">The cottages and the boathouse are full. There is nowhere for anyone else to sleep.</span>'}</p>`})()}
+        <div class="row"><button id="b-no" data-act="no">Signal them onward</button><button id="b-yes" class="go" data-act="yes" ${Math.max(0,free)*2+3-homeless()>=e.g.length?'':'disabled'}>Guide them in</button></div></div>`;
+      }else if(e.k==='trade'){
+        const o=e.off,can=S[o.give]>=o.gn;
+        h=`<div class="ev"><h2>A trader drops anchor</h2><p>The crew of ${esc(e.ship)} rows a little boat to your rocks. "${o.gn} ${o.give} for ${o.tn} ${o.get}?"</p>
+        <div class="row"><button id="b-no" data-act="no">Decline</button><button id="b-yes" class="go" data-act="yes" ${can?'':'disabled'}>Trade</button></div></div>`;
+      }else if(e.k==='wreck'){
+        h=`<div class="ev"><h2>A crash in the dark</h2><p>Over the storm you hear timber split on the rocks below the lighthouse. There was no light to warn them.</p><div class="row"><button id="b-ok" class="go" data-act="yes">Wait for morning</button></div></div>`;
+      }else h=`<div class="ev"><h2>A knock at the door</h2><p>${esc(e.t)}</p><div class="row"><button id="b-ok" class="go" data-act="yes">Take it in</button></div></div>`;
+    }else{
+      h=`<h2>Night</h2><p class="wxl">${S.lamp?'The lamp turns slowly. The village sleeps.':'The lighthouse stands dark. The village sleeps.'}</p><div class="row"><button id="b-sleep" class="go" data-act="sleep">Sleep until dawn</button></div>`;
+    }
+  }
+  $('panel').innerHTML=h;
+}
+function tabs(){
+  for(const t of ['vil','chr','goal'])$('t-'+t).setAttribute('aria-selected',t===tab);
+  let h='';
+  if(tab==='vil'){
+    h=`<div class="list">${S.vs.map(v=>`<button class="vrow" data-act="open" data-id="${v.id}"><span><b>${esc(v.name)} ${esc(v.last)}</b><small>${JOBS[v.job]}${v.spouse?' · married':''}${S.feuds.some(k=>k.split('-').includes(String(v.id)))?' · feuding':''}${v.home<0?' · in the boathouse':''}</small></span><span class="bars">${bar('mood',v.mood)}${bar('faith',v.faith)}</span></button>`).join('')}</div>
+    <p class="small" style="color:var(--sea)">Green is mood, gold is faith in the Light.</p>`;
+  }else if(tab==='chr'){
+    h=`<ul class="chron">${S.chron.slice(-80).reverse().map(c=>`<li class="${c.k}"><span class="d">Day ${c.d}</span>${esc(c.t)}</li>`).join('')}</ul>`;
+  }else{
+    h=`<ul class="goals">${GOALS.map(([k,l])=>`<li class="${S.goals[k]?'done':''}"><span>${l}</span><span>${S.goals[k]?'Day '+S.goals[k]:''}</span></li>`).join('')}</ul>
+    <details class="howto" open><summary>How to play</summary><ul>
+    <li><b>Day:</b> the islanders fish, garden, build and comb the beach on their own. You get two secret deeds: leave a gift (2 food) or read someone's letters to learn their secret.</li>
+    <li><b>Supper:</b> whisper one rumor. It spreads from friend to friend, and it may grow in the telling.</li>
+    <li><b>Night:</b> light the lamp (2 oil) to bring ships in, then choose who to guide ashore. Dark nights cost faith, and in a storm they cost lives.</li>
+    <li>Skeptics notice your deeds. If one catches you, faith in the Light collapses.</li>
+    <li>Unhappy islanders may leave. Friends, marriages and enough food keep them happy.</li></ul></details>
+    <div class="row"><button id="b-new" data-act="new">${confirmNew?'Yes, abandon this island':'Start a new island'}</button></div>`;
+  }
+  $('tabbody').innerHTML=h;
+}
+function refresh(){stats();panel();tabs()}
+function openV(id){
+  const v=vById(id);if(!v)return;sel=id;
+  const others=S.vs.filter(x=>x!==v).map(x=>[x,op(v,x)]).sort((a,b)=>b[1]-a[1]);
+  const fr=others.filter(x=>x[1]>=25).slice(0,3),fo=others.filter(x=>x[1]<=-25).reverse().slice(0,3);
+  const kn=S.rumors.filter(r=>r.k.includes(v.id));
+  const sp=v.spouse&&vById(v.spouse),age=v.job==='child'?`born on day ${v.born}`:`arrived on day ${v.arrived}`;
+  const canAct=S.phase==='day'&&S.deeds>0;
+  $('card').innerHTML=`<div class="top2"><div><h2>${esc(v.name)} ${esc(v.last)}</h2><p class="small">${JOBS[v.job]}, ${age}${sp?`, married to ${esc(sp.name)}`:''}</p></div><button id="b-close" data-act="close" aria-label="Close">Close</button></div>
+  <p><i>${esc(v.quirk)}</i></p>
+  <p>${v.traits.map(t=>`<b>${t}</b>: ${TRAITS[t]}`).join('<br>')}</p>
+  <h4>Mood ${Math.round(v.mood)}</h4>${bar('mood',v.mood)}
+  <h4>Faith in the Light ${Math.round(v.faith)}</h4>${bar('faith',v.faith)}
+  ${has(v,'Skeptic')?`<h4>Watching the lighthouse ${Math.round(v.sus)}</h4>${bar('sus',v.sus)}${v.sus>60?'<p class="dang">They are close to catching you.</p>':''}`:''}
+  <h4>Likes</h4><p>${fr.length?fr.map(([x,o])=>`${esc(x.name)} (${Math.round(o)})`).join(', '):'No one in particular.'}</p>
+  <h4>Dislikes</h4><p>${fo.length?fo.map(([x,o])=>`${esc(x.name)} (${Math.round(o)})`).join(', '):'No one, yet.'}</p>
+  ${kn.length?`<h4>Has heard</h4><ul>${kn.map(r=>`<li>${esc(rtext(r))}</li>`).join('')}</ul>`:''}
+  ${v.peeked?`<div class="secret">From their letters: ${esc(v.name)} ${esc(SECRETS[v.sec][0])}.${v.revealed?' Everyone knows now.':''}</div>`:''}
+  ${S.phase==='day'?`<div class="row"><button id="b-gift" data-act="gift" ${canAct&&S.food>=2?'':'disabled'}>Leave a gift (2 food)</button><button id="b-peek" data-act="peek" ${canAct&&!v.peeked?'':'disabled'}>Read their letters</button></div>`:''}
+  <h4>Journal</h4><ul class="j">${v.journal.slice(-6).reverse().map(j=>`<li><span class="small">Day ${j.d}:</span> ${esc(j.t)}</li>`).join('')}</ul>`;
+  $('sheet').hidden=false;
+}
+function closeV(){$('sheet').hidden=true;sel=0}
+
+document.addEventListener('click',e=>{
+  if(e.target===$('sheet')){closeV();return}
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act,v=vById(sel);
+  if(a!=='new')confirmNew=false;
+  switch(a){
+    case 'tab':tab=b.dataset.t;tabs();break;
+    case 'open':openV(+b.dataset.id);break;
+    case 'close':closeV();break;
+    case 'gift':if(v)gift(v);break;
+    case 'peek':if(v)peek(v);break;
+    case 'bell':bell();break;
+    case 'supper':toSupper();break;
+    case 'rt':ui.rt=b.dataset.t;panel();break;
+    case 'whisper':whisper();break;
+    case 'nothing':log('You ate your supper in silence.');toNight();break;
+    case 'lamp':lamp(true);break;
+    case 'dark':lamp(false);break;
+    case 'yes':resolve(true);break;
+    case 'no':resolve(false);break;
+    case 'sleep':dawn();refresh();break;
+    case 'new':if(confirmNew){confirmNew=false;newGame();save();retarget();refresh()}else{confirmNew=true;tabs()}break;
+  }
+});
+document.addEventListener('change',e=>{if(e.target.id==='rs'){ui.rs=+e.target.value;panel()}if(e.target.id==='ro'){ui.ro=+e.target.value;panel()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeV()});
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
+  let best=null,bd=9;
+  for(const v of S.vs){if(v.inside)continue;const d=Math.hypot(v.x-x,(v.y-5)-y);if(d<bd){bd=d;best=v}}
+  if(best)openV(best.id);
+});
+
+/* ---------- movement ---------- */
+const inIsland=(x,y)=>((x-96)/60)**2+((y-104)/33)**2<1;
+function homeSpot(v){return v.home>=0?{x:SLOTS[v.home].x,y:SLOTS[v.home].y+1}:{x:SPOT.boat.x+6,y:SPOT.boat.y+6}}
+function target(v,i){
+  if(S.phase==='supper'){const n=S.vs.length,a=i/n*Math.PI*2;return {x:96+Math.cos(a)*(10+n*.6),y:104+Math.sin(a)*(6+n*.3)}}
+  if(S.phase==='night')return homeSpot(v);
+  const chat=S.chats.find(c=>c[0]===v.id||c[1]===v.id);
+  if(chat&&R()<.35){const o=vById(chat[0]===v.id?chat[1]:chat[0]);if(o&&!o.inside){v.bub={t:chat[2]};v.bt=performance.now()+2600;return {x:o.x+(R()<.5?-6:6),y:o.y}}}
+  let sp=v.job==='child'?SPOT.fire:v.job==='builder'?(S.cottages<SLOTS.length?SLOTS[S.cottages]:SPOT.fire):SPOT[{fisher:'dock',gardener:'garden',salvager:'beach'}[v.job]];
+  for(let k=0;k<12;k++){const p={x:sp.x+ri(-10,10),y:sp.y+ri(-6,6)};if(inIsland(p.x,p.y))return p}
+  return {x:sp.x,y:sp.y};
+}
+function retarget(){S.vs.forEach((v,i)=>{if(S.phase!=='night')v.inside=false;const t=target(v,i);v.tx=t.x;v.ty=t.y;v.wait=S.phase==='supper'?99:R()*2})}
+function move(dt){
+  S.vs.forEach((v,i)=>{
+    if(v.inside)return;
+    const dx=v.tx-v.x,dy=v.ty-v.y,d=Math.hypot(dx,dy);
+    if(d>.6){const s=Math.min(d,(S.phase==='night'?16:9)*dt);v.x+=dx/d*s;v.y+=dy/d*s;if(Math.abs(dx)>.3)v.face=dx>0?1:-1;v.walk=(v.walk||0)+dt*8}
+    else{v.walk=0;if(S.phase==='night'){const h=homeSpot(v);if(Math.abs(v.x-h.x)<1.5&&Math.abs(v.y-h.y)<1.5)v.inside=true}
+      v.wait-=dt;if(v.wait<=0){const t=target(v,i);v.tx=t.x;v.ty=t.y;v.wait=S.phase==='supper'?99:1+R()*4}}
+  });
+  if(S.ship){const s=S.ship,dx=s.tx-s.x,dy=s.ty-s.y,d=Math.hypot(dx,dy);if(d>.5){const k=Math.min(d,12*dt);s.x+=dx/d*k;s.y+=dy/d*k}else if(s.tx>200)S.ship=null}
+}
+
+/* ---------- drawing ---------- */
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const PAL={day:['#7cc6e4','#c8eef4','#2f8fb0','#1d678a'],supper:['#e8955f','#f6d394','#3d6e92','#264a6c'],night:['#0c1729','#1c2e4c','#163049','#0b2033']};
+const STORM={day:['#6b7f8c','#9aa8ae','#3a6476','#24495a'],supper:['#6e5b5a','#a08a7a','#35506a','#223a50'],night:['#0a1018','#151f2c','#122535','#0a1824']};
+let pal=PAL.day.map(hex),t0=performance.now(),flash=0;
+const STARS=Array.from({length:40},()=>[ri(0,W-1),ri(0,38),R()]);
+const TUFTS=Array.from({length:70},()=>{for(;;){const x=ri(38,154),y=ri(74,134);if(((x-96)/58)**2+((y-104)/31)**2<1)return [x,y,R()<.5]}});
+const DROPS=Array.from({length:70},()=>[R()*W,R()*H,.6+R()*.6]);
+const rm=matchMedia('(prefers-reduced-motion: reduce)');
+const f=(c,x,y,w=1,h=1)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),w,h)};
+const ell=(c,x0,y0,rx,ry)=>{cx.fillStyle=c;for(let dy=-ry;dy<=ry;dy++){const hw=Math.round(rx*Math.sqrt(1-(dy/ry)**2));cx.fillRect(x0-hw,y0+dy,hw*2,1)}};
+const rgb=a=>`rgb(${a[0]|0},${a[1]|0},${a[2]|0})`;
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+
+function drawPerson(v,t){
+  const x=Math.round(v.x)-3,y=Math.round(v.y)-10,kid=v.job==='child';
+  cx.fillStyle='rgba(0,0,0,.25)';cx.fillRect(x+1,y+10,4,1);
+  if(kid){const yy=y+3;f(v.hair,x+1,yy,4,2);f(v.skin,x+2,yy+2,2,2);f('#1d1a1a',x+(v.face>0?3:2),yy+2);f(v.shirt,x+1,yy+4,4,2);const s=Math.sin(v.walk||0)>0;f('#3b3340',x+(s?1:2),yy+6);f('#3b3340',x+(s?4:3),yy+6);return}
+  f(v.hair,x+1,y,4,1);f(v.hair,x,y+1,6,1);
+  f(v.hair,x,y+2);f(v.skin,x+1,y+2,4,2);f(v.hair,x+5,y+2);
+  f('#1d1a1a',x+(v.face>0?2:1),y+3);f('#1d1a1a',x+(v.face>0?4:3),y+3);
+  f(v.skin,x+1,y+4,4,1);
+  if(v.quirk.includes('hat')){f('#4a3526',x,y,6,1);f('#4a3526',x-1,y+1,8,1)}
+  f(v.shirt,x,y+5,6,3);f(v.skin,x,y+7);f(v.skin,x+5,y+7);
+  const s=Math.sin(v.walk||0)>0;
+  f('#3b3340',x+1,y+8,2,s?2:1);f('#3b3340',x+3,y+8,2,s?1:2);
+  if(v.id===sel&&!$('sheet').hidden){f('#fff',x+2,y-4,2,1);f('#fff',x+2.5,y-3,1,1)}
+  if(v.bub&&t<v.bt){const bx=x+4,by=y-8;f('#fff',bx,by,7,5);f('#fff',bx,by+5,1,1);
+    const T=v.bub.t,c=T==='fight'?'#d9483b':RT[T]&&RT[T].bad?'#d9483b':T==='sweet'||T==='engaged'?'#e0577b':'#2b2420';
+    if(T==='sweet'||T==='engaged'){f(c,bx+2,by+1);f(c,bx+4,by+1);f(c,bx+2,by+2,3,1);f(c,bx+3,by+3)}
+    else if(T==='fight'){f(c,bx+2,by+1);f(c,bx+4,by+1);f(c,bx+3,by+2);f(c,bx+2,by+3);f(c,bx+4,by+3)}
+    else if(RT[T]&&RT[T].bad){f(c,bx+3,by+1,1,2);f(c,bx+3,by+4)}
+    else{f(c,bx+1,by+2);f(c,bx+3,by+2);f(c,bx+5,by+2)}
+  }
+}
+function drawCottage(i,t,night){
+  const p=SLOTS[i],x=p.x-6,y=p.y-7,occ=S.vs.some(v=>v.home===i);
+  cx.fillStyle='rgba(0,0,0,.22)';cx.fillRect(x+2,y+8,12,2);
+  f('#efe3c8',x+1,y+2,10,6);f('#cdbb98',x+9,y+2,2,6);
+  for(let r=0;r<5;r++)f(r===4?'#8f3a2b':'#b5503c',x+4-r+1,y-3+r,2+r*2,1);
+  f('#8f3a2b',x,y+1,12,1);
+  f('#6b4a32',x+6,y+5,2,3);
+  f(night&&occ?'#ffd36a':'#3d5866',x+2,y+4,2,2);
+  if(night&&occ){cx.fillStyle='rgba(255,211,106,.18)';cx.fillRect(x+1,y+3,4,4)}
+  if(occ&&!night&&((t/400+i)|0)%3===0)f('#c9c2b8',x+9,y-5-((t/300)%3|0));
+  f('#6e5a48',x+9,y-2,2,2);
+}
+function drawSite(i){
+  if(i>=SLOTS.length)return;const p=SLOTS[i],x=p.x-6,y=p.y-7,pr=Math.min(1,S.build/6);
+  f('#8a6a48',x+1,y+1,1,7);f('#8a6a48',x+10,y+1,1,7);f('#8a6a48',x+1,y+1,10,1);
+  const hh=Math.round(6*pr);if(hh)f('#efe3c8',x+2,y+8-hh,8,hh);
+  f('#a08060',x+2,y+8,9,1);
+}
+function drawShip(s,lit){
+  const x=Math.round(s.x),y=Math.round(s.y);
+  f('#5a3c28',x-6,y,12,2);f('#3e2818',x-5,y+2,10,1);f('#4a3526',x,y-9,1,9);
+  f('#eee6d4',x+1,y-8,5,6);f('#d8cfba',x+1,y-3,5,1);f('#eee6d4',x-4,y-6,4,5);
+  if(lit){f('#ffd36a',x-6,y-2);cx.fillStyle='rgba(255,211,106,.25)';cx.fillRect(x-8,y-4,5,5)}
+}
+function draw(){
+  const t=performance.now(),dt=Math.min(.05,(t-t0)/1000);t0=t;
+  if(!S)return;
+  move(dt);
+  const ph=S.phase,storm=S.weather==='storm',night=ph==='night';
+  const tgt=(storm?STORM:PAL)[ph].map(hex);pal=pal.map((c,i)=>mix(c,tgt[i],Math.min(1,dt*1.5)));
+  // sky
+  for(let y=0;y<40;y++){f(rgb(mix(pal[0],pal[1],y/39)),0,y,W,1)}
+  if(night&&!storm)for(const s of STARS)if(((t/700+s[2]*9)|0)%5)f(s[2]>.7?'#fff':'#9fb3d1',s[0],s[1]);
+  if(ph==='day'&&!storm){ell('#fff6d0',30,14,5,5)}
+  if(ph==='supper')ell('#ffd08a',40,38,9,6);
+  if(night&&!storm){ell('#eef2ff',150,12,4,4);ell(rgb(pal[0]),152,11,3,3)}
+  if(!storm){const cc=night?'#24395a':ph==='supper'?'#f2c09a':'#ffffff';for(let i=0;i<3;i++){const cxp=((t/1000*(2+i)+i*70)%(W+40))-20;ell(cc,cxp|0,10+i*8,8,2);ell(cc,(cxp|0)+5,9+i*8,5,2)}}
+  else for(let i=0;i<4;i++){const cxp=((t/1000*(6+i)+i*55)%(W+60))-30;ell(night?'#1a2230':'#55626b',cxp|0,8+i*7,16,4)}
+  // sea
+  for(let y=40;y<H;y++)f(rgb(mix(pal[2],pal[3],(y-40)/(H-40))),0,y,W,1);
+  if(ph==='supper')for(let y=42;y<60;y+=2)f('rgba(255,200,130,.35)',40-((y-40)>>1),y,(y-40)+2,1);
+  if(!rm.matches)for(let i=0;i<46;i++){const yy=44+((i*37)%120),xx=(i*53+t/60*(1+i%3))%(W+10)-5;f(night?'rgba(180,210,230,.18)':'rgba(255,255,255,.35)',xx,yy,3+(i%3),1)}
+  // island
+  const fo=Math.sin(t/600)*1;
+  ell(night?'rgba(200,230,240,.25)':'rgba(255,255,255,.55)',96,105,74+fo,48+fo);
+  ell('#c9a96b',96,105,72,46);ell('#e9cf94',96,104,69,43);
+  ell(night?'#4d6e44':'#7fae5a',96,104,61,34);ell(night?'#43603b':'#6f9e4d',96,108,56,28);
+  for(const [x,y,b] of TUFTS)f(night?'#3a5434':b?'#5f8c40':'#94c06a',x,y);
+  // rocks + lighthouse
+  ell('#7a7f85',160,104,14,9);ell('#9aa0a6',158,101,10,6);ell('#6a6f75',170,108,5,4);
+  const lit=night&&S.lamp;
+  for(let y=62;y<104;y++){const w=Math.round(6+(y-62)/42*4);f(((y-62)/6|0)%2?'#f2ede4':'#cc3d33',162-w/2,y,w,1);f('rgba(0,0,0,.18)',162+w/2-2,y,2,1)}
+  f('#3b3340',156,60,12,2);f(lit?'#ffd36a':'#a9cfd9',159,53,6,7);f('#3b3340',158,53,1,7);f('#3b3340',165,53,1,7);
+  for(let r=0;r<4;r++)f('#cc3d33',159+2-r,49+r,2+r*2,1);f('#3b3340',161,47,2,2);
+  f('#6b4a32',161,98,3,6);
+  // garden
+  for(let r=0;r<4;r++){f('#7a5a3a',54,86+r*3,18,2);if(season()!==3)for(let k=0;k<6;k++)f(season()===2?'#c98a3a':'#5ea04a',55+k*3,85+r*3,1,1)}
+  // dock + boathouse
+  for(let i=0;i<8;i++)f(i%2?'#8a6a48':'#9b7a55',30+i*2,128,2,3);f('#5a3c28',30,131,1,3);f('#5a3c28',44,131,1,3);
+  f('#7a5a40',26,113,14,8);for(let r=0;r<4;r++)f('#5a4030',30-r,109+r,6+r*2,1);f('#3a2a20',31,117,4,4);
+  f('#6b4a32',48,134,8,2);f('#4a3526',49,136,6,1);
+  // fire
+  ell('#7a7f85',96,104,4,2);
+  if(ph!=='day'||storm){const fl=((t/120)|0)%3;f('#ff9b3a',94,100-fl%2,4,4);f('#ffd36a',95,99+fl%2,2,3);if(ph!=='day'){cx.fillStyle='rgba(255,160,70,.12)';ell('rgba(255,160,70,.12)',96,103,16,9)}}
+  else f('#5a4030',94,102,4,1);
+  f('#6b4a32',84,108,8,2);f('#6b4a32',100,98,8,2);
+  // cottages, site, people sorted by y
+  const items=[];
+  for(let i=0;i<S.cottages;i++)items.push([SLOTS[i].y,()=>drawCottage(i,t,night)]);
+  if(S.cottages<SLOTS.length&&S.build>0)items.push([SLOTS[S.cottages].y,()=>drawSite(S.cottages)]);
+  for(const v of S.vs)if(!v.inside)items.push([v.y,()=>drawPerson(v,t)]);
+  items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
+  // ship
+  if(S.ship)drawShip(S.ship,night);
+  // night tint
+  if(night){cx.fillStyle='rgba(10,20,45,.28)';cx.fillRect(0,0,W,H)}
+  else if(ph==='supper'){cx.fillStyle='rgba(120,60,40,.12)';cx.fillRect(0,0,W,H)}
+  if(lit){
+    const a=t/1000*.9,len=170,sp=.16;cx.fillStyle='rgba(255,220,130,.16)';
+    cx.beginPath();cx.moveTo(162,56);cx.lineTo(162+Math.cos(a-sp)*len,56+Math.sin(a-sp)*len*.45);cx.lineTo(162+Math.cos(a+sp)*len,56+Math.sin(a+sp)*len*.45);cx.closePath();cx.fill();
+    ell('rgba(255,211,106,.35)',162,56,6,5);
+  }
+  if(S.weather==='fog'){cx.fillStyle='rgba(220,230,235,.28)';cx.fillRect(0,0,W,H);for(let i=0;i<3;i++){const y=50+i*35,x=((t/80+i*60)%(W+80))-80;cx.fillStyle='rgba(235,240,242,.25)';cx.fillRect(x|0,y,80,10)}}
+  if(storm){
+    cx.fillStyle='rgba(20,30,40,.18)';cx.fillRect(0,0,W,H);
+    if(!rm.matches){cx.fillStyle='rgba(200,215,230,.55)';for(const d of DROPS){d[1]+=dt*140*d[2];d[0]-=dt*40*d[2];if(d[1]>H){d[1]=-4;d[0]=R()*(W+40)}if(d[0]<0)d[0]+=W;cx.fillRect(d[0]|0,d[1]|0,1,3)}
+      if(R()<.004)flash=1;if(flash>0){cx.fillStyle=`rgba(255,255,255,${flash*.5})`;cx.fillRect(0,0,W,H);flash-=dt*3}}
+  }
+}
+function loop(){draw();requestAnimationFrame(loop)}
+
+/* ---------- boot ---------- */
+window.__ki={get S(){return S},dawn,whisper,lamp,resolve,toSupper,gift,peek,refresh};
+function start(d){
+  S=d&&d.vs?d:load();
+  if(!S||!S.vs)newGame();
+  retarget();refresh();requestAnimationFrame(loop);
+  window.claude?.hot?.snapshot?.(()=>S);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
