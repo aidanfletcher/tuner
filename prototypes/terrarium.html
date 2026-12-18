@@ -142,8 +142,8 @@ const SOLID=0,ROOT=1,BURROW=2,OPEN=3,DIGPEN=4,TUN_R=2.6,HOME_R=6,HOME_OK=3,SEP=6
 const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2;
 // a dwarf lives 12 to 18 minutes and comes of age at 1; a ruler reigns 15 to 20 minutes
 const LIFE=[720,1080],REIGN=[900,1200],ADULT=60;
-// time between children: long, and longer still as the tribe grows, so tribes stay in the low hundreds
-const birthGap=(n,t)=>{const I=ideo(t),H=S.home[t];return R(50,80)*(1+n/60)*I.birth*(has(t,'nurs')?.9:1)*(H&&H.ok&&H.store>=storeCap(H)*.5?I.full:1)};
+// time between children: long, and much longer as the tribe grows, so a tribe takes many minutes to reach a hundred
+const birthGap=(n,t)=>{const I=ideo(t),H=S.home[t];return R(110,170)*(.6+n/35+(n/120)**2)*I.birth*(has(t,'nurs')?.9:1)*(H&&H.ok&&H.store>=storeCap(H)*.5?I.full:1)};
 const BASE={sp:7,sz:3,sg:22,tw:.5};
 const TR=[{n:'Blues',s:'Blue',c:'#4b9bff',x:206},{n:'Ambers',s:'Amber',c:'#ffb81f',x:229},{n:'Violets',s:'Violet',c:'#9a7dff',x:252},{n:'Embers',s:'Ember',c:'#ff7a45',x:275}];
 const TRAITS=[{k:'sp',n:'Speed',lo:2,hi:16,f:1,d:'How fast they move'},{k:'sz',n:'Strength',lo:1.2,hi:7,f:1,d:'How fast they dig'},{k:'sg',n:'Sight',lo:6,hi:60,f:0,d:'How far they spot food'},{k:'tw',n:'Teamwork',lo:0,hi:1,f:2,d:'How often they help the tribe'}];
@@ -172,7 +172,7 @@ const JOBS=[{n:'Digger',p:'diggers',w:.27},{n:'Farmer',p:'farmers',w:.33},{n:'Bu
 // each tribe follows an ideology; job weights are digger, farmer, builder, soldier
 const IDEO=[
   {n:'Expansionist',a:'expansionist',d:'grow fast, build more and push tunnels out toward new land',jobs:[.24,.24,.37,.15],birth:.8,tunnel:.5,rooms:8,far:1,posts:4,rp:['store','work','throne','barr','store','nurs','shrine','store']},
-  {n:'Agrarian',a:'agrarian',d:'farm, build tall and raise big families close to home',jobs:[.1,.55,.25,.1],farms:3,full:.55,tunnel:2,rooms:8,posts:1,rp:['store','nurs','store','throne','work','store','shrine','barr']},
+  {n:'Agrarian',a:'agrarian',d:'farm, build tall and raise big families close to home',jobs:[.1,.55,.25,.1],farms:3,full:.75,tunnel:2,rooms:8,posts:1,rp:['store','nurs','store','throne','work','store','shrine','barr']},
   {n:'Warlike',a:'warlike',d:'train soldiers, move fast and raid others for food',jobs:[.17,.2,.18,.45],speed:1.2,raid:1,castle:1,rp:['barr','store','throne','work','store','nurs','shrine']},
   {n:'Delvers',a:'delver',d:'dig deep and fast and live off the roots they mine',jobs:[.48,.2,.2,.12],dig:1.6,tunnel:.5,farms:.5,posts:3,rp:['work','store','throne','barr','store','nurs','shrine']},
   {n:'Ancestor-keepers',a:'ancestor-keeping',d:'have few children, live long and honour their elders',jobs:[.22,.33,.3,.15],birth:1.6,life:1.3,elder:1,posts:1,rp:['shrine','store','throne','work','barr','store','nurs']}];
@@ -195,7 +195,7 @@ const CAUSE={battle:'Fell in battle',starve:'Starved',old:'Died of old age',cave
 const CAUSE_C={battle:'fell in battle',starve:'starved',old:'died of old age',cave:'was buried in a cave-in',plague:'died of plague'};
 
 /* ---------- grid ---------- */
-const ladAt=new Uint8Array(N),stone=new Uint8Array(N),type=new Uint8Array(N),hp=new Float32Array(N),noise=new Uint8Array(N),foodAt=new Uint8Array(N),pocketOf=new Int16Array(N);
+const ladAt=new Uint8Array(N),ladUse=new Float32Array(N),stone=new Uint8Array(N),type=new Uint8Array(N),hp=new Float32Array(N),noise=new Uint8Array(N),foodAt=new Uint8Array(N),pocketOf=new Int16Array(N);
 const idx=(x,y)=>y*GW+x;
 const solidAt=(x,y)=>x<0||y<0||x>=GW||y>=GH||type[y*GW+x]<=ROOT;
 const supported=(x,y)=>{if(ladAt[y*GW+x])return true;for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)if((ox||oy)&&solidAt(x+ox,y+oy))return true;return false};
@@ -227,7 +227,19 @@ function setType(i,t){
   paint(i);
 }
 // ladders make an open cell climbable, so dwarves can cross open air in shafts and caverns
-function addLadder(i){if(ladAt[i]||type[i]<=ROOT)return;ladAt[i]=1;S.lad.push(i)}
+// ladder kinds: 3 a corridor's, always kept; 2 up a steep big tunnel, taken down after 4 minutes unused;
+// 1 built by a stuck dwarf, taken down after a minute and a half unused (or 10 s if a wall beside it does the job)
+function addLadder(i,kind=1){if(type[i]<=ROOT)return;if(ladAt[i]){if(kind>ladAt[i])ladAt[i]=kind;return}ladAt[i]=kind;ladUse[i]=S.t;S.lad.push(i)}
+function tidyLadders(){
+  if(S.t-(S.ltT||0)<5)return;S.ltT=S.t;const seen=new Set(),keep=[];
+  for(const i of S.lad){if(!ladAt[i]||seen.has(i))continue;seen.add(i);
+    if(ladAt[i]===2&&S.t-ladUse[i]>240){ladAt[i]=0;continue}
+    if(ladAt[i]===1){const x=i%GW,y=(i/GW)|0;let wall=false;for(let oy=-1;oy<=1&&!wall;oy++)for(let ox=-1;ox<=1;ox++)if((ox||oy)&&solidAt(x+ox,y+oy)){wall=true;break}
+      // beside a wall a ladder adds nothing, since dwarves can climb the wall itself
+      if(S.t-ladUse[i]>(wall?10:90)){ladAt[i]=0;continue}}
+    keep.push(i)}
+  S.lad=keep;
+}
 function addFood(i){if(foodAt[i]||type[i]!==OPEN)return;foodAt[i]=1;foodB[bkOf(i)].add(i);nFood++}
 function removeFood(i){if(!foodAt[i])return;foodAt[i]=0;foodB[bkOf(i)].delete(i);nFood--}
 function foodNear(x,y,r){let k=0;const x0=Math.max(0,((x-r)/BK)|0),x1=Math.min(BW-1,((x+r)/BK)|0),y0=Math.max(0,((y-r)/BK)|0),y1=Math.min(BH-1,((y+r)/BK)|0);
@@ -257,7 +269,7 @@ function log(c,txt){c.log.push(`Day ${day()} · ${txt}`);if(c.log.length>12)c.lo
 function chron(t,txt){S.chron.unshift({d:day(),t,txt});if(S.chron.length>80)S.chron.pop();S.chronV++}
 function kill(c,cause){if(c.dead)return;c.dead=true;c.cause=cause;c.died=S.t}
 function gen(){
-  type.fill(SOLID);ladAt.fill(0);stone.fill(0);hp.fill(1);foodAt.fill(0);pocketOf.fill(-1);nFood=0;
+  type.fill(SOLID);ladAt.fill(0);ladUse.fill(0);stone.fill(0);hp.fill(1);foodAt.fill(0);pocketOf.fill(-1);nFood=0;
   foodB=Array.from({length:BW*BH},()=>new Set());rootB=Array.from({length:BW*BH},()=>new Set());
   for(let i=0;i<N;i++)noise[i]=Math.random()*255;
   const ph=R(0,TAU);
@@ -288,7 +300,7 @@ function freshS(){
 function newWorld(){
   gen();
   S=freshS();{const k=IDEO.map((_,i)=>i).sort(()=>Math.random()-.5);S.ideo=TR.map((_,t)=>k[t])}
-  TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-6,6),122);S.cr.push(mk(t,x,y,null,null,R(ADULT,240)))}});
+  TR.forEach((T,t)=>{for(let k=0;k<30;k++){const[x,y]=openNear(T.x+R(-6,6),122);const c=mk(t,x,y,null,null,R(ADULT,240));c.life+=R(0,420);S.cr.push(c)}});   // the founders die off over many minutes, not all at once
   for(let k=0;k<4000;k++){const i=openList[(Math.random()*openList.length)|0];if(floorAt(i))addFood(i)}
   chron(-1,'Four tribes woke in the great cavern, as alike as four drops of water');
   dealIdeologies();
@@ -400,10 +412,10 @@ const carveHome=H=>carveEll(H.x,H.y,H.r*1.7,H.r,H);
 // it remembers its mouth in the home wall (ca) and far end (cb), and for anything above the home, the foot of the ladder (c0)
 function corridor(H,sx,sy,ex,ey,o){
   const n=Math.ceil(Math.hypot(ex-sx,ey-sy)/.7),steep=Math.abs(ey-sy)>Math.abs(ex-sx)*.5;o.ca=null;
-  for(let j=0;j<=n;j++){const u=j/n,cx=sx+(ex-sx)*u,cy=sy+(ey-sy)*u;carveDisk(cx,cy,1.1);if(steep)addLadder(idx(cx|0,cy|0));
+  for(let j=0;j<=n;j++){const u=j/n,cx=sx+(ex-sx)*u,cy=sy+(ey-sy)*u;carveDisk(cx,cy,1.1);if(steep)addLadder(idx(cx|0,cy|0),3);
     if(!o.ca&&hdist(H,cx,cy)>H.r-.6)o.ca=[Math.floor(cx)+.5,Math.floor(cy)+.5]}
   o.ca=o.ca||[Math.floor(sx)+.5,Math.floor(sy)+.5];o.cb=[Math.floor(ex)+.5,Math.floor(ey)+.5];
-  if(steep&&ey<sy-1){const fy=floorBelow(sx,sy);for(let yy=sy|0;yy<=fy;yy++)addLadder(idx(sx|0,yy));o.c0=[Math.floor(sx)+.5,fy]}
+  if(steep&&ey<sy-1){const fy=floorBelow(sx,sy);for(let yy=sy|0;yy<=fy;yy++)addLadder(idx(sx|0,yy),3);o.c0=[Math.floor(sx)+.5,fy]}
 }
 function nextRoom(t,H){const have={};for(const r of H.rooms)have[rkind(r)]=(have[rkind(r)]||0)+1;
   for(const k of ideo(t).rp){if(have[k]>0)have[k]--;else return k}return null}
@@ -623,7 +635,7 @@ function upProjects(dt){
     const to=Math.min(p.pts.length-1,Math.floor(p.f));
     for(let i=p.carved+1;i<=to;i++){carveDisk(p.pts[i][0],p.pts[i][1],TUN_R);
       const q=p.pts[Math.max(0,i-3)],r=p.pts[Math.min(p.pts.length-1,i+3)];   // steep stretch: a ladder up the middle
-      if(Math.abs(r[1]-q[1])>Math.abs(r[0]-q[0])*.5)addLadder(idx(p.pts[i][0]|0,p.pts[i][1]|0))}
+      if(Math.abs(r[1]-q[1])>Math.abs(r[0]-q[0])*1.7)addLadder(idx(p.pts[i][0]|0,p.pts[i][1]|0),2)}
     p.carved=Math.max(p.carved,to);
     if(p.f>=p.pts.length-1){
       S.built[t]++;S.proj[t]=null;(S.tuns[t]||(S.tuns[t]=[])).push(p.pts.filter((_,i)=>i%3===0||i===p.pts.length-1).map(([x,y])=>[Math.round(x*10)/10,Math.round(y*10)/10]));S.pt[t]=R(4,9)*ideo(t).tunnel;if(p.pocket>=0)pockets[p.pocket].claimed=-1;
@@ -816,11 +828,11 @@ function step(){
     c.tired+=dt;
     if(c.lbt>0){   // building a ladder: one rung at a time, climbing as it goes
       c.lbt-=dt;c.dg=.2;burn*=1.2;c.nx=-1;const gy=c.lby+.5;c.x+=(c.lbx+.5-c.x)*Math.min(1,dt*8);if(Math.abs(gy-c.y)>.02){const v=Math.min(Math.abs(gy-c.y),2.5*dt);c.y+=Math.sign(gy-c.y)*v;c.ph+=v*5}
-      if(c.lbt<=0){addLadder(idx(c.lbx,c.lby));const ny=c.lby-1;
+      ladUse[idx(c.lbx,c.lby)]=S.t;if(c.lbt<=0){addLadder(idx(c.lbx,c.lby));const ny=c.lby-1;
         if(c.lbn++<40&&ny>0&&!solidAt(c.lbx,ny)&&!ladAt[idx(c.lbx,ny)]&&c.ty<c.lby){c.lby=ny;c.lbt=.45}
         else{c.lbt=0;c.pt=0;c.th=0;if(c.lbn>=6&&!c.lfirst){c.lfirst=1;log(c,'Built a ladder')}}}
       c.E-=burn*dt;if(c.E<=0||c.age>c.life)kill(c,c.E<=0?'starve':'old');continue}
-    const cx=Math.min(GW-1,Math.max(0,c.x|0)),cy=Math.min(GH-1,Math.max(0,c.y|0)),ci=idx(cx,cy),ct=type[ci];
+    const cx=Math.min(GW-1,Math.max(0,c.x|0)),cy=Math.min(GH-1,Math.max(0,c.y|0)),ci=idx(cx,cy),ct=type[ci];if(ladAt[ci])ladUse[ci]=S.t;
     if(c.nx<0&&ct===OPEN&&!supported(cx,cy)){c.y=Math.min(GH-.5,c.y+16*dt);c.nx=-1;c.E-=burn*dt;if(c.E<=0)kill(c,'starve');continue}
     if(c.mourn>0){c.mourn-=dt;c.E-=burn*.6*dt;if(c.E<=0)kill(c,'starve');continue}
     if((c.th-=dt)<=0){c.th=.3+R(0,.15);think(c);if(c.sleep>0)continue}
@@ -1115,7 +1127,12 @@ function draw(){
     for(const rm of H.rooms)if(rm.ok)pts.push([rm.x,rm.y-rm.r*.7]);
     pts.forEach(([lx,ly],i)=>{const fl=.8+.2*Math.sin(S.t*2.3+i*1.7+t),gr=ctx.createRadialGradient(lx,ly,0,lx,ly,1.6);gr.addColorStop(0,'rgba(255,205,110,.55)');gr.addColorStop(1,'rgba(255,205,110,0)');ctx.globalAlpha=fl;ctx.fillStyle=gr;ctx.beginPath();ctx.arc(lx,ly,1.6,0,TAU);ctx.fill();ctx.globalAlpha=.95;ctx.fillStyle='#ffe2a0';ctx.beginPath();ctx.arc(lx,ly,.28,0,TAU);ctx.fill()});
     ctx.globalAlpha=1}
-  // castles and outpost watchtowers, standing behind the dwarves
+  // ladders: two wooden rails and a rung per cell
+  if(sc>=1.5&&S.lad?.length){ctx.strokeStyle='#c08a52';ctx.lineWidth=Math.max(.09,1.2/s);ctx.lineCap='butt';ctx.beginPath();
+    for(const i of S.lad){if(!ladAt[i])continue;const x=i%GW,y=(i/GW)|0;if(x<x0||x>x1||y<y0||y>y1)continue;
+      ctx.moveTo(x+.25,y);ctx.lineTo(x+.25,y+1);ctx.moveTo(x+.75,y);ctx.lineTo(x+.75,y+1);ctx.moveTo(x+.25,y+.35);ctx.lineTo(x+.75,y+.35);ctx.moveTo(x+.25,y+.85);ctx.lineTo(x+.75,y+.85)}
+    ctx.stroke();ctx.lineCap='round'}
+  // castles and outpost watchtowers, standing in front of the ladders and behind the dwarves
   for(let t=0;t<NT;t++){const H=S.home[t];if(H&&H.ok&&H.castle&&H.x+20>x0&&H.x-20<x1)drawCastle(ctx,H,t,s,sc)}
   for(const P of S.posts||[])if(P.x>x0-4&&P.x<x1+4&&P.y>y0-6&&P.y<y1+6)drawPost(ctx,P,s,sc);
   ctx.fillStyle='#8ff5c4';ctx.beginPath();
@@ -1143,11 +1160,7 @@ function draw(){
     if(f.ok){ctx.fillStyle='#4f6b2c';ctx.fillRect(xa,f.y+.9,xb-xa,.32);ctx.fillStyle='#6f8f3c';for(let xx=xa;xx<xb;xx++)ctx.fillRect(xx+.2,f.y+.9,.25,.12)}
     else{ctx.fillStyle='rgba(111,143,60,.45)';const k=Math.max(0,f.cols+1);ctx.fillRect(f.dir>0?xa:xb-k,f.y+.9,k,.2)}
     ctx.fillStyle=TR[f.t].c;ctx.fillRect(xa-.1,f.y-.1,.22,1.05);ctx.fillRect(xb-.12,f.y-.1,.22,1.05)}
-  // ladders: two wooden rails and a rung per cell
-  if(sc>=1.5&&S.lad?.length){ctx.strokeStyle='#c08a52';ctx.lineWidth=Math.max(.09,1.2/s);ctx.lineCap='butt';ctx.beginPath();
-    for(const i of S.lad){if(!ladAt[i])continue;const x=i%GW,y=(i/GW)|0;if(x<x0||x>x1||y<y0||y>y1)continue;
-      ctx.moveTo(x+.25,y);ctx.lineTo(x+.25,y+1);ctx.moveTo(x+.75,y);ctx.lineTo(x+.75,y+1);ctx.moveTo(x+.25,y+.35);ctx.lineTo(x+.75,y+.35);ctx.moveTo(x+.25,y+.85);ctx.lineTo(x+.75,y+.85)}
-    ctx.stroke();ctx.lineCap='round'}
+
   // graves
   if(sc>=2)for(const g of S.graves){if(g.l<=0||g.x<x0||g.x>x1||g.y<y0||g.y>y1)continue;
     ctx.globalAlpha=Math.min(1,g.l/25)*.7;ctx.fillStyle='#9d9286';ctx.beginPath();ctx.moveTo(g.x-.3,g.y+.5);ctx.lineTo(g.x-.3,g.y+.05);ctx.arc(g.x,g.y+.05,.3,Math.PI,0);ctx.lineTo(g.x+.3,g.y+.5);ctx.fill();
@@ -1321,7 +1334,7 @@ function upCourt(){
       if(b){b.svFor=r.id;b.sv=0;b.th=0;b.svT=S.t+40;taken.add(r.id)}}
   }
 }
-function sample(){upIdeology();upCourt();const s=stats();upPlenty(s);S._st=s;S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();
+function sample(){upIdeology();upCourt();tidyLadders();const s=stats();upPlenty(s);S._st=s;S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();
   if(S.graves.some(g=>g.l<=0))S.graves=S.graves.filter(g=>g.l>0);
   renderTribes(s);renderDrift(s);renderChron();drawChart()}
 function homeLine(i,o){
@@ -1436,7 +1449,7 @@ const enc=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.app
 const dec=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const h=window.claude?.hot;
 h?.snapshot(()=>({v:4,fert,speed,paused,zoom,vx,vy,sel:sel&&!sel.dead?sel.id:0,
-  grid:enc(type),stn:enc(stone),food:[...foodAt.keys()].filter(i=>foodAt[i]),pk:pockets.map(p=>[p.x,p.y]),
+  grid:enc(type),stn:enc(stone),lk:S.lad.filter(i=>ladAt[i]>1).map(i=>i*4+ladAt[i]),food:[...foodAt.keys()].filter(i=>foodAt[i]),pk:pockets.map(p=>[p.x,p.y]),
   S:{...S,fx:[],_st:null,cr:S.cr.map(c=>({...c,log:c.log.length>8?[c.log[0],...c.log.slice(-7)]:c.log})),proj:S.proj.map(p=>p&&{...p,helpers:[...p.helpers]})}}));
 function boot(d){
   if(!(d&&d.v===4&&d.grid&&d.S)){newWorld();return}
@@ -1447,7 +1460,7 @@ function boot(d){
   pockets=d.pk.map(([x,y])=>({x,y,left:0,claimed:-1}));
   for(let i=0;i<N;i++){if(type[i]===ROOT){rootB[bkOf(i)].add(i);let b=-1,bd=64;pockets.forEach((p,k)=>{const dd=(p.x-i%GW)**2+(p.y-((i/GW)|0))**2;if(dd<bd){bd=dd;b=k}});pocketOf[i]=b;if(b>=0)pockets[b].left++}paint(i)}
   rebuildOpen();for(const i of d.food)addFood(i);
-  const o=d.S;ladAt.fill(0);for(const i of o.lad||[])if(type[i]>ROOT)ladAt[i]=1;
+  const o=d.S;ladAt.fill(0);for(const i of o.lad||[])if(type[i]>ROOT)ladAt[i]=1;for(const v of d.lk||[]){const i=v>>2;if(ladAt[i])ladAt[i]=v&3}ladUse.fill(o.t||0);
   S=Object.assign(freshS(),o,{fx:[],wk:blank(0),hwk:blank(0),cnt:blank(0),pt:TR.map(()=>R(2,6)),cr:[]});
   S.proj=o.proj.map((p,t)=>{if(!p)return null;p.helpers=new Set(p.helpers||[]);if(p.pocket>=0&&pockets[p.pocket])pockets[p.pocket].claimed=t;return p});
   const nid=S.nid;S.cr=o.cr.map(q=>Object.assign(mk(q.t,q.x,q.y,q,q.E,q.age),q,{nx:-1,ny:-1,dead:false}));S.nid=nid;
