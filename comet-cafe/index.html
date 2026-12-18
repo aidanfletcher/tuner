@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Comet Café</title>
+<meta name="claude:search" content="Comet Café is a pixel-art restaurant management sim set on a space station. Alien visitors fly in by ship, take a table, order, eat and tip while you hire chefs, waiters and cleaner bots, pick the menu and rearrange or decorate the dining room. A cosy tycoon-style diner game in the vein of Kairosoft management sims, played in portrait on a phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--space:#17122e;--deep:#0f0b20;--card:#fff3df;--ink:#2a1f3d;--soft:#6b5a80;--teal:#2bb3a3;--tealD:#1f7f76;--coral:#ff6b57;--sun:#ffc857;--line:#e6d3b3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--space);color:#fff;font:16px/1.4 "Pixelify Sans",ui-monospace,monospace;overflow:hidden;display:flex;flex-direction:column;height:100dvh;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+#top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;background:var(--deep);border-bottom:3px solid var(--teal)}
+#money{font-size:20px;font-weight:700;color:var(--sun);min-width:4.5em}
+#rate{display:flex;flex-direction:column;line-height:1.05;flex:1}
+#stars{color:var(--sun);font-size:15px;letter-spacing:1px}
+#starsn{font-size:13px;color:#cbbfe6}
+#dayb{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05;font-size:14px}
+#clock{color:#9ff0e4}
+#speed{display:flex;gap:3px}
+#speed button{width:36px;height:36px;border-radius:8px;background:#2b2350;font-size:14px;font-weight:600}
+#speed button.on{background:var(--teal);color:var(--deep)}
+#stage{flex:1;position:relative;display:grid;place-items:center;overflow:hidden}
+#cv{display:block;image-rendering:pixelated;touch-action:manipulation}
+#toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:10px;font-size:15px;font-weight:600;box-shadow:0 4px 0 #0006;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92%;text-align:center}
+#toast.show{opacity:1}
+#info{position:absolute;left:10px;right:10px;bottom:10px;margin:auto;max-width:420px;background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:15px;box-shadow:0 4px 0 #0006;display:none}
+#info b{font-weight:700}
+#info.show{display:block}
+nav#bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);background:var(--deep);border-top:3px solid var(--teal)}
+nav#bar button{height:52px;border-radius:12px;background:#2b2350;font-size:17px;font-weight:600;box-shadow:inset 0 -4px 0 #0005}
+nav#bar button:active{transform:translateY(2px)}
+nav#bar #bBuild{background:var(--coral);color:var(--deep)}
+#buildbar{background:var(--deep);border-top:3px solid var(--coral);padding:6px 8px calc(env(safe-area-inset-bottom) + 8px)}
+#buildbar[hidden],nav#bar[hidden]{display:none}
+.tools{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.tools button{height:40px;padding:0 14px;border-radius:10px;background:#2b2350;font-weight:600}
+.tools button.on{background:var(--sun);color:var(--deep)}
+.tools #bDone{margin-left:auto;background:var(--teal);color:var(--deep)}
+#ambv{font-size:14px;color:#cbbfe6}
+.cat{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.cat button{flex:none;scroll-snap-align:start;width:76px;padding:6px 4px;border-radius:10px;background:#2b2350;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;line-height:1.1}
+.cat button.on{background:var(--sun);color:var(--deep)}
+.cat img{width:40px;height:40px;image-rendering:pixelated}
+.cat .pr{font-weight:700}
+#sheet{position:fixed;left:0;right:0;bottom:0;margin:auto;max-width:600px;max-height:78dvh;background:var(--card);color:var(--ink);border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s;display:flex;flex-direction:column;box-shadow:0 -6px 0 #0004;z-index:5}
+#sheet.open{transform:none}
+.sh{display:flex;align-items:center;padding:12px 14px 8px;border-bottom:2px solid var(--line)}
+.sh h2{margin:0;font-size:24px;flex:1}
+.sh button{height:44px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--card);font-weight:600}
+#sheetBody{overflow-y:auto;padding:10px 14px calc(env(safe-area-inset-bottom) + 18px)}
+#sheetBody h3{font-size:18px;margin:16px 0 6px}
+.sub{color:var(--soft);font-size:15px;margin:4px 0 8px}
+.row{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#fff;margin-bottom:8px;box-shadow:0 3px 0 var(--line)}
+.row img{width:44px;height:44px;image-rendering:pixelated;flex:none;background:#f3e6cc;border-radius:8px}
+.row .mid{flex:1}
+.row .nm{font-weight:700;font-size:17px}
+.row .ds{font-size:14px;color:var(--soft)}
+.bars{display:grid;grid-template-columns:auto 1fr;gap:2px 6px;font-size:13px;margin-top:3px;align-items:center}
+.bar{display:flex;gap:2px}
+.bar i{width:12px;height:8px;border-radius:2px;background:#e8dcc4}
+.bar i.f{background:var(--teal)}
+.btn{height:44px;padding:0 12px;border-radius:10px;background:var(--teal);color:#fff;font-weight:700;flex:none;box-shadow:inset 0 -3px 0 #0003}
+.btn.warn{background:var(--coral)}
+.btn.ghost{background:#eadcc2;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.chip{font-size:12px;padding:1px 7px;border-radius:20px;background:#efe2c8;color:var(--ink)}
+.chip.like{background:#c9f2da;color:#17603a}
+.chip.hate{background:#ffd5cd;color:#9b2c1c}
+.seg{display:flex;gap:3px;margin-top:6px}
+.seg button{flex:1;height:36px;border-radius:8px;background:#efe2c8;font-size:13px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--card)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stats div{background:#fff;border-radius:10px;padding:8px;box-shadow:0 3px 0 var(--line)}
+.stats b{display:block;font-size:22px}
+.stats span{font-size:13px;color:var(--soft)}
+#modal{position:fixed;inset:0;background:#0b0818cc;display:grid;place-items:center;z-index:9;padding:16px}
+#modal[hidden]{display:none}
+#modal .card{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;width:100%;max-width:380px;box-shadow:0 6px 0 #0006}
+#modal h2{margin:0 0 4px;font-size:28px}
+.ledger{width:100%;border-collapse:collapse;font-size:16px;margin:10px 0}
+.ledger td{padding:4px 0;border-bottom:1px dashed var(--line)}
+.ledger td:last-child{text-align:right;font-weight:700}
+.ledger tr.tot td{border:0;font-size:19px;padding-top:8px}
+.pos{color:#1f8a52}.neg{color:#c0392b}
+#modal .btn{width:100%;margin-top:6px;font-size:18px;height:52px}
+@media(min-width:700px){nav#bar,#buildbar{padding-left:max(8px,calc(50% - 300px));padding-right:max(8px,calc(50% - 300px))}}
+@media(prefers-reduced-motion:reduce){#sheet,#toast{transition:none}}
+</style>
+</head>
+<body>
+<header id="top">
+  <div id="money">$0</div>
+  <div id="rate"><span id="stars">★★★☆☆</span><span id="starsn">2.5 stars</span></div>
+  <div id="dayb"><span id="day">Day 1</span><span id="clock">10:00</span></div>
+  <div id="speed"><button data-s="0" aria-label="Pause">II</button><button data-s="1" class="on">1x</button><button data-s="2">2x</button><button data-s="3">3x</button></div>
+</header>
+<main id="stage">
+  <canvas id="cv" aria-label="The restaurant"></canvas>
+  <div id="toast"></div>
+  <div id="info"></div>
+</main>
+<nav id="bar">
+  <button id="bBuild">Build</button>
+  <button id="bStaff">Staff</button>
+  <button id="bMenu">Menu</button>
+  <button id="bBook">Ledger</button>
+</nav>
+<div id="buildbar" hidden>
+  <div class="tools">
+    <button data-tool="move">Move</button>
+    <button data-tool="sell">Sell</button>
+    <span id="ambv"></span>
+    <button id="bDone">Done</button>
+  </div>
+  <div class="cat" id="cat"></div>
+</div>
+<section id="sheet" aria-hidden="true">
+  <div class="sh"><h2 id="sheetTitle">Staff</h2><button id="sheetClose">Close</button></div>
+  <div id="sheetBody"></div>
+</section>
+<div id="modal" hidden><div class="card" id="modalCard"></div></div>
+
+<script>
+{
+// ---------- constants & data ----------
+const W = 9, H = 15, T = 16, OX = 4, WW = 152, WH = 244;
+const DOOR = {x: 4, y: 3}, MAT = {x: 4, y: 4};
+const PADS = [1, 4, 7];
+const DAY_LEN = 180;
+const MAX_STAFF = 10;
+const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+const PRICES = [0.8, 1, 1.25, 1.5];
+const PRICE_NAMES = ['Bargain', 'Fair', 'Pricey', 'Luxe'];
+const PRICE_SAT = [8, 0, -8, -18];
+const SLOT_COST = [0, 0, 0, 0, 300, 650, 1200, 2000];
+const KEY = 'cometcafe.v1';
+
+const RECIPES = [
+  {id: 'noodles', name: 'Nebula Noodles', tags: ['savory', 'gooey'], price: 14, cost: 4, t: 5, col: '#f2c14e', learn: 0, need: 0},
+  {id: 'fries', name: 'Comet Fries', tags: ['crunchy', 'savory'], price: 10, cost: 2, t: 4, col: '#e8b93a', learn: 0, need: 0},
+  {id: 'salad', name: 'Starfruit Salad', tags: ['fresh', 'sweet'], price: 12, cost: 3, t: 3, col: '#7bd389', learn: 0, need: 0},
+  {id: 'pudding', name: 'Plasma Pudding', tags: ['sweet', 'gooey'], price: 13, cost: 3, t: 4, col: '#c77dff', learn: 200, need: 0},
+  {id: 'curry', name: 'Solar Curry', tags: ['spicy', 'savory'], price: 18, cost: 5, t: 6, col: '#e4572e', learn: 250, need: 0},
+  {id: 'melt', name: 'Moon Cheese Melt', tags: ['gooey', 'savory'], price: 16, cost: 5, t: 5, col: '#ffd166', learn: 220, need: 2.5},
+  {id: 'sorbet', name: 'Cryo Sorbet', tags: ['cold', 'sweet'], price: 12, cost: 3, t: 3, col: '#8fe3ff', learn: 300, need: 3},
+  {id: 'soup', name: 'Void Soup', tags: ['cold', 'savory'], price: 15, cost: 4, t: 5, col: '#7a6bd1', learn: 320, need: 3},
+  {id: 'donut', name: 'Ring Donuts', tags: ['sweet', 'crunchy'], price: 14, cost: 3, t: 4, col: '#ff8fab', learn: 350, need: 3},
+  {id: 'wings', name: 'Pulsar Wings', tags: ['spicy', 'crunchy'], price: 20, cost: 6, t: 6, col: '#ff7043', learn: 450, need: 3.5},
+  {id: 'rolls', name: 'Kelp-nova Rolls', tags: ['fresh', 'cold'], price: 22, cost: 6, t: 6, col: '#2a9d8f', learn: 500, need: 3.5},
+  {id: 'steak', name: 'Supernova Steak', tags: ['savory', 'spicy'], price: 32, cost: 10, t: 9, col: '#9c4f2e', learn: 900, need: 4.2}
+];
+const RMAP = Object.fromEntries(RECIPES.map(r => [r.id, r]));
+
+const SPR = {
+  blorb: ["....oo....", "...oeeo...", "...oepo...", "....oo....", "....ob....", "..oobboo..", ".obbbbbbo.", "obbbbbbbbo", "obbdbbdbbo", "obbbddbbbo", "odbbbbbbdo", ".oooooooo."],
+  zeek: [".a......a.", "..o....o..", "..oooooo..", ".obbbbbbo.", ".oepepepo.", ".obbbbbbo.", ".obbddbbo.", "..obbbbo..", ".oaaaaaao.", ".oaaaaaao.", ".oaaaaaao.", "..oo..oo.."],
+  fluff: ["..........", "..o.oo.o..", ".obobbobo.", "obbbbbbbbo", "obeebbeebo", "obepbbepbo", "obbbbbbbbo", "obbbddbbbo", "obbbbbbbbo", ".obbbbbbo.", "obobbbbobo", ".o.oooo.o."],
+  bolt: ["....a.....", "....o.....", ".oooooooo.", ".obbbbbbo.", ".oeebbeeo.", ".obbbbbbo.", ".obddddbo.", ".oooooooo.", "..odaado..", "..obbbbo..", "..obbbbo..", "..oo..oo.."],
+  krill: ["..a....a..", "..oa..ao..", ".obbbbbbo.", "obeebbeebo", "obepbbepbo", "obbbbbbbbo", ".obddddbo.", "..obbbbo..", ".oaobboao.", "oa.obbo.ao", "...obbo...", "...o..o..."],
+  human: ["...hhhh...", "..hhhhhh..", "..hbbbbh..", "..bepbepb.", "..bbbbbb..", "..bbmmbb..", "...bbbb...", "..aaaaaa..", ".baaaaaab.", ".baaaaaab.", "..aaaaaa..", "..dd..dd.."],
+  mop: ["....aa....", "....oo....", "..oooooo..", ".obbbbbbo.", ".oeebbeeo.", ".obbbbbbo.", "oddddddddo", "obbbbbbbbo", "obbbbbbbbo", ".oddddddo.", "..o.oo.o..", ".........."]
+};
+
+const SPECIES = [
+  {id: 'blorb', name: 'Blorb', pl: 'Blorbs', likes: ['gooey', 'sweet'], hates: ['crunchy'], pat: 1.2, tip: 1, unlock: 0,
+    pal: {o: '#1d3b1f', b: '#7ed957', d: '#4fa83a', e: '#ffffff', p: '#1a1a1a', a: '#c7ff8a'}, ship: ['#9be15d', '#5f9e2f'],
+    names: ['Glub', 'Oozy', 'Bloop', 'Slurp', 'Gloria', 'Mub', 'Squish', 'Plop']},
+  {id: 'zeek', name: 'Zeekian', pl: 'Zeekians', likes: ['spicy', 'crunchy'], hates: ['cold'], pat: 0.85, tip: 1.3, unlock: 0,
+    pal: {o: '#2a1240', b: '#a46be0', d: '#6e3fa8', e: '#fff7a8', p: '#2a1240', a: '#ff9f43'}, ship: ['#b07cf0', '#6e3fa8'],
+    names: ['Zix', 'Qarra', 'Vexl', 'Thrim', 'Ozzu', 'Kyrr', 'Zael', 'Imbo']},
+  {id: 'fluff', name: 'Fluffnoid', pl: 'Fluffnoids', likes: ['fresh', 'sweet'], hates: ['spicy'], pat: 1, tip: 1.1, unlock: 0,
+    pal: {o: '#5a2340', b: '#ffb3d1', d: '#e07aa6', e: '#ffffff', p: '#2b1020', a: '#ffffff'}, ship: ['#ff9cc7', '#c9628f'],
+    names: ['Puffin', 'Mimi', 'Tuft', 'Wisp', 'Bunbun', 'Floss', 'Pip', 'Cotton']},
+  {id: 'bolt', name: 'Bolt', pl: 'Bolts', likes: ['crunchy', 'cold'], hates: ['gooey'], pat: 1.4, tip: 0.7, unlock: 3,
+    pal: {o: '#232a33', b: '#b8c4d0', d: '#7d8a99', e: '#5ff2ff', p: '#000000', a: '#ff5a5a'}, ship: ['#9aa9b8', '#5d6b7a'],
+    names: ['K-7', 'Rivet', 'Dynamo', 'Servo', 'Gizmo', 'Ohm', 'Torque', 'B-12']},
+  {id: 'krill', name: 'Krillian', pl: 'Krillians', likes: ['cold', 'fresh'], hates: ['sweet'], pat: 1, tip: 1.25, unlock: 3.5,
+    pal: {o: '#3d1a0c', b: '#ff8c5a', d: '#d65a2f', e: '#ffffff', p: '#000000', a: '#5ad1ff'}, ship: ['#ff8c5a', '#b5532b'],
+    names: ['Shelly', 'Pincer', 'Coral', 'Brine', 'Kip', 'Reef', 'Scampi', 'Tide']},
+  {id: 'human', name: 'Human', pl: 'Humans', likes: ['savory', 'spicy'], hates: [], pat: 0.9, tip: 1.6, unlock: 4.2,
+    pal: {h: '#5a3a22', b: '#f1c27d', e: '#ffffff', p: '#222222', m: '#a0522d', a: '#3a7bd5', d: '#2b2b3a', o: '#000000'}, ship: ['#e8e8e8', '#9a9aa8'],
+    names: ['Ada', 'Leo', 'Priya', 'Sam', 'Mei', 'Omar', 'June', 'Theo']}
+];
+const SPC = Object.fromEntries(SPECIES.map(s => [s.id, s]));
+const MOP_PAL = {o: '#14323a', b: '#7fd6c8', d: '#3c9d90', e: '#fff27a', p: '#000', a: '#ff6b57'};
+
+const ITEMS = {
+  table: {name: 'Table', cost: 60, block: 1, amb: 0},
+  chair: {name: 'Chair', cost: 25, block: 0, amb: 0},
+  stove: {name: 'Stove', cost: 150, block: 1, amb: 0},
+  plant: {name: 'Moon fern', cost: 30, block: 1, amb: 2},
+  rug: {name: 'Rug', cost: 20, block: 0, amb: 1, floor: 1},
+  lamp: {name: 'Glow lamp', cost: 45, block: 1, amb: 2},
+  globe: {name: 'Planet globe', cost: 90, block: 1, amb: 3},
+  tank: {name: 'Starfish tank', cost: 120, block: 1, amb: 5},
+  arcade: {name: 'Arcade', cost: 160, block: 1, amb: 4},
+  statue: {name: 'Robot statue', cost: 220, block: 1, amb: 6}
+};
+const ROLE_NAME = {chef: 'Chef', waiter: 'Waiter', cleaner: 'Cleaner bot'};
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmt = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+function spr(rows, pal) {
+  const c = document.createElement('canvas');
+  c.width = rows[0].length; c.height = rows.length;
+  const x = c.getContext('2d');
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { const col = pal[ch]; if (col) { x.fillStyle = col; x.fillRect(i, j, 1, 1); } }));
+  return c;
+}
+
+// ---------- sprites ----------
+const IMG = {};
+for (const s of SPECIES) IMG[s.id] = spr(SPR[s.id], s.pal);
+IMG.mop = spr(SPR.mop, MOP_PAL);
+IMG.hat = spr([".wwwwww.", "wwwwwwww", "wwwwwwww", ".owwwwo.", ".oooooo."], {w: '#ffffff', o: '#b9b3c9'});
+IMG.heart = spr([".o.o.", "ooooo", "ooooo", ".ooo.", "..o.."], {o: '#ff4f6d'});
+IMG.cross = spr(["o...o", ".o.o.", "..o..", ".o.o.", "o...o"], {o: '#e63946'});
+const SHIP_ROWS = ["......oooo......", ".....owwwwo.....", "....owwwwwwo....", "..oooooooooooo..", ".obbbbbbbbbbbbo.", "obbabbabbabbabbo", ".obbbbbbbbbbbbo.", "..oddddddddddo..", "....o..ff..o....", "...o...ff...o..."];
+for (const s of SPECIES) {
+  IMG['ship_' + s.id] = spr(SHIP_ROWS, {o: '#1b1530', w: '#bfefff', b: s.ship[0], d: s.ship[1], a: '#ffe066'});
+  IMG['shipf_' + s.id] = spr(SHIP_ROWS, {o: '#1b1530', w: '#bfefff', b: s.ship[0], d: s.ship[1], a: '#ffe066', f: '#ff9f43'});
+}
+const OBJ_ROWS = {
+  table: ["................", "................", "..oooooooooooo..", ".owwwwwwwwwwwwo.", ".owwwwwwwwwwwwo.", ".owwwwwwwwwwwwo.", ".owwwwwwwwwwwwo.", ".owwwwwwwwwwwwo.", ".oaaaaaaaaaaaao.", ".oaoaaoaaoaaoao.", "..oooooooooooo..", "...od......do...", "...od......do...", "...oo......oo...", "................", "................"],
+  chair: ["................", "................", "................", "....oooooooo....", "....obbbbbbo....", "....obbbbbbo....", "....obbbbbbo....", "....oooooooo....", "...oaaaaaaaao...", "...oaaaaaaaao...", "...oooooooooo...", "....o......o....", "....o......o....", "................", "................", "................"],
+  stove: ["................", ".oooooooooooooo.", ".osssssssssssso.", ".oskkksssskkkso.", ".oskrksssskrkso.", ".oskkksssskkkso.", ".osssssssssssso.", ".oooooooooooooo.", ".oggggggggggggo.", ".ogoooooooooogo.", ".ogokkkkkkkkogo.", ".ogokkkkkkkkogo.", ".ogoooooooooogo.", ".oggggggggggggo.", ".oooooooooooooo.", "................"],
+  plant: ["................", ".......ll.......", "....l..ll..l....", "...lll.ll.lll...", "..llLllllllLll..", "...lllLllLlll...", "....llllllll....", ".....lLllLl.....", "......llll......", ".....oooooo.....", "....oppppppo....", "....oppppppo....", ".....oppppo.....", ".....oooooo.....", "................", "................"],
+  lamp: ["................", ".....oooooo.....", "....oyyyyyyo....", "...oyyyyyyyyo...", "...oooooooooo...", ".......oo.......", ".......oo.......", ".......oo.......", ".......oo.......", ".......oo.......", ".......oo.......", ".......oo.......", ".....oooooo.....", "....oooooooo....", "................", "................"],
+  globe: ["................", "................", "................", ".....oooooo.....", "....oppppppo....", "...opppPPpppo...", ".rrrrrrrrrrrrrr.", "..opPPppppPPpo..", "...oppppppppo...", "....oPPppppo....", ".....oooooo.....", ".......ss.......", ".......ss.......", ".....ssssss.....", "....ssssssss....", "................"],
+  arcade: ["................", "....oooooooo....", "....oyyyyyyo....", "....oooooooo....", "....ockkkkco....", "....ocksgkco....", "....ockgskco....", "....ockkkkco....", "...oooooooooo...", "...ocrcbcccco...", "...oooooooooo...", "....occcccco....", "....occcccco....", "....occcccco....", "....oooooooo....", "................"],
+  statue: ["................", ".......e........", ".......o........", "....oooooooo....", "....ommmmmmo....", "....omemmemo....", "....ommmmmmo....", "....oooooooo....", "...oommmmmmoo...", "..om.ommmmo.mo..", "..om.ommmmo.mo..", ".....om..mo.....", "...pppppppppp...", "...pPPPPPPPPp...", "...pppppppppp...", "................"]
+};
+const OBJ_PAL = {
+  table: {o: '#4a3326', w: '#fdf6ea', a: '#ff6b57', d: '#7a5640'},
+  chair: {o: '#3d2a20', b: '#2bb3a3', a: '#3fd0be'},
+  stove: {o: '#2a2433', s: '#c9ccd6', k: '#3b3548', r: '#ff5a36', g: '#9aa0b0'},
+  plant: {l: '#4caf50', L: '#2e7d32', o: '#5b3a29', p: '#c96f4a'},
+  lamp: {o: '#3a3050', y: '#ffe680'},
+  globe: {o: '#1d2a44', p: '#4f9de0', P: '#2f6fae', r: '#ffd166', s: '#8a6d4a'},
+  arcade: {o: '#1a1428', y: '#ffd166', c: '#6a3fd0', k: '#10101a', s: '#5ff2ff', g: '#7ed957', r: '#ff5a5a', b: '#5ad1ff'},
+  statue: {o: '#2a2a35', m: '#c0c8d8', e: '#ff6b57', p: '#8b7d9e', P: '#6c5f80'}
+};
+for (const k in OBJ_ROWS) IMG[k] = spr(OBJ_ROWS[k], OBJ_PAL[k]);
+// rug & tank are drawn procedurally; make icons for the catalogue
+function iconCanvas(k) {
+  const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+  const x = c.getContext('2d');
+  if (k === 'rug') drawRug(x, 0, 0);
+  else if (k === 'tank') drawTank(x, 0, 0, 0, 1);
+  else x.drawImage(IMG[k], 0, 0);
+  return c;
+}
+function drawRug(x, px, py) {
+  x.fillStyle = '#7a2e4d'; x.fillRect(px + 1, py + 2, 14, 12);
+  x.fillStyle = '#c2456f'; x.fillRect(px + 2, py + 3, 12, 10);
+  x.fillStyle = '#ffd166'; x.fillRect(px + 4, py + 5, 8, 6);
+  x.fillStyle = '#c2456f'; x.fillRect(px + 5, py + 6, 6, 4);
+  x.fillStyle = '#ffd166'; x.fillRect(px + 7, py + 7, 2, 2);
+}
+function drawTank(x, px, py, t, id) {
+  x.fillStyle = '#1d2a44'; x.fillRect(px + 1, py + 2, 14, 11);
+  x.fillStyle = '#3fb6e0'; x.fillRect(px + 2, py + 3, 12, 9);
+  x.fillStyle = '#7fd8f5'; x.fillRect(px + 2, py + 3, 12, 1);
+  x.fillStyle = '#e0c48a'; x.fillRect(px + 2, py + 11, 12, 1);
+  x.fillStyle = '#4caf50'; x.fillRect(px + 3, py + 8, 1, 3); x.fillRect(px + 12, py + 7, 1, 4);
+  const f1 = (t * 3 + id * 5) % 16, f2 = (t * 2 + id * 3 + 7) % 16;
+  const a = f1 < 8 ? f1 : 16 - f1, b = f2 < 8 ? f2 : 16 - f2;
+  x.fillStyle = '#ff9f43'; x.fillRect(px + 3 + Math.floor(a), py + 5, 2, 1);
+  x.fillStyle = '#ffe066'; x.fillRect(px + 3 + Math.floor(b), py + 8, 2, 1);
+  x.fillStyle = '#5d6b7a'; x.fillRect(px + 2, py + 13, 12, 2);
+}
+const ICON_URL = {};
+for (const k in ITEMS) ICON_URL[k] = iconCanvas(k).toDataURL();
+const PORTRAIT = {};
+function portrait(sp, role) {
+  const key = sp + role;
+  if (PORTRAIT[key]) return PORTRAIT[key];
+  const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+  const x = c.getContext('2d');
+  const im = role === 'cleaner' ? IMG.mop : IMG[sp];
+  x.drawImage(im, 3, 4);
+  if (role === 'chef') x.drawImage(IMG.hat, 4, 0);
+  if (role === 'waiter') { x.fillStyle = '#e63946'; x.fillRect(6, 11, 4, 2); }
+  return (PORTRAIT[key] = c.toDataURL());
+}
+function dishURL(col) {
+  const c = document.createElement('canvas'); c.width = 10; c.height = 8;
+  drawDish(c.getContext('2d'), 1, 2, col);
+  return c.toDataURL();
+}
+const DISH_URL = Object.fromEntries(RECIPES.map(r => [r.id, dishURL(r.col)]));
+
+// ---------- state ----------
+let S = null; // saved state
+let R = null; // runtime only
+let G = [];   // grid of objects
+
+function blankStats() { return {served: 0, walk: 0, rev: 0, tips: 0, cost: 0, wages: 0, spent: 0}; }
+function freshRuntime() {
+  return {cust: [], groups: [], ships: [], orders: [], floats: [], spawnT: 3, door: 0, speed: 1,
+    build: {on: false, sel: null, tool: 'place', picked: null, sellArm: null, flash: null}, sheet: null};
+}
+
+function newGame() {
+  S = {v: 1, money: 400, day: 1, t: 0, objs: [], staff: [], known: ['noodles', 'fries', 'salad'],
+    menu: {noodles: {on: 1, p: 1}, fries: {on: 1, p: 1}, salad: {on: 1, p: 1}}, slots: 3,
+    ratings: [], maxStars: 2.5, stats: blankStats(), cands: [], nid: 1, dayOver: false, totalServed: 0};
+  const put = (k, x, y) => S.objs.push({id: S.nid++, k, x, y});
+  put('table', 2, 7); put('chair', 1, 7); put('chair', 3, 7);
+  put('table', 6, 7); put('chair', 5, 7); put('chair', 7, 7);
+  put('stove', 4, 14); put('plant', 0, 4); put('plant', 8, 4); put('rug', 4, 9);
+  addStaff(makeCand('chef'));
+  addStaff(makeCand('waiter'));
+  S.cands = genCands();
+}
+
+function serialize() {
+  return {
+    ...S,
+    objs: S.objs.map(o => ({id: o.id, k: o.k, x: o.x, y: o.y, dirty: o.dirty ? 1 : 0})),
+    staff: S.staff.map(u => ({id: u.id, role: u.role, name: u.name, sp: u.sp, spd: u.spd, skl: u.skl, wage: u.wage, xp: u.xp, lvl: u.lvl}))
+  };
+}
+function load(d) {
+  if (!d || d.v !== 1 || !Array.isArray(d.objs)) return false;
+  S = d;
+  S.staff = S.staff.map(spawnUnit);
+  S.objs.forEach(o => { o.dirty = !!o.dirty; });
+  S.stats = S.stats || blankStats();
+  return true;
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (e) {}
+}
+
+// ---------- grid ----------
+function refreshGrid() {
+  G = new Array(W * H).fill(null);
+  for (const o of S.objs) G[o.y * W + o.x] = o;
+}
+const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? null : G[y * W + x];
+function walkG(x, y, g) {
+  if (x < 0 || x >= W || y < 0 || y >= H) return false;
+  if (y <= 1) return false;
+  if (y === 2) return true;
+  if (y === 3) return x === DOOR.x;
+  const o = g[y * W + x];
+  return !o || !ITEMS[o.k].block;
+}
+const walkable = (x, y) => walkG(x, y, G);
+const buildable = (x, y) => x >= 0 && x < W && y >= 4 && y < H && !(x === MAT.x && y === MAT.y);
+
+function bfs(sx, sy, goals, g = G) {
+  const gs = new Set();
+  for (const [x, y] of goals) if (walkG(x, y, g)) gs.add(y * W + x);
+  if (!gs.size) return null;
+  const s = sy * W + sx;
+  if (gs.has(s)) return [];
+  const prev = new Int16Array(W * H).fill(-1);
+  prev[s] = s;
+  const q = [s];
+  for (let qi = 0; qi < q.length; qi++) {
+    const c = q[qi], cx = c % W, cy = (c / W) | 0;
+    for (const [dx, dy] of DIRS) {
+      const nx = cx + dx, ny = cy + dy;
+      if (!walkG(nx, ny, g)) continue;
+      const n = ny * W + nx;
+      if (prev[n] !== -1) continue;
+      prev[n] = c;
+      if (gs.has(n)) {
+        const path = [];
+        let k = n;
+        while (k !== s) { path.push([k % W, (k / W) | 0]); k = prev[k]; }
+        return path.reverse();
+      }
+      q.push(n);
+    }
+  }
+  return null;
+}
+function adj(x, y) { return DIRS.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => walkable(a, b)); }
+function tableOf(ch) {
+  for (const [dx, dy] of DIRS) { const o = at(ch.x + dx, ch.y + dy); if (o && o.k === 'table') return o; }
+  return null;
+}
+function chairsOf(tb) {
+  return DIRS.map(([dx, dy]) => at(tb.x + dx, tb.y + dy)).filter(o => o && o.k === 'chair' && tableOf(o) === tb);
+}
+const freeChair = c => !c.res && !c.dirty;
+function findTable(n) {
+  let best = null, bc = 99;
+  for (const o of S.objs) if (o.k === 'table') {
+    const f = chairsOf(o).filter(freeChair).length;
+    if (f >= n && f < bc) { best = o; bc = f; }
+  }
+  return best;
+}
+function layoutOK(g) {
+  const seen = new Uint8Array(W * H);
+  const q = [MAT.y * W + MAT.x];
+  seen[q[0]] = 1;
+  for (let qi = 0; qi < q.length; qi++) {
+    const c = q[qi], cx = c % W, cy = (c / W) | 0;
+    for (const [dx, dy] of DIRS) {
+      const nx = cx + dx, ny = cy + dy;
+      if (ny < 4 || !walkG(nx, ny, g)) continue;
+      const n = ny * W + nx;
+      if (!seen[n]) { seen[n] = 1; q.push(n); }
+    }
+  }
+  for (let i = 0; i < W * H; i++) {
+    const o = g[i]; if (!o) continue;
+    const x = i % W, y = (i / W) | 0;
+    if (o.k === 'chair' && !seen[i]) return false;
+    if (o.k === 'stove' && !DIRS.some(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && nx < W && ny >= 4 && ny < H && seen[ny * W + nx]; })) return false;
+  }
+  return true;
+}
+
+// ---------- economy & rating ----------
+function stars() {
+  const r = S.ratings;
+  // until 20 reviews are in, pad with neutral 50s so a lucky start can't spike the rating
+  const n = r.length, avg = (r.reduce((a, b) => a + b, 0) + 50 * Math.max(0, 20 - n)) / Math.max(n, 20);
+  return Math.round(avg / 2) / 10;
+}
+function rate(v) {
+  S.ratings.push(clamp(v, 0, 100));
+  if (S.ratings.length > 40) S.ratings.shift();
+  const s = stars();
+  if (s > S.maxStars) {
+    const old = S.maxStars;
+    S.maxStars = s;
+    for (const sp of SPECIES) if (sp.unlock > old && sp.unlock <= s) toast(`New visitors: ${sp.pl} now fly in!`);
+    for (const r of RECIPES) if (r.need > old && r.need <= s) toast(`New recipe to learn: ${r.name}`);
+  }
+}
+const unlockedSpecies = () => SPECIES.filter(s => s.unlock <= S.maxStars);
+const activeMenu = () => RECIPES.filter(r => S.menu[r.id] && S.menu[r.id].on);
+const totalAmb = () => S.objs.reduce((a, o) => a + ITEMS[o.k].amb, 0);
+const ambScore = () => 20 * (1 - Math.exp(-totalAmb() / 15));
+const dirtyCount = () => S.objs.filter(o => o.dirty).length;
+const likesOf = (sp, r) => r.tags.filter(t => sp.likes.includes(t)).length;
+const hatesOf = (sp, r) => r.tags.filter(t => sp.hates.includes(t)).length;
+
+function spawnInterval() {
+  const amb = Math.min(totalAmb(), 40);
+  let base = clamp(23 - stars() * 2.6 - amb * 0.12 - activeMenu().length * 0.5, 3, 18);
+  const f = S.t / DAY_LEN;
+  const g = (m, w) => Math.exp(-((f - m) ** 2) / (2 * w * w));
+  const peak = 1 - 0.4 * (g(0.25, 0.08) + g(0.68, 0.1));
+  return base * peak * rnd(0.7, 1.3);
+}
+
+// ---------- units ----------
+function send(u, goals, cb) {
+  u.goals = goals; u.cb = cb; route(u);
+}
+function route(u) {
+  const gl = u.goals ? u.goals() : null;
+  if (gl === null) { u.path = []; return; }
+  const p = bfs(Math.round(u.x), Math.round(u.y), gl);
+  if (p === null) { u.path = null; u.repath = 1; } else { u.path = p; u.repath = 0; }
+}
+function step(u, dt) {
+  u.walking = false;
+  if (u.repath > 0) { u.repath -= dt; if (u.repath <= 0) route(u); return; }
+  if (!u.path) return;
+  if (u.path.length === 0) {
+    const cb = u.cb; u.path = null; u.cb = null; u.goals = null;
+    if (cb) cb(u);
+    return;
+  }
+  const [nx, ny] = u.path[0];
+  const dx = nx - u.x, dy = ny - u.y, d = Math.hypot(dx, dy), sp = u.speed * dt;
+  u.walking = true;
+  if (dx) u.dir = dx < 0 ? -1 : 1;
+  if (d <= sp) {
+    u.x = nx; u.y = ny; u.path.shift();
+    if (u.path.length && !walkable(u.path[0][0], u.path[0][1])) route(u);
+  } else { u.x += dx / d * sp; u.y += dy / d * sp; }
+}
+
+function makeCand(role) {
+  const roll = () => clamp(ri(1, 3) + (Math.random() < 0.35 ? 1 : 0) + (Math.random() < 0.08 ? 1 : 0), 1, 5);
+  const spd = roll(), skl = role === 'cleaner' ? 0 : roll();
+  const sp = role === 'cleaner' ? 'mop' : pick(unlockedSpecies()).id;
+  const name = role === 'cleaner' ? 'MOP-' + ri(10, 99) : pick(SPC[sp].names);
+  const wage = role === 'cleaner' ? 8 + spd * 5 + ri(0, 3) : 8 + (spd + skl) * 4 + ri(0, 4);
+  return {role, sp, name, spd, skl, wage, xp: 0, lvl: 1};
+}
+function genCands() {
+  const roles = ['chef', 'waiter', 'cleaner'];
+  return [makeCand(pick(roles)), makeCand(pick(roles)), makeCand(pick(roles))];
+}
+function spawnUnit(d) {
+  return Object.assign({x: 4, y: 2, dir: 1, path: null, task: null, busyT: 0, idleT: 0, repath: 0}, d, {speed: 1.4 + d.spd * 0.3});
+}
+function addStaff(c) {
+  const u = spawnUnit({...c, id: S.nid++});
+  S.staff.push(u);
+  return u;
+}
+function gainXP(u) {
+  u.xp++;
+  if (u.xp >= u.lvl * 8) {
+    u.xp = 0; u.lvl++;
+    const opts = [];
+    if (u.spd < 5) opts.push('spd');
+    if (u.role !== 'cleaner' && u.skl < 5) opts.push('skl');
+    if (opts.length) { const k = pick(opts); u[k]++; }
+    u.speed = 1.4 + u.spd * 0.3;
+    u.wage += 3;
+    floatAt(u.x, u.y - 0.6, 'Level up!', '#ffd166');
+  }
+}
+function release(u) {
+  const t = u.task;
+  if (t) {
+    if (t.t === 'cook') {
+      if (t.st.busy === t.o) t.st.busy = null;
+      if (t.o.state === 'cooking') { t.o.state = 'queued'; t.o.chef = null; }
+    }
+    if (t.t === 'pick') {
+      if (u.carry) { u.carry.state = 'queued'; u.carry.pick = null; u.carry.stove = null; u.carry = null; }
+      else t.o.pick = null;
+    }
+    if (t.t === 'take') t.m.claim = null;
+    if (t.t === 'clean') t.c.cleanBy = null;
+  }
+  u.task = null; u.busyT = 0; u.after = null; u.path = null; u.cb = null; u.cooking = false; u.cleaning = false;
+}
+
+// ---------- staff AI ----------
+function staffThink(u, dt) {
+  if (u.busyT > 0) {
+    u.busyT -= dt;
+    if (u.busyT <= 0) { const f = u.after; u.after = null; if (f) f(u); }
+    return;
+  }
+  if (u.path || u.repath > 0) { step(u, dt); return; }
+  if (u.task) return;
+  if (u.role === 'chef' && chefTask(u)) return;
+  if (u.role === 'waiter' && waiterTask(u)) return;
+  if ((u.role === 'cleaner' || (u.role === 'waiter' && !S.staff.some(s => s.role === 'cleaner'))) && cleanTask(u)) return;
+  u.idleT += dt;
+  if (u.idleT > 1.2) { u.idleT = 0; idleMove(u); }
+}
+function idleMove(u) {
+  const x = Math.round(u.x), y = Math.round(u.y);
+  const o = at(x, y);
+  if (u.role === 'chef') {
+    const stoves = S.objs.filter(s => s.k === 'stove');
+    if (stoves.length && !stoves.some(s => Math.abs(s.x - x) + Math.abs(s.y - y) === 1)) {
+      send(u, () => stoves.flatMap(s => adj(s.x, s.y)), null);
+      return;
+    }
+  }
+  if (y < 4 || o || (x === MAT.x && y === MAT.y)) {
+    const goals = [];
+    for (let yy = 5; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (!at(xx, yy)) goals.push([xx, yy]);
+    send(u, () => goals, null);
+  }
+}
+function chefTask(u) {
+  const o = R.orders.find(o => o.state === 'queued');
+  if (!o) return false;
+  const st = S.objs.find(s => s.k === 'stove' && !s.busy && !s.ready && adj(s.x, s.y).length);
+  if (!st) return false;
+  st.busy = o; o.state = 'cooking'; o.chef = u.id; o.stove = st;
+  u.task = {t: 'cook', o, st};
+  send(u, () => adj(st.x, st.y), u => {
+    if (o.cancelled) { st.busy = null; o.done = true; u.task = null; return; }
+    const r = RMAP[o.dish];
+    S.money -= r.cost; S.stats.cost += r.cost;
+    o.q = u.skl;
+    u.cooking = true;
+    u.busyT = r.t * (1.5 - u.skl * 0.15);
+    u.after = u => {
+      u.cooking = false; st.busy = null; u.task = null;
+      if (o.cancelled) { o.done = true; return; }
+      o.state = 'ready'; st.ready = o;
+      gainXP(u);
+    };
+  });
+  return true;
+}
+function waiterTask(u) {
+  const o = R.orders.find(o => o.state === 'ready' && !o.pick);
+  if (o) {
+    o.pick = u.id;
+    u.task = {t: 'pick', o};
+    const st = o.stove;
+    send(u, () => adj(st.x, st.y), u => {
+      if (st.ready !== o) { o.pick = null; u.task = null; return; }
+      st.ready = null; o.stove = null; o.state = 'carry'; u.carry = o;
+      if (o.cancelled) { u.carry = null; o.done = true; u.task = null; return; }
+      const m = o.cust;
+      send(u, () => (m.gone || !m.seat) ? null : adj(m.seat.x, m.seat.y), u => {
+        u.carry = null; o.done = true; u.task = null;
+        if (o.cancelled || m.gone || m.state !== 'food') return;
+        m.state = 'eat'; m.stT = 0; m.eatT = rnd(6, 9); m.q = o.q; m.dish = o.dish;
+        gainXP(u);
+      });
+    });
+    return true;
+  }
+  const m = R.cust.find(m => m.state === 'order' && !m.claim && m.stT > 0.4);
+  if (m) {
+    m.claim = u.id;
+    u.task = {t: 'take', m};
+    send(u, () => (m.gone || m.state !== 'order') ? null : adj(m.seat.x, m.seat.y), u => {
+      if (m.gone || m.state !== 'order') { m.claim = null; u.task = null; return; }
+      u.busyT = 1.2 / (0.8 + u.spd * 0.1);
+      u.after = u => {
+        u.task = null; m.claim = null;
+        if (m.gone || m.state !== 'order') return;
+        const r = chooseDish(m);
+        if (!r) { angryLeave(m); return; }
+        m.state = 'food'; m.stT = 0; m.want = r.id;
+        R.orders.push({id: S.nid++, cust: m, dish: r.id, state: 'queued'});
+        gainXP(u);
+      };
+    });
+    return true;
+  }
+  return false;
+}
+function cleanTask(u) {
+  const c = S.objs.find(o => o.k === 'chair' && o.dirty && !o.cleanBy);
+  if (!c) return false;
+  c.cleanBy = u.id;
+  u.task = {t: 'clean', c};
+  send(u, () => S.objs.includes(c) ? [[c.x, c.y]] : null, u => {
+    if (!c.dirty || !S.objs.includes(c)) { c.cleanBy = null; u.task = null; return; }
+    u.cleaning = true;
+    u.busyT = 2.5 * (1.4 - u.spd * 0.12) * (u.role === 'waiter' ? 1.4 : 1);
+    u.after = u => { u.cleaning = false; c.dirty = false; c.cleanBy = null; u.task = null; gainXP(u); };
+  });
+  return true;
+}
+
+// ---------- customers ----------
+function chooseDish(m) {
+  const list = activeMenu();
+  if (!list.length) return null;
+  const sp = SPC[m.sp];
+  let best = null, bs = -1e9;
+  for (const r of list) {
+    const s = likesOf(sp, r) * 10 - hatesOf(sp, r) * 12 - (S.menu[r.id].p - 1) * 6 + Math.random() * 6;
+    if (s > bs) { bs = s; best = r; }
+  }
+  return best;
+}
+function satisfaction(m) {
+  const sp = SPC[m.sp], r = RMAP[m.dish];
+  let s = 50 + likesOf(sp, r) * 15 - hatesOf(sp, r) * 18;
+  s += (m.q || 2) * 3;
+  s += ambScore();
+  s -= Math.max(0, m.waitTot - 20) * 0.8;
+  s += PRICE_SAT[S.menu[r.id] ? S.menu[r.id].p : 1];
+  s -= Math.min(10, dirtyCount() * 2);
+  return clamp(Math.round(s), 0, 100);
+}
+function leaveSeat(m) {
+  if (m.seat) { if (m.seat.res === m.id) m.seat.res = null; m.seat = null; }
+}
+function goBoard(m) {
+  m.state = 'leave';
+  const g = m.g;
+  send(m, () => [[g.wx, 2]], m => { m.state = 'board'; });
+}
+function angryLeave(m) {
+  rate(15);
+  S.stats.walk++;
+  floatAt(m.x, m.y - 0.8, 'Too slow!', '#ff6b57');
+  m.mood = 0; m.moodT = 3;
+  leaveSeat(m);
+  for (const o of R.orders) if (o.cust === m) { o.cancelled = true; if (o.state === 'queued') o.done = true; }
+  goBoard(m);
+}
+function finishEat(m) {
+  const r = RMAP[m.dish];
+  const sat = satisfaction(m);
+  const mult = PRICES[S.menu[r.id] ? S.menu[r.id].p : 1];
+  const base = Math.round(r.price * mult);
+  const tip = Math.max(0, Math.round(r.price * Math.max(0, sat - 60) / 100 * SPC[m.sp].tip));
+  S.money += base + tip;
+  S.stats.rev += base; S.stats.tips += tip; S.stats.served++; S.totalServed = (S.totalServed || 0) + 1;
+  rate(sat);
+  floatAt(m.x, m.y - 0.8, '+' + fmt(base + tip), sat >= 70 ? '#7ed957' : sat >= 45 ? '#ffd166' : '#ff6b57');
+  m.mood = sat; m.moodT = 3;
+  if (m.seat) m.seat.dirty = true;
+  leaveSeat(m);
+  goBoard(m);
+}
+function custThink(m, dt) {
+  if (m.moodT > 0) m.moodT -= dt;
+  if (m.state === 'order' || m.state === 'food') {
+    m.stT += dt; m.waitTot += dt;
+    const lim = (m.state === 'order' ? 40 : 55) * SPC[m.sp].pat;
+    m.imp = m.stT / lim;
+    if (m.stT > lim) angryLeave(m);
+  } else if (m.state === 'eat') {
+    m.stT += dt;
+    if (m.stT >= m.eatT) finishEat(m);
+  }
+  step(m, dt);
+}
+
+// ---------- ships & groups ----------
+function freePad(near) {
+  const used = new Set(R.ships.map(s => s.pad));
+  const free = PADS.filter(p => !used.has(p));
+  if (!free.length) return null;
+  free.sort((a, b) => Math.abs(a - near) - Math.abs(b - near));
+  return free[0];
+}
+function trySpawn() {
+  const pad = freePad(ri(0, 8));
+  if (pad === null) return;
+  const sps = unlockedSpecies();
+  const menu = activeMenu();
+  const w = sps.map(sp => 1 + 1.5 * menu.filter(r => likesOf(sp, r) && !hatesOf(sp, r)).length);
+  let roll = Math.random() * w.reduce((a, b) => a + b, 0), sp = sps[0];
+  for (let i = 0; i < sps.length; i++) { roll -= w[i]; if (roll <= 0) { sp = sps[i]; break; } }
+  const r = Math.random();
+  const n = r < 0.4 ? 1 : r < 0.85 ? 2 : 3;
+  R.ships.push({id: S.nid++, sp: sp.id, pad, y: -24, state: 'in', kind: 'drop', n, t: 0});
+}
+function updateShips(dt) {
+  for (const s of R.ships) {
+    if (s.state === 'in') {
+      s.y += Math.max(12, (18 - s.y) * 2.2) * dt;
+      if (s.y >= 18) {
+        s.y = 18; s.state = 'dock'; s.t = 0;
+        if (s.kind === 'drop') spawnGroup(s);
+      }
+    } else if (s.state === 'dock') {
+      s.t += dt;
+      if (s.kind === 'drop' && s.t > 0.8) s.state = 'up';
+    } else if (s.state === 'up') {
+      s.y -= 40 * dt;
+      if (s.y < -26) s.gone = true;
+    }
+  }
+  R.ships = R.ships.filter(s => !s.gone);
+}
+function spawnGroup(s) {
+  const g = {id: S.nid++, sp: s.sp, n: s.n, wx: s.pad, state: 'wait', pat: 30 * SPC[s.sp].pat, members: [], ship: null};
+  for (let i = 0; i < s.n; i++) {
+    const m = {id: S.nid++, sp: s.sp, g, x: s.pad, y: 2, ox: (i - (s.n - 1) / 2) * 4, dir: 1, state: 'wait',
+      path: null, stT: 0, waitTot: 0, speed: 1.6, repath: 0, moodT: 0, imp: 0};
+    g.members.push(m); R.cust.push(m);
+  }
+  R.groups.push(g);
+}
+function updateGroups(dt) {
+  for (const g of R.groups) {
+    if (g.state === 'wait') {
+      g.pat -= dt;
+      g.members.forEach(m => { m.waitTot += dt; m.imp = 1 - g.pat / (30 * SPC[g.sp].pat); });
+      const tb = findTable(g.n);
+      if (tb) {
+        const chs = chairsOf(tb).filter(freeChair).slice(0, g.n);
+        g.members.forEach((m, i) => {
+          const c = chs[i];
+          c.res = m.id; m.seat = c; m.state = 'toSeat'; m.imp = 0;
+          send(m, () => [[c.x, c.y]], m => { m.state = 'order'; m.stT = 0; });
+        });
+        g.state = 'in';
+      } else if (g.pat <= 0) {
+        g.members.forEach(m => { rate(30); m.mood = 0; m.moodT = 3; });
+        S.stats.walk += g.n;
+        floatAt(g.wx, 1.6, 'No seats!', '#ff6b57');
+        g.state = 'out';
+        g.members.forEach(goBoard);
+      }
+    } else if (g.state === 'in') {
+      if (g.members.every(m => m.state === 'leave' || m.state === 'board')) g.state = 'out';
+    }
+    if (g.state === 'out') {
+      if (!g.ship) {
+        const pad = freePad(g.wx);
+        if (pad !== null) {
+          g.ship = {id: S.nid++, sp: g.sp, pad, y: -24, state: 'in', kind: 'pick', n: g.n, t: 0};
+          R.ships.push(g.ship);
+          g.wx = pad;
+          g.members.forEach(goBoard);
+        }
+      } else if (g.ship.state === 'dock' && g.members.every(m => m.state === 'board')) {
+        g.members.forEach(m => { m.gone = true; });
+        g.ship.state = 'up';
+        g.done = true;
+      }
+    }
+  }
+  R.groups = R.groups.filter(g => !g.done);
+  R.cust = R.cust.filter(m => !m.gone);
+  R.orders = R.orders.filter(o => !o.done);
+}
+
+// ---------- main update ----------
+function update(dt) {
+  if (S.dayOver) return;
+  S.t += dt;
+  R.spawnT -= dt;
+  if (R.spawnT <= 0) {
+    R.spawnT = spawnInterval();
+    if (S.t < DAY_LEN * 0.85) trySpawn();
+  }
+  updateShips(dt);
+  updateGroups(dt);
+  for (const m of R.cust) custThink(m, dt);
+  for (const u of S.staff) staffThink(u, dt);
+  for (const f of R.floats) f.t += dt;
+  R.floats = R.floats.filter(f => f.t < 1.6);
+  const near = [...R.cust, ...S.staff].some(u => Math.abs(u.x - DOOR.x) < 0.9 && Math.abs(u.y - DOOR.y) < 1.4);
+  R.door = clamp(R.door + (near ? 4 : -3) * dt, 0, 1);
+  if (S.t >= DAY_LEN && !R.groups.length && !R.ships.length) endDay();
+}
+
+function endDay() {
+  const wages = S.staff.reduce((a, u) => a + u.wage, 0);
+  S.money -= wages; S.stats.wages = wages;
+  S.dayOver = true;
+  save();
+  showSummary();
+}
+function nextDay() {
+  S.day++; S.t = 0; S.stats = blankStats(); S.cands = genCands(); S.dayOver = false;
+  R.spawnT = 3;
+  $('modal').hidden = true;
+  save();
+  if (R.sheet) openSheet(R.sheet);
+}
+
+// ---------- floats & toasts ----------
+function floatAt(x, y, txt, col) { R.floats.push({x, y, txt, col, t: 0}); }
+let toastT = 0;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ---------- rendering ----------
+const cv = $('cv'), ctx = cv.getContext('2d');
+let K = 3, CSS = 2;
+const STARS = Array.from({length: 46}, () => ({x: Math.random() * WW, y: Math.random() * 46, b: Math.random(), s: Math.random() < 0.15 ? 2 : 1}));
+function resize() {
+  const st = $('stage');
+  const w = st.clientWidth - 8, h = st.clientHeight - 8;
+  CSS = Math.max(1, Math.min(w / WW, h / WH));
+  K = Math.ceil(CSS * (window.devicePixelRatio || 1));
+  cv.width = WW * K; cv.height = WH * K;
+  cv.style.width = Math.floor(WW * CSS) + 'px';
+  cv.style.height = Math.floor(WH * CSS) + 'px';
+}
+const rect = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+function drawDish(x, px, py, col) {
+  x.fillStyle = '#ffffff'; x.fillRect(px, py + 2, 8, 2);
+  x.fillStyle = '#c9c9d6'; x.fillRect(px + 1, py + 4, 6, 1);
+  x.fillStyle = col; x.fillRect(px + 2, py, 4, 3); x.fillRect(px + 3, py - 1, 2, 1);
+}
+function drawBG(time) {
+  rect(0, 0, WW, 48, '#120d26');
+  for (const s of STARS) {
+    const a = 0.4 + 0.6 * Math.abs(Math.sin(time * (0.5 + s.b) + s.b * 9));
+    ctx.globalAlpha = a; rect(Math.floor(s.x), Math.floor(s.y), s.s, s.s, s.b > 0.8 ? '#ffd9a8' : '#e8e4ff');
+  }
+  ctx.globalAlpha = 1;
+  // distant planet
+  rect(128, 4, 14, 10, '#6a3fd0'); rect(126, 6, 18, 6, '#6a3fd0'); rect(129, 5, 6, 3, '#9a72f0');
+  rect(122, 9, 26, 1, '#ffd166');
+  // landing pads
+  for (const p of PADS) {
+    const px = OX + p * T;
+    rect(px - 2, 28, 20, 4, '#3b3358'); rect(px - 2, 28, 20, 1, '#5c5285');
+    rect(px + 1, 29, 2, 1, (Math.floor(time * 2) % 2) ? '#ff6b57' : '#5c5285');
+    rect(px + 13, 29, 2, 1, (Math.floor(time * 2) % 2) ? '#5c5285' : '#ff6b57');
+  }
+  // walkway (glass gangway)
+  rect(0, 32, WW, 16, '#3b3358');
+  for (let x = 0; x < WW; x += 8) rect(x, 38, 4, 1, '#4a4170');
+  ctx.globalAlpha = 0.55; rect(0, 32, WW, 1, '#8fe3ff'); ctx.globalAlpha = 1;
+  // hull with door
+  rect(0, 48, WW, 16, '#2c8f87');
+  rect(0, 48, WW, 2, '#45b5ab'); rect(0, 62, WW, 2, '#1f6b65');
+  for (const c of [0.5, 2, 6.5]) {
+    const px = OX + c * T + 4;
+    rect(px, 52, 8, 8, '#1f6b65'); rect(px + 1, 53, 6, 6, '#0e0a20'); rect(px + 2, 54, 2, 1, '#8fe3ff');
+  }
+  const dx = OX + DOOR.x * T;
+  rect(dx, 48, 16, 16, '#1f6b65');
+  rect(dx + 1, 49, 14, 15, '#0e0a20');
+  const open = Math.round(R.door * 6);
+  rect(dx + 1, 49, 7 - open, 15, '#c9ccd6'); rect(dx + 8 + open, 49, 7 - open, 15, '#c9ccd6');
+  if (open < 6) { rect(dx + 7 - open, 49, 1, 15, '#9aa0b0'); rect(dx + 8 + open, 49, 1, 15, '#9aa0b0'); }
+  rect(dx + 6, 46, 4, 2, R.door > 0.2 ? '#7ed957' : '#ff6b57');
+  // sign
+  const sx = OX + 5 * T + 2;
+  rect(sx, 50, 44, 11, '#17122e'); rect(sx + 1, 51, 42, 9, '#2b2350');
+  ctx.fillStyle = '#ffd166'; ctx.font = '600 7px "Pixelify Sans", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('COMET CAFÉ', sx + 22, 56);
+  // walls & floor
+  rect(0, 64, OX, 176, '#2c8f87'); rect(WW - OX, 64, OX, 176, '#2c8f87'); rect(0, 240, WW, 4, '#1f6b65');
+  for (let y = 4; y < H; y++) for (let x = 0; x < W; x++) {
+    rect(OX + x * T, y * T, T, T, (x + y) % 2 ? '#e2cfae' : '#efe1c6');
+  }
+  rect(OX + MAT.x * T + 2, MAT.y * T + 2, 12, 12, '#5c5285'); rect(OX + MAT.x * T + 3, MAT.y * T + 3, 10, 10, '#6e63a0');
+}
+function drawObj(o, time) {
+  const px = OX + o.x * T, py = o.y * T;
+  if (o.k === 'tank') drawTank(ctx, px, py, time, o.id);
+  else if (o.k === 'lamp') {
+    ctx.globalAlpha = 0.18 + 0.05 * Math.sin(time * 3 + o.id); rect(px - 4, py + 10, 24, 6, '#ffe680'); ctx.globalAlpha = 1;
+    ctx.drawImage(IMG.lamp, px, py);
+  } else ctx.drawImage(IMG[o.k], px, py);
+  if (o.k === 'stove') {
+    if (o.busy && o.busy.state === 'cooking') {
+      const ph = (time * 2 + o.id) % 1;
+      ctx.globalAlpha = 1 - ph; rect(px + 4, py - 2 - ph * 8, 2, 2, '#ffffff'); rect(px + 10, py - ph * 8, 2, 2, '#ffffff'); ctx.globalAlpha = 1;
+    }
+    if (o.ready) drawDish(ctx, px + 4, py + 1, RMAP[o.ready.dish].col);
+  }
+  if (o.k === 'arcade' && Math.floor(time * 3 + o.id) % 2) rect(px + 7, py + 5, 1, 1, '#ffffff');
+  if (o.k === 'chair' && o.dirty) {
+    const tb = tableOf(o);
+    const ox = tb ? (tb.x - o.x) * 7 : 0, oy = tb ? (tb.y - o.y) * 7 : 0;
+    rect(px + 4 + ox, py + 6 + oy, 8, 2, '#d8d8e0'); rect(px + 5 + ox, py + 8 + oy, 6, 1, '#a8a8b6');
+    rect(px + 6 + ox, py + 6 + oy, 1, 1, '#8a6d4a'); rect(px + 9 + ox, py + 6 + oy, 1, 1, '#8a6d4a');
+  }
+}
+function unitPos(u) {
+  const off = (u.state === 'wait' || u.state === 'board') ? (u.ox || 0) : 0;
+  const bob = u.walking ? (Math.floor(u.x * 4 + u.y * 4) % 2) : 0;
+  return [Math.round(OX + u.x * T + 3 + off), Math.round(u.y * T + 3 - bob)];
+}
+function drawUnit(u, staff, time) {
+  const [px, py] = unitPos(u);
+  rect(px + 1, py + 11, 8, 2, 'rgba(0,0,0,0.18)');
+  const im = staff && u.role === 'cleaner' ? IMG.mop : IMG[u.sp];
+  let jig = 0;
+  if (staff && (u.cooking || u.cleaning)) jig = Math.floor(time * 6) % 2;
+  if (u.state === 'eat') jig = Math.floor(time * 3) % 2;
+  ctx.drawImage(im, px, py - jig);
+  if (staff) {
+    if (u.role === 'chef') ctx.drawImage(IMG.hat, px + 1, py - 4 - jig);
+    if (u.role === 'waiter') rect(px + 3, py + 7, 4, 2, '#e63946');
+    if (u.carry) drawDish(ctx, px + 1, py + 4, RMAP[u.carry.dish].col);
+    if (u.cleaning) { const s = Math.floor(time * 8) % 3; rect(px - 2 + s * 5, py + 2 + (s % 2) * 3, 1, 1, '#ffffff'); rect(px + 10, py + 6, 2, 6, '#8a6d4a'); }
+  } else if (u.state === 'eat' && u.dish) {
+    drawDish(ctx, px + 1, py + 8, RMAP[u.dish].col);
+  }
+}
+function bubble(px, py, warn) {
+  rect(px - 1, py - 1, 12, 9, warn ? '#ff6b57' : '#2a1f3d');
+  rect(px, py, 10, 7, '#ffffff');
+  rect(px + 3, py + 7, 3, 1, warn ? '#ff6b57' : '#2a1f3d'); rect(px + 4, py + 8, 1, 1, warn ? '#ff6b57' : '#2a1f3d');
+}
+function drawBubbles(time) {
+  for (const m of R.cust) {
+    const [px, py] = unitPos(m);
+    const bx = px, by = py - 11;
+    if (m.moodT > 0 && m.mood !== undefined) {
+      if (m.mood >= 70) ctx.drawImage(IMG.heart, px + 2, by + 2 - Math.floor((3 - m.moodT) * 2));
+      else if (m.mood < 40) ctx.drawImage(IMG.cross, px + 2, by + 2);
+      continue;
+    }
+    const warn = m.imp > 0.6;
+    if (m.state === 'wait' && m.imp > 0.3) {
+      bubble(bx, by, warn);
+      for (let i = 0; i < 3; i++) rect(bx + 2 + i * 3, by + 3, 1, 1, i <= Math.floor(time * 3) % 3 ? '#2a1f3d' : '#cfc6dd');
+    } else if (m.state === 'order') {
+      bubble(bx, by, warn);
+      rect(bx + 3, by + 1, 4, 1, '#2a1f3d'); rect(bx + 6, by + 2, 1, 1, '#2a1f3d'); rect(bx + 4, by + 3, 2, 1, '#2a1f3d'); rect(bx + 4, by + 5, 2, 1, '#2a1f3d');
+    } else if (m.state === 'food' && m.want) {
+      bubble(bx, by, warn);
+      ctx.save(); ctx.translate(bx + 1, by + 1); drawDish(ctx, 0, 1, RMAP[m.want].col); ctx.restore();
+    }
+  }
+}
+function drawShips(time) {
+  for (const s of R.ships) {
+    const moving = s.state !== 'dock';
+    const im = IMG[(moving && Math.floor(time * 10) % 2 ? 'shipf_' : 'ship_') + s.sp];
+    ctx.drawImage(im, OX + s.pad * T, Math.round(s.y) - 4);
+  }
+}
+function drawBuildOverlay(time) {
+  const b = R.build;
+  ctx.globalAlpha = 0.25;
+  for (let y = 4; y < H; y++) for (let x = 0; x < W; x++) if (buildable(x, y)) {
+    rect(OX + x * T, y * T, T, 1, '#2a1f3d'); rect(OX + x * T, y * T, 1, T, '#2a1f3d');
+  }
+  ctx.globalAlpha = 1;
+  const hl = (o, c) => { ctx.strokeStyle = c; ctx.lineWidth = 1; ctx.strokeRect(OX + o.x * T + 0.5, o.y * T + 0.5, T - 1, T - 1); };
+  if (b.picked) hl(b.picked, Math.floor(time * 4) % 2 ? '#ffd166' : '#ff6b57');
+  if (b.sellArm) hl(b.sellArm, '#ff6b57');
+  if (b.flash && b.flash.t > 0) { ctx.globalAlpha = b.flash.t; rect(OX + b.flash.x * T, b.flash.y * T, T, T, b.flash.ok ? '#7ed957' : '#ff6b57'); ctx.globalAlpha = 1; }
+}
+function render(time) {
+  ctx.setTransform(K, 0, 0, K, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  drawBG(time);
+  for (const o of S.objs) if (ITEMS[o.k].floor) drawRug(ctx, OX + o.x * T, o.y * T);
+  drawShips(time);
+  const list = [];
+  for (const o of S.objs) if (!ITEMS[o.k].floor) list.push([o.y + (o.k === 'chair' ? 0.3 : 0.4), 0, o]);
+  for (const m of R.cust) list.push([m.y + 0.5, 1, m]);
+  for (const u of S.staff) list.push([u.y + 0.55, 2, u]);
+  list.sort((a, b) => a[0] - b[0]);
+  for (const [, t, e] of list) {
+    if (t === 0) drawObj(e, time);
+    else drawUnit(e, t === 2, time);
+  }
+  drawBubbles(time);
+  if (R.build.on) drawBuildOverlay(time);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '700 7px "Pixelify Sans", monospace';
+  for (const f of R.floats) {
+    const x = OX + f.x * T + 8, y = f.y * T + 4 - f.t * 10;
+    ctx.globalAlpha = Math.min(1, 1.6 - f.t);
+    ctx.fillStyle = '#17122e'; ctx.fillText(f.txt, x + 0.6, y + 0.6);
+    ctx.fillStyle = f.col; ctx.fillText(f.txt, x, y);
+  }
+  ctx.globalAlpha = 1;
+  if (S.dayOver || R.speed === 0) {
+    ctx.fillStyle = 'rgba(15,11,32,0.35)'; ctx.fillRect(0, 0, WW, WH);
+    if (!S.dayOver) {
+      ctx.fillStyle = '#fff3df'; ctx.font = '700 12px "Pixelify Sans", monospace';
+      ctx.fillText('Paused', WW / 2, 150);
+    }
+  }
+}
+
+// ---------- HUD ----------
+let lastHud = '';
+function hud() {
+  const s = stars();
+  const full = Math.round(s);
+  const st = '★'.repeat(full) + '☆'.repeat(5 - full);
+  const f = Math.min(1, S.t / DAY_LEN);
+  const mins = 600 + Math.floor(f * 720);
+  const clock = S.t >= DAY_LEN * 0.85 && !S.dayOver ? (S.t >= DAY_LEN ? 'Closing' : 'Last orders') : `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`;
+  const key = [Math.round(S.money), st, s, S.day, clock].join('|');
+  if (key === lastHud) return;
+  lastHud = key;
+  $('money').textContent = fmt(S.money);
+  $('money').style.color = S.money < 0 ? '#ff6b57' : '';
+  $('stars').textContent = st;
+  $('starsn').textContent = s.toFixed(1) + ' stars';
+  $('day').textContent = 'Day ' + S.day;
+  $('clock').textContent = clock;
+}
+
+// ---------- sheets (staff / menu / ledger) ----------
+function bars(n, max = 5) { return '<span class="bar">' + Array.from({length: max}, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('') + '</span>'; }
+let fireArm = null, resetArm = false;
+function staffHTML() {
+  const wages = S.staff.reduce((a, u) => a + u.wage, 0);
+  const cards = S.staff.map(u => `
+    <div class="row">
+      <img src="${portrait(u.sp, u.role)}" alt="">
+      <div class="mid">
+        <div class="nm">${esc(u.name)} <span class="ds">· ${ROLE_NAME[u.role]} · Lv ${u.lvl}</span></div>
+        <div class="bars"><span>Speed</span>${bars(u.spd)}${u.role !== 'cleaner' ? `<span>${u.role === 'chef' ? 'Cooking' : 'Charm'}</span>${bars(u.skl)}` : ''}</div>
+        <div class="ds">${fmt(u.wage)} a day${u.role !== 'cleaner' ? ' · ' + SPC[u.sp].name : ''}</div>
+      </div>
+      <button class="btn ${fireArm === u.id ? 'warn' : 'ghost'}" data-act="fire" data-id="${u.id}">${fireArm === u.id ? 'Confirm' : 'Let go'}</button>
+    </div>`).join('');
+  const cands = S.cands.map((c, i) => `
+    <div class="row">
+      <img src="${portrait(c.sp, c.role)}" alt="">
+      <div class="mid">
+        <div class="nm">${esc(c.name)} <span class="ds">· ${ROLE_NAME[c.role]}</span></div>
+        <div class="bars"><span>Speed</span>${bars(c.spd)}${c.role !== 'cleaner' ? `<span>${c.role === 'chef' ? 'Cooking' : 'Charm'}</span>${bars(c.skl)}` : ''}</div>
+        <div class="ds">Wants ${fmt(c.wage)} a day</div>
+      </div>
+      <button class="btn" data-act="hire" data-i="${i}" ${S.money < c.wage || S.staff.length >= MAX_STAFF ? 'disabled' : ''}>Hire ${fmt(c.wage)}</button>
+    </div>`).join('') || '<p class="sub">No more applicants today.</p>';
+  return `
+    <p class="sub">${S.staff.length} of ${MAX_STAFF} crew · wages ${fmt(wages)} paid at closing. Chefs cook, waiters take orders and serve, cleaner bots clear plates (waiters clean slowly if you have none).</p>
+    ${cards}
+    <h3>Job board</h3>
+    <p class="sub">Hiring costs one day's wage up front. New applicants arrive each morning.</p>
+    ${cands}
+    <button class="btn ghost" data-act="recruit" ${S.money < 15 ? 'disabled' : ''} style="width:100%">Post a new ad · $15</button>`;
+}
+function lovedBy(r) {
+  const sps = unlockedSpecies();
+  const love = sps.filter(sp => likesOf(sp, r) && !hatesOf(sp, r)).map(sp => sp.pl);
+  const hate = sps.filter(sp => hatesOf(sp, r)).map(sp => sp.pl);
+  return (love.length ? 'Loved by ' + love.join(', ') : '') + (love.length && hate.length ? ' · ' : '') + (hate.length ? 'Disliked by ' + hate.join(', ') : '');
+}
+function menuHTML() {
+  const used = activeMenu().length;
+  const nextSlot = SLOT_COST[S.slots + 1];
+  const rows = RECIPES.map(r => {
+    const known = S.known.includes(r.id), m = S.menu[r.id], on = m && m.on;
+    let right = '';
+    if (!known) {
+      const locked = S.maxStars < r.need;
+      right = `<button class="btn" data-act="learn" data-id="${r.id}" ${locked || S.money < r.learn ? 'disabled' : ''}>${locked ? 'Needs ' + r.need + '★' : 'Learn ' + fmt(r.learn)}</button>`;
+    } else {
+      right = `<button class="btn ${on ? '' : 'ghost'}" data-act="toggle" data-id="${r.id}" ${!on && used >= S.slots ? 'disabled' : ''}>${on ? 'On menu' : 'Add'}</button>`;
+    }
+    const p = m ? m.p : 1;
+    return `<div class="row" style="flex-wrap:wrap">
+      <img src="${DISH_URL[r.id]}" alt="">
+      <div class="mid">
+        <div class="nm">${r.name}</div>
+        <div class="ds">${fmt(Math.round(r.price * PRICES[p]))} · ingredients ${fmt(r.cost)} · cooks ${r.t}s</div>
+        <div class="chips">${r.tags.map(t => `<span class="chip">${t}</span>`).join('')}</div>
+        <div class="ds" style="margin-top:3px">${lovedBy(r) || 'No current visitors care either way'}</div>
+      </div>
+      ${right}
+      ${on ? `<div class="seg" style="flex-basis:100%">${PRICE_NAMES.map((n, i) => `<button class="${p === i ? 'on' : ''}" data-act="price" data-id="${r.id}" data-p="${i}">${n} ${fmt(Math.round(r.price * PRICES[i]))}</button>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('');
+  return `
+    <p class="sub">${used} of ${S.slots} menu slots used. Each species loves some flavours and hates others, and your menu decides who visits and how happy they leave. Higher prices earn more but please less.</p>
+    ${nextSlot ? `<button class="btn" data-act="slot" ${S.money < nextSlot ? 'disabled' : ''} style="width:100%;margin-bottom:10px">Add a menu slot · ${fmt(nextSlot)}</button>` : ''}
+    ${rows}`;
+}
+function bookHTML() {
+  const st = S.stats;
+  const sps = SPECIES.map(sp => {
+    const open = sp.unlock <= S.maxStars;
+    return `<div class="row">
+      <img src="${portrait(sp.id, '')}" alt="">
+      <div class="mid">
+        <div class="nm">${sp.pl}</div>
+        ${open ? `<div class="chips">${sp.likes.map(t => `<span class="chip like">likes ${t}</span>`).join('')}${sp.hates.map(t => `<span class="chip hate">hates ${t}</span>`).join('')}</div>
+        <div class="ds">${sp.pat >= 1.2 ? 'Very patient' : sp.pat < 0.9 ? 'Impatient' : 'Patient enough'} · ${sp.tip >= 1.3 ? 'big tipper' : sp.tip < 0.9 ? 'stingy tipper' : 'fair tipper'}</div>`
+        : `<div class="ds">Will visit once you reach ${sp.unlock}★</div>`}
+      </div></div>`;
+  }).join('');
+  return `
+    <h3 style="margin-top:4px">Today so far</h3>
+    <div class="stats">
+      <div><b>${st.served}</b><span>served</span></div>
+      <div><b>${st.walk}</b><span>walked out</span></div>
+      <div><b>${fmt(st.rev + st.tips)}</b><span>takings</span></div>
+      <div><b>${fmt(st.tips)}</b><span>in tips</span></div>
+      <div><b>${fmt(st.cost)}</b><span>ingredients</span></div>
+      <div><b>${totalAmb()}</b><span>ambience</span></div>
+    </div>
+    <p class="sub">Rating averages your last ${S.ratings.length || 0} visitors (best ${S.maxStars.toFixed(1)}★). Matching flavours, good cooks, decor, short waits and clean tables raise it. Walkouts and dirty plates drag it down.</p>
+    <h3>Visitor guide</h3>
+    ${sps}
+    <h3>Restaurant</h3>
+    <p class="sub">${S.totalServed || 0} meals served since opening.</p>
+    <button class="btn ${resetArm ? 'warn' : 'ghost'}" data-act="reset" style="width:100%">${resetArm ? 'Tap again to start a brand new restaurant' : 'Start over'}</button>`;
+}
+function openSheet(kind) {
+  R.sheet = kind;
+  $('sheetTitle').textContent = {staff: 'Staff', menu: 'Menu', book: 'Ledger'}[kind];
+  $('sheetBody').innerHTML = kind === 'staff' ? staffHTML() : kind === 'menu' ? menuHTML() : bookHTML();
+  $('sheet').classList.add('open');
+  $('sheet').setAttribute('aria-hidden', 'false');
+}
+function closeSheet() {
+  R.sheet = null; fireArm = null; resetArm = false;
+  $('sheet').classList.remove('open');
+  $('sheet').setAttribute('aria-hidden', 'true');
+}
+function refreshSheet() {
+  if (!R.sheet) return;
+  const b = $('sheetBody'), top = b.scrollTop;
+  openSheet(R.sheet);
+  b.scrollTop = top;
+}
+$('sheetBody').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn || btn.disabled) return;
+  const a = btn.dataset.act, id = btn.dataset.id;
+  if (a === 'hire') {
+    const c = S.cands[+btn.dataset.i];
+    if (!c || S.money < c.wage) return;
+    S.money -= c.wage; S.stats.spent += c.wage;
+    addStaff(c);
+    S.cands.splice(+btn.dataset.i, 1);
+    toast(`${c.name} joins the crew!`);
+  } else if (a === 'fire') {
+    const nid = +id;
+    if (fireArm !== nid) { fireArm = nid; refreshSheet(); return; }
+    const u = S.staff.find(s => s.id === nid);
+    if (u) { release(u); S.staff = S.staff.filter(s => s !== u); toast(`${u.name} has left.`); }
+    fireArm = null;
+  } else if (a === 'recruit') {
+    if (S.money < 15) return;
+    S.money -= 15; S.stats.spent += 15; S.cands = genCands();
+  } else if (a === 'learn') {
+    const r = RMAP[id];
+    if (S.money < r.learn || S.maxStars < r.need) return;
+    S.money -= r.learn; S.stats.spent += r.learn;
+    S.known.push(r.id); S.menu[r.id] = {on: 0, p: 1};
+    if (activeMenu().length < S.slots) S.menu[r.id].on = 1;
+    toast(`Learned ${r.name}!`);
+  } else if (a === 'toggle') {
+    const m = S.menu[id];
+    if (m.on) {
+      if (activeMenu().length <= 1) { toast('Keep at least one dish on the menu.'); return; }
+      m.on = 0;
+    } else if (activeMenu().length < S.slots) m.on = 1;
+  } else if (a === 'price') {
+    S.menu[id].p = +btn.dataset.p;
+  } else if (a === 'slot') {
+    const c = SLOT_COST[S.slots + 1];
+    if (!c || S.money < c) return;
+    S.money -= c; S.stats.spent += c; S.slots++;
+  } else if (a === 'reset') {
+    if (!resetArm) { resetArm = true; refreshSheet(); return; }
+    resetArm = false;
+    newGame(); R = freshRuntime(); refreshGrid(); save(); closeSheet(); setSpeed(1);
+    toast('A brand new Comet Café opens its doors!');
+    return;
+  }
+  if (a !== 'fire') fireArm = null;
+  save(); refreshSheet();
+});
+
+// ---------- day summary ----------
+function showSummary() {
+  const st = S.stats;
+  const profit = st.rev + st.tips - st.cost - st.wages - st.spent;
+  $('modalCard').innerHTML = `
+    <h2>Day ${S.day} closed</h2>
+    <p class="sub">${st.served} meals served, ${st.walk} walked out · rating ${stars().toFixed(1)}★</p>
+    <table class="ledger">
+      <tr><td>Meals sold</td><td class="pos">${fmt(st.rev)}</td></tr>
+      <tr><td>Tips</td><td class="pos">${fmt(st.tips)}</td></tr>
+      <tr><td>Ingredients</td><td class="neg">-${fmt(st.cost)}</td></tr>
+      <tr><td>Wages</td><td class="neg">-${fmt(st.wages)}</td></tr>
+      <tr><td>Building, hiring, recipes</td><td class="neg">-${fmt(st.spent)}</td></tr>
+      <tr class="tot"><td>Day's result</td><td class="${profit >= 0 ? 'pos' : 'neg'}">${fmt(profit)}</td></tr>
+      <tr><td>Cash on hand</td><td>${fmt(S.money)}</td></tr>
+    </table>
+    ${S.money < 0 ? '<p class="sub">You are in the red. Sell spare furniture or let someone go to get back on track.</p>' : ''}
+    <button class="btn" id="bNext">Open day ${S.day + 1}</button>`;
+  $('modal').hidden = false;
+  $('bNext').onclick = nextDay;
+}
+
+// ---------- build mode ----------
+function renderCat() {
+  $('cat').innerHTML = Object.entries(ITEMS).map(([k, it]) =>
+    `<button data-k="${k}" class="${R.build.tool === 'place' && R.build.sel === k ? 'on' : ''}"><img src="${ICON_URL[k]}" alt=""><span>${it.name}</span><span class="pr">${fmt(it.cost)}</span></button>`).join('');
+  document.querySelectorAll('.tools [data-tool]').forEach(b => b.classList.toggle('on', R.build.tool === b.dataset.tool));
+  $('ambv').textContent = 'Ambience ' + totalAmb();
+}
+function setBuild(on) {
+  const b = R.build;
+  b.on = on; b.sel = null; b.tool = 'place'; b.picked = null; b.sellArm = null;
+  $('bar').hidden = on; $('buildbar').hidden = !on;
+  if (on) { closeSheet(); renderCat(); toast('Pick an item, then tap the floor'); }
+  hideInfo();
+}
+$('cat').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-k]');
+  if (!btn) return;
+  const b = R.build;
+  b.tool = 'place'; b.picked = null; b.sellArm = null;
+  b.sel = b.sel === btn.dataset.k ? null : btn.dataset.k;
+  renderCat();
+});
+document.querySelectorAll('.tools [data-tool]').forEach(btn => btn.addEventListener('click', () => {
+  const b = R.build;
+  b.tool = b.tool === btn.dataset.tool ? 'place' : btn.dataset.tool;
+  b.sel = null; b.picked = null; b.sellArm = null;
+  renderCat();
+  if (b.tool === 'move') toast('Tap something to pick it up');
+  if (b.tool === 'sell') toast('Tap something to sell it for half price');
+}));
+$('bDone').addEventListener('click', () => setBuild(false));
+function inUse(o) {
+  if (o.res || o.cleanBy || o.busy || o.ready) return true;
+  if (o.k === 'table' && chairsOf(o).some(c => c.res || c.cleanBy)) return true;
+  return false;
+}
+function flash(x, y, ok) { R.build.flash = {x, y, ok, t: 1}; }
+function buildTap(x, y) {
+  const b = R.build;
+  const o = at(x, y);
+  if (b.tool === 'place') {
+    if (!b.sel) { toast('Pick an item below first'); return; }
+    const it = ITEMS[b.sel];
+    if (!buildable(x, y)) { flash(x, y, false); toast("Can't build there"); return; }
+    if (o) { flash(x, y, false); toast('That spot is taken'); return; }
+    if (S.money < it.cost) { flash(x, y, false); toast('Not enough money'); return; }
+    const no = {id: S.nid++, k: b.sel, x, y};
+    const g = G.slice(); g[y * W + x] = no;
+    if (it.block && !layoutOK(g)) { flash(x, y, false); toast('That would block a path'); return; }
+    S.objs.push(no); refreshGrid();
+    S.money -= it.cost; S.stats.spent += it.cost;
+    flash(x, y, true);
+    if (b.sel === 'chair' && !tableOf(no)) toast('Chairs need to sit right next to a table');
+    renderCat(); save();
+  } else if (b.tool === 'move') {
+    if (!b.picked) {
+      if (!o) return;
+      if (inUse(o)) { flash(x, y, false); toast("Someone's using that right now"); return; }
+      b.picked = o; return;
+    }
+    if (o === b.picked) { b.picked = null; return; }
+    if (o) { if (!inUse(o)) b.picked = o; return; }
+    if (!buildable(x, y)) { flash(x, y, false); toast("Can't put it there"); return; }
+    const p = b.picked;
+    if (inUse(p)) { b.picked = null; toast("Someone's using that right now"); return; }
+    const g = G.slice(); g[p.y * W + p.x] = null; g[y * W + x] = p;
+    if (!layoutOK(g)) { flash(x, y, false); toast('That would block a path'); return; }
+    p.x = x; p.y = y; refreshGrid(); b.picked = null; flash(x, y, true); save();
+  } else if (b.tool === 'sell') {
+    if (!o) { b.sellArm = null; return; }
+    if (inUse(o)) { flash(x, y, false); toast("Someone's using that right now"); return; }
+    const val = Math.floor(ITEMS[o.k].cost / 2);
+    if (b.sellArm !== o) { b.sellArm = o; toast(`Tap again to sell for ${fmt(val)}`); return; }
+    S.objs = S.objs.filter(q => q !== o); refreshGrid();
+    S.money += val; S.stats.spent -= val; b.sellArm = null;
+    renderCat(); save();
+    if (!S.objs.some(q => q.k === 'stove')) toast('No stove left: your chefs cannot cook!');
+  }
+}
+
+// ---------- info on tap ----------
+let infoT = 0;
+function hideInfo() { $('info').classList.remove('show'); }
+function showInfo(html) {
+  $('info').innerHTML = html; $('info').classList.add('show');
+  clearTimeout(infoT); infoT = setTimeout(hideInfo, 4000);
+}
+const STATE_TXT = {wait: 'Waiting for a free table', toSeat: 'Heading to a seat', order: 'Ready to order', food: 'Waiting for food', eat: 'Eating', leave: 'Heading home', board: 'Waiting for a ride home'};
+function normalTap(wx, wy) {
+  let best = null, bd = 0.8;
+  for (const u of [...S.staff, ...R.cust]) {
+    const d = Math.hypot(u.x - wx, u.y - 0.2 - wy);
+    if (d < bd) { bd = d; best = u; }
+  }
+  if (best && best.role) {
+    const u = best;
+    const doing = u.cooking ? 'Cooking ' + RMAP[u.task.o.dish].name : u.cleaning ? 'Clearing a table' : u.carry ? 'Carrying ' + RMAP[u.carry.dish].name : u.task ? (u.task.t === 'take' ? 'Taking an order' : u.task.t === 'cook' ? 'Heading to the stove' : u.task.t === 'clean' ? 'Off to clear a table' : 'Collecting a dish') : 'Free';
+    showInfo(`<b>${esc(u.name)}</b> · ${ROLE_NAME[u.role]} · Lv ${u.lvl}<br>Speed ${u.spd}${u.role !== 'cleaner' ? ` · ${u.role === 'chef' ? 'Cooking' : 'Charm'} ${u.skl}` : ''} · ${doing}`);
+  } else if (best) {
+    const m = best, sp = SPC[m.sp];
+    showInfo(`<b>${sp.name}</b> · likes ${sp.likes.join(', ')}${sp.hates.length ? ' · hates ' + sp.hates.join(', ') : ''}<br>${STATE_TXT[m.state] || ''}${m.state === 'food' && m.want ? ': ' + RMAP[m.want].name : ''}${m.state === 'eat' && m.dish ? ' ' + RMAP[m.dish].name : ''}`);
+  } else {
+    const o = at(Math.round(wx), Math.round(wy));
+    if (o) showInfo(`<b>${ITEMS[o.k].name}</b>${ITEMS[o.k].amb ? ' · +' + ITEMS[o.k].amb + ' ambience' : ''}${o.k === 'chair' && !tableOf(o) ? ' · not next to a table, so nobody can use it' : ''}${o.k === 'table' ? ' · seats ' + chairsOf(o).length : ''}`);
+    else hideInfo();
+  }
+}
+cv.addEventListener('click', e => {
+  const r = cv.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width * WW, py = (e.clientY - r.top) / r.height * WH;
+  const wx = (px - OX - 8) / T, wy = (py - 8) / T;
+  if (R.build.on) buildTap(Math.round(wx), Math.round(wy));
+  else normalTap(wx, wy);
+});
+
+// ---------- controls ----------
+function setSpeed(s) {
+  R.speed = s;
+  document.querySelectorAll('#speed button').forEach(b => b.classList.toggle('on', +b.dataset.s === s));
+}
+document.querySelectorAll('#speed button').forEach(b => b.addEventListener('click', () => setSpeed(+b.dataset.s)));
+$('bBuild').addEventListener('click', () => setBuild(true));
+$('bStaff').addEventListener('click', () => R.sheet === 'staff' ? closeSheet() : openSheet('staff'));
+$('bMenu').addEventListener('click', () => R.sheet === 'menu' ? closeSheet() : openSheet('menu'));
+$('bBook').addEventListener('click', () => R.sheet === 'book' ? closeSheet() : openSheet('book'));
+$('sheetClose').addEventListener('click', closeSheet);
+addEventListener('keydown', e => {
+  if (e.key === ' ') { setSpeed(R.speed ? 0 : 1); e.preventDefault(); }
+  if (e.key === 'Escape') { if (R.build.on) setBuild(false); else closeSheet(); }
+});
+
+// ---------- loop ----------
+let last = performance.now(), saveT = 0, sheetT = 0;
+function frame(now) {
+  const real = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  let dt = real * R.speed;
+  while (dt > 0) { const s = Math.min(0.05, dt); update(s); dt -= s; }
+  if (R.build.flash) R.build.flash.t -= real * 2;
+  render(now / 1000);
+  hud();
+  saveT += real; sheetT += real;
+  if (saveT > 5) { saveT = 0; save(); }
+  if (sheetT > 1 && R.sheet === 'book') { sheetT = 0; refreshSheet(); }
+  requestAnimationFrame(frame);
+}
+
+function start(data) {
+  let ok = false;
+  if (data && data.S) ok = load(data.S);
+  if (!ok) { try { const raw = localStorage.getItem(KEY); if (raw) ok = load(JSON.parse(raw)); } catch (e) { ok = false; } }
+  if (!ok) newGame();
+  R = freshRuntime();
+  refreshGrid();
+  resize();
+  new ResizeObserver(resize).observe($('stage'));
+  if (S.dayOver) showSummary();
+  window.claude?.hot?.snapshot?.(() => ({S: serialize()}));
+  addEventListener('pagehide', save);
+  window.__comet = {get S() { return S; }, get R() { return R; }, update};
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
