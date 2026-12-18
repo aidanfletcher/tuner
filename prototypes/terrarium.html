@@ -117,6 +117,7 @@ input[type=range]{width:130px;accent-color:var(--earth);height:44px}
     <button class="tool" data-t="feast" aria-pressed="false">Feast</button>
     <button class="tool" data-t="plague" aria-pressed="false">Plague</button>
   </div>
+  <button id="arena">Call the Arena now</button>
 </div>
 <div class="tank"><canvas id="tank" aria-label="Underground map with tribes digging tunnels and homes"></canvas><div id="card" hidden></div></div>
 <p class="hint">Click a creature to follow it and read its journal. Drag to pan, scroll to zoom; zoom in to see them up close. Banners mark homes and chosen home sites, the lights inside a home grow as the tribe prospers, and dashed lines are big tunnels being dug. Gold patches in the dirt are roots and green specks are fungus. Grey is cobblestone that builders lay along their halls and tunnels; grown tribes raise a castle in their home and watchtower outposts out in the tunnels.</p>
@@ -189,10 +190,10 @@ const shop=t=>has(t,'work')?1.3:1;
 const ideo=t=>({...IDEF,...IDEO[S.ideo?.[t]??0]});
 // a ruler who shares the tribe's ideology unites it: everyone eats a little less and works faster
 const united=t=>{const L=ldr(t);return!!L&&L.pers===S.ideo?.[t]};
-const zeal=t=>united(t)?1.15:1;
+const zeal=t=>(united(t)?1.15:1)*(S.glory?.[t]>S.t?1.15:1);
 const ROM=['','','II','III','IV','V','VI','VII','VIII','IX','X'];
-const CAUSE={battle:'Fell in battle',starve:'Starved',old:'Died of old age',cave:'Was buried in a cave-in',plague:'Died of plague'};
-const CAUSE_C={battle:'fell in battle',starve:'starved',old:'died of old age',cave:'was buried in a cave-in',plague:'died of plague'};
+const CAUSE={arena:'Fell in the Arena of Champions',battle:'Fell in battle',starve:'Starved',old:'Died of old age',cave:'Was buried in a cave-in',plague:'Died of plague'};
+const CAUSE_C={arena:'fell in the Arena of Champions',battle:'fell in battle',starve:'starved',old:'died of old age',cave:'was buried in a cave-in',plague:'died of plague'};
 
 /* ---------- grid ---------- */
 const ladAt=new Uint8Array(N),ladUse=new Float32Array(N),stone=new Uint8Array(N),type=new Uint8Array(N),hp=new Float32Array(N),noise=new Uint8Array(N),foodAt=new Uint8Array(N),pocketOf=new Int16Array(N);
@@ -295,7 +296,7 @@ const blank=v=>TR.map(()=>v);
 function freshS(){
   const sy=[0,1,2,3,4,5,6,7];for(let i=7;i>0;i--){const j=(Math.random()*(i+1))|0;[sy[i],sy[j]]=[sy[j],sy[i]]}
   return{t:0,cr:[],nid:0,proj:blank(null),pt:TR.map(()=>R(4,10)),hl:blank(0),built:blank(0),wk:blank(0),hwk:blank(0),cnt:blank(30),home:blank(null),site:blank(null),
-    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1),jc:TR.map(()=>[0,0,0,0]),farms:[],fid:0,fwk:blank(0),lad:[],ideo:null,raid:blank(null),rt:TR.map(()=>R(60,120)),alarm:blank(-99),rid:0,stn:blank(0),pq:TR.map(()=>[]),pqT:blank(0),tuns:TR.map(()=>[]),posts:[],poid:0,RM:TR.map(()=>({}))};
+    hist:[],fx:[],lastSample:0,facc:0,chron:[],chronV:0,graves:[],sym:sy.slice(0,NT),tn:TR.map(()=>({})),ms:blank(0),lastDead:blank(''),sc:blank(-99),sn:blank(0),nd:blank(-99),plenty:blank(false),bd:blank(1e9),pk:blank(0),lead:blank(0),house:blank(null),hid:0,deadLead:blank(null),rank:blank(1),jc:TR.map(()=>[0,0,0,0]),farms:[],fid:0,fwk:blank(0),lad:[],ideo:null,raid:blank(null),rt:TR.map(()=>R(60,120)),alarm:blank(-99),rid:0,stn:blank(0),pq:TR.map(()=>[]),pqT:blank(0),tuns:TR.map(()=>[]),posts:[],poid:0,RM:TR.map(()=>({})),arena:null,arenaAt:480,aw:blank(0),glory:blank(-1)};
 }
 function newWorld(){
   gen();
@@ -669,6 +670,13 @@ function sleepSpot(c,H,hd){
 }
 function think(c){
   const cap=mE(c),H=S.home[c.t],ok=H&&H.ok,p=S.proj[c.t],hd=H?hdist(H,c.x,c.y):1e9;
+  const A=S.arena;
+  if(A&&c.ar){
+    if(c.ar===2&&A.ph==='fight'){let b=null,bd=1e9;for(const o of ACH){if(o.dead||o.t===c.t)continue;const d=Math.hypot(o.x-c.x,o.y-c.y);if(d<bd){bd=d;b=o}}
+      c.mode='champ';if(b){c.tx=b.x;c.ty=b.y}c.th=.2;return}
+    c.mode=c.ar===2?'champ':'watch';c.tx=c.ax;c.ty=c.ay;c.th=R(.6,1.2);return}
+  // after the arena, everyone walks straight home on travel rations
+  if(c.ret>S.t&&!c.carry){if(ok&&hd>H.r+1.5){c.mode='return';c.tx=H.x;c.ty=H.y+H.r*.5;return}c.ret=0}
   if(c.carry){
     if(!c.raid&&hd>45){const P=nearPost(c,P=>P.store<POSTCAP,hd*.5);if(P){c.mode='haul';c.hp=P.id;c.tx=P.x;c.ty=floorBelow(P.x,P.y);return}}
     c.hp=0;if(ok){c.mode='haul';c.tx=H.x;c.ty=H.y+H.r*.5;return}c.carry=0}
@@ -752,7 +760,7 @@ function think(c){
 }
 const wayOf=c=>{const w=c.way;if(!w||!w.length)return null;const[a,b,r]=c.wr;if(Math.hypot((c.tx-a)/1.5,c.ty-b)>r+3){c.way=null;return null}return w[0]};
 function chooseNext(c,cx,cy){
-  let best=1e9,bx=-1,by=-1;const wy=wayOf(c),gx=c.dto>0?c.dgx:wy?wy[0]:c.tx,gy=c.dto>0?c.dgy:wy?wy[1]:c.ty,tcx=gx|0,tcy=gy|0,dp=c.mode==='home'&&!S.home[c.t]?.ok||c.raid?1:DIGPEN;   // on the trek they tunnel on purpose
+  let best=1e9,bx=-1,by=-1;const wy=wayOf(c),gx=c.dto>0?c.dgx:wy?wy[0]:c.tx,gy=c.dto>0?c.dgy:wy?wy[1]:c.ty,tcx=gx|0,tcy=gy|0,dp=c.mode==='home'&&!S.home[c.t]?.ok||c.raid||c.ar||c.ret>S.t?1:DIGPEN;   // on the trek they tunnel on purpose
   for(let pass=0;pass<2&&bx<0;pass++)for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
     if(!ox&&!oy)continue;const x=cx+ox,y=cy+oy;if(x<0||y<0||x>=GW||y>=GH)continue;
     const t=type[idx(x,y)];let s=Math.hypot(gx-x-.5,gy-y-.5);
@@ -809,10 +817,11 @@ function step(){
   if(!S.farms){S.farms=[];S.fid=0}for(const f of S.farms)f.tn=0;
   S.RM=TR.map((_,t)=>{const o={},H=S.home[t];if(H&&H.ok)for(const r of H.rooms)if(r.ok)o[rkind(r)]=1;return o});
   if(!S.posts){S.posts=[];S.poid=0;S.stn=blank(0);S.pq=TR.map(()=>[]);S.pqT=blank(0);S.tuns=TR.map(()=>[])}
+  ACH=S.arena?.ph==='fight'?S.cr.filter(c=>c.ar===2&&!c.dead):[];
   const fwk=blank(0),wk=blank(0),hwk=blank(0),wsz=blank(0),cwk=blank(0),owk=blank(0),born=[],se=blank(0);for(const c of S.cr)if(c.mode==='storeEat'&&c.sleep<=0)se[c.t]++;S.se=se;let n=S.cr.length;S.kf=S.cnt.map(m=>Math.max(0,Math.min(1,(m-15)/45)));
   for(const c of S.cr){
     if(c.dead)continue;
-    const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t],trek=!(H&&H.ok)||!!c.raid;let burn=c.cost*(.45+.55*kk)*(c.lead?.6:1)*(united(c.t)?.9:1)*(S.ideo?.[c.t]===4&&c.age>c.life*.5?.8:1)*(c.age>c.life*.5&&has(c.t,'shrine')?.85:1)*(c.roy&&!c.lead?.7:1);
+    const cap=mE(c),H=S.home[c.t],kk=S.kf[c.t],trek=!(H&&H.ok)||!!c.raid||!!c.ar||c.ret>S.t;let burn=c.cost*(.45+.55*kk)*(c.lead?.6:1)*(united(c.t)?.9:1)*(S.ideo?.[c.t]===4&&c.age>c.life*.5?.8:1)*(c.age>c.life*.5&&has(c.t,'shrine')?.85:1)*(c.roy&&!c.lead?.7:1);
     // on the trek to a new home they live off travel rations: hungry, but nobody starves before the home is built
     if(trek&&c.E<.4*cap)c.E=.4*cap;
     c.age+=dt;c.cool-=dt;c.work=0;
@@ -846,6 +855,8 @@ function step(){
         if(hdist(Ht,c.x,c.y)<25)S.alarm[r.target]=S.t;
         if(hdist(Ht,c.x,c.y)<Ht.r+1.5){if(Ht.store>0){Ht.store--;c.carry=1;r.stolen++}else c.raid=0;c.th=0;stay=true}break}
       case'defend':break;
+      case'return':if(H&&hdist(H,c.x,c.y)<H.r+1.5){c.ret=0;c.th=0;stay=true}break;
+      case'watch':case'champ':if(Math.abs(c.tx-c.x)<1&&Math.abs(c.ty-c.y)<1.2){stay=true;if(c.mode==='watch'&&S.arena?.ph==='fight'&&Math.random()<dt*.15)c.hop=.5}break;
       case'haul':if(c.hp){const P=postById(c.hp);if(!P){c.hp=0;c.th=0;break}
           if(Math.hypot((c.x-P.x)/1.5,c.y-P.y)<P.r+1.5||Math.hypot(c.x-c.tx,c.y-c.ty)<1.5){if(P.store<POSTCAP)P.store++;else addFood(ci);c.hauled++;c.carry=0;c.hp=0;c.th=0;stay=true}break}
         if(atHome){if(c.raid){const r=S.raid?.[c.t];if(r)r.home++;c.raid=0}
@@ -921,6 +932,7 @@ function step(){
       const Hd=S.home[d.t],wall=Hd?.castle?.ok&&Math.hypot(d.x-Hd.x,d.y-Hd.y)<25?1.3:1;
       const lose=r.sz*R(.5,1.5)*zeal(r.t)<d.sz*R(.5,1.5)*zeal(d.t)*1.1*wall*(has(d.t,'barr')?1.2:1)?r:d;kill(lose,'battle');
       if(lose===r){const q=S.raid[r.t];if(q){q.lost++;if(q.lost*2>=q.n)q.back=1}}else{const q=S.raid[r.t];if(q)q.kills++}}}
+  if(S.arena?.ph==='fight'){ACH=S.cr.filter(c=>c.ar===2&&!c.dead);arenaFights(dt)}
   // in hard times the tribe feeds its ruler: a well-fed dwarf close by (usually a bodyguard) shares its food
   for(let t=0;t<NT;t++){const L=ldr(t);if(!L||L.dead||L.E>=.3*mE(L))continue;const cl=mE(L);
     for(const o of S.cr){if(o.t!==t||o===L||o.dead||o.sleep>0||Math.abs(o.x-L.x)>4||Math.abs(o.y-L.y)>4)continue;const oc=mE(o);if(o.E<.55*oc)continue;
@@ -930,6 +942,77 @@ function step(){
   upHomes(dt);upProjects(dt);upFarms(dt);
   if(S.t-S.lastSample>=1){S.lastSample=S.t;sample()}
 }
+
+/* ---------- the Arena of Champions ---------- */
+// every so often all four clans gather in the great cavern. Up to ten champions from each clan fight, clan against clan,
+// until only one clan has champions standing. That clan takes the prize home, and everyone goes back to their lives.
+let ACH=[];   // the champions still standing, refreshed every step (never saved: creatures are saved once, in S.cr)
+const ARENA_X=240,ARENA_Y=122,ARENA_GATHER=60,ARENA_MAX=150,ARENA_FOOD=100;
+const arenaGap=()=>R(480,600);
+function arenaFloor(){
+  const out=[];for(let y=96;y<=152;y++)for(let x=180;x<=300;x++){const i=y*GW+x;if(type[i]===OPEN&&solidAt(x,y+1)&&Math.hypot((x-ARENA_X)/60,(y-ARENA_Y)/30)<1)out.push([x+.5,y+.5])}
+  return out;
+}
+function startArena(why){
+  if(S.arena)return;S.arenaAt=S.t+arenaGap();
+  const live=[];for(let t=0;t<NT;t++)if(S.cnt[t]>=8)live.push(t);
+  if(live.length<2){chron(-1,'The Arena of Champions was called, but too few clans remain to answer it');return}
+  let fl=arenaFloor();
+  if(fl.length<40){carveDisk(ARENA_X,ARENA_Y+10,12);fl=arenaFloor();chron(-1,'The floor of the great cavern was cleared for the Arena')}
+  const mid=fl.filter(([x])=>Math.abs(x-ARENA_X)<14).sort((a,b)=>a[0]-b[0]),out=fl.filter(([x])=>Math.abs(x-ARENA_X)>=18).sort((a,b)=>a[0]-b[0]);
+  const chunk=(a,k)=>{const n=Math.max(1,Math.floor(a.length/NT));return a.length?a.slice(Math.min(a.length-1,k*n),Math.min(a.length,(k+1)*n)):[[ARENA_X,ARENA_Y]]};
+  const order=TR.map((T,t)=>t).sort((a,b)=>TR[a].x-TR[b].x),ch=[],teams={};
+  for(const t of live){const side=order.indexOf(t),n=Math.min(10,Math.floor(S.cnt[t]/4));
+    const pool=S.cr.filter(c=>c.t===t&&!c.lead&&!c.roy&&c.age>ADULT);
+    const pickd=pool.filter(c=>c.job===SOLD).sort((a,b)=>b.sz-a.sz).slice(0,n);
+    if(pickd.length<n)pickd.push(...pool.filter(c=>c.job!==SOLD).sort((a,b)=>b.sz-a.sz).slice(0,n-pickd.length));
+    const cs=chunk(mid,side),ss=chunk(out,side);teams[t]=pickd.length;
+    for(const c of S.cr){if(c.t!==t)continue;const champ=pickd.includes(c),sp=pick(champ?cs:ss);
+      c.ar=champ?2:1;c.ax=sp[0]+R(-.3,.3);c.ay=sp[1];c.sleep=0;c.zx=-1;c.mourn=0;c.th=0;c.raid=0;c.svFor=0;c.sv=0;c.way=null;c.ak=0;
+      if(champ){ch.push(c);log(c,'Chosen as a champion for the Arena of Champions')}}}
+  if(Object.values(teams).filter(n=>n>0).length<2){for(const c of S.cr)c.ar=0;chron(-1,'The Arena of Champions was called, but only one clan had champions to send');return}
+  for(const r of S.raid||[])if(r)for(const c of S.cr)if(c.raid===r.id)c.raid=0;S.raid=blank(null);
+  S.arena={ph:'gather',t0:S.t,teams,start:{...teams},n0:ch.length};
+  chron(-1,`${why||'The horns sounded'}: the Arena of Champions! Every clan marched to the great cavern, and ${andList(Object.entries(teams).filter(([,n])=>n).map(([t,n])=>`${n} ${TR[t].n}`))} stepped forward as champions`);
+}
+function arenaFights(dt){
+  for(let i=0;i<ACH.length;i++){const a=ACH[i];if(a.dead)continue;
+    for(let j=i+1;j<ACH.length;j++){const b=ACH[j];if(b.dead||a.dead||a.t===b.t||Math.abs(a.x-b.x)>1.4||Math.abs(a.y-b.y)>1.4)continue;
+      a.emo=b.emo={k:'!',t:.6};a.dg=b.dg=.2;if(Math.random()>dt*.6)continue;
+      const sa=a.sz*(a.job===SOLD?1.25:1)*zeal(a.t)*R(.5,1.5),sb=b.sz*(b.job===SOLD?1.25:1)*zeal(b.t)*R(.5,1.5),lose=sa<sb?a:b,win=lose===a?b:a;
+      kill(lose,'arena');if(S.arena)S.arena.lk=S.t;win.ak=(win.ak||0)+1;log(win,`Felled ${lose.name} of the ${TR[lose.t].n} in the arena`);burst(lose.x,lose.y,'#e04848',6);
+      for(const o of S.cr)if(o.ar===1&&Math.abs(o.x-lose.x)<40&&Math.random()<.3)o.emo={k:o.t===lose.t?'tear':'note',t:1.5}}}
+}
+function upArena(){
+  if(S.arenaAt==null){S.arenaAt=S.t+arenaGap();S.aw=blank(0);S.glory=blank(-1)}
+  const A=S.arena;
+  if(!A){if(S.t>=S.arenaAt)startArena();return}
+  const champs=S.cr.filter(c=>c.ar===2&&!c.dead),alive=blank(0);for(const c of champs)alive[c.t]++;A.alive=alive;
+  if(A.ph==='gather'){
+    const ready=champs.every(c=>Math.hypot(c.x-c.ax,c.y-c.ay)<4);
+    if(ready||S.t-A.t0>ARENA_GATHER){A.ph='fight';A.t1=S.t;chron(-1,`The champions faced each other in the great cavern, and the Arena of Champions began`)}
+    return}
+  const teams=alive.map((n,t)=>[n,t]).filter(([n])=>n>0);
+  if(teams.length>1&&S.t-A.t1<ARENA_MAX&&S.t-(A.lk??A.t1)<30)return;
+  // the last clan standing wins together; if time runs out, the clan with the most champions left wins
+  teams.sort((a,b)=>b[0]-a[0]);const w=teams.length&&(teams.length===1||teams[0][0]>teams[1][0])?teams[0][1]:-1;
+  const fell=A.n0-champs.length,best=champs.filter(c=>c.ak).sort((a,b)=>b.ak-a.ak)[0];
+  if(w>=0){const H=S.home[w];if(H)H.store+=ARENA_FOOD;S.aw[w]++;S.glory[w]=S.t+240;
+    const sv=champs.filter(c=>c.t===w);for(const c of sv){c.champ=(c.champ||0)+1;log(c,'Won the Arena of Champions with their clan');c.emo={k:'note',t:3};c.hop=1}
+    for(const c of S.cr)if(c.t===w&&!c.dead){c.emo={k:'note',t:2.5};c.hop=.8}
+    const L=ldr(w);if(L)log(L,'Saw the clan win the Arena of Champions');
+    chron(w,`The ${TR[w].n} won the Arena of Champions with ${sv.length} of ${A.start[w]} champions standing. They carried home ${ARENA_FOOD} food, and the glory will spur them on for days${best?`. ${best.name} of the ${TR[best.t].n} felled the most, ${best.ak}`:''}`);
+  }else chron(-1,`The Arena of Champions ended with no clan victorious. ${fell} champions fell`);
+  // a feast for every clan before the long walk home
+  for(const c of S.cr)if(c.ar){c.ar=0;c.mode='';c.th=0;c.way=null;c.E=Math.max(c.E,.85*mE(c));c.ret=S.t+180;c.tired=0}
+  chron(-1,'The clans feasted together in the great cavern, then went their separate ways home');
+  S.arena=null;S.arenaAt=S.t+arenaGap();
+}
+const mmss=t=>{t=Math.max(0,Math.ceil(t));return`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`};
+function arenaLine(){const A=S.arena;
+  if(!A)return`Arena of Champions in ${mmss((S.arenaAt??0)-S.t)}`;
+  if(A.ph==='gather')return'Arena of Champions: the clans are gathering';
+  return'Arena of Champions: '+TR.map((T,t)=>A.start[t]?`${T.n} ${A.alive?.[t]??A.start[t]}`:'').filter(Boolean).join(' · ')}
 
 /* ---------- god tools ---------- */
 const RAD={cavein:12,carve:9,feast:22,plague:18};
@@ -1132,6 +1215,7 @@ function draw(){
     for(const i of S.lad){if(!ladAt[i])continue;const x=i%GW,y=(i/GW)|0;if(x<x0||x>x1||y<y0||y>y1)continue;
       ctx.moveTo(x+.25,y);ctx.lineTo(x+.25,y+1);ctx.moveTo(x+.75,y);ctx.lineTo(x+.75,y+1);ctx.moveTo(x+.25,y+.35);ctx.lineTo(x+.75,y+.35);ctx.moveTo(x+.25,y+.85);ctx.lineTo(x+.75,y+.85)}
     ctx.stroke();ctx.lineCap='round'}
+  if(S.arena){ctx.strokeStyle='#ffd84a';ctx.lineWidth=lw;ctx.setLineDash([2,1.5]);ctx.globalAlpha=.8;ctx.beginPath();ctx.ellipse(ARENA_X,ARENA_Y+12,16,9,0,0,TAU);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
   // castles and outpost watchtowers, standing in front of the ladders and behind the dwarves
   for(let t=0;t<NT;t++){const H=S.home[t];if(H&&H.ok&&H.castle&&H.x+20>x0&&H.x-20<x1)drawCastle(ctx,H,t,s,sc)}
   for(const P of S.posts||[])if(P.x>x0-4&&P.x<x1+4&&P.y>y0-6&&P.y<y1+6)drawPost(ctx,P,s,sc);
@@ -1206,6 +1290,7 @@ function draw(){
       chip(ctx,H?(H.ok?`${tname(t)} · ${H.store} food`:`${tname(t)} building home`):`${tname(t)} home site`,sx,sy,TR[t].c,d)}
     const p=S.proj[t];if(p&&S.wk[t]){const[fx,fy]=frontOf(p);chip(ctx,`${p.name} · ${S.wk[t]} digging`,(fx-vx)*s,(fy-vy)*s-(TUN_R+3)*s-6*d,TR[t].c,d)}
   }
+  if(S.arena||S.arenaAt-S.t<60){ctx.font=`800 ${15*d}px Nunito,sans-serif`;chip(ctx,arenaLine(),cv.width/2,26*d,'#ffd84a',d);ctx.font=`800 ${12*d}px Nunito,sans-serif`}
   if(sel&&!sel.dead&&inV(sel)&&sc>=2){chip(ctx,sel.name,(sel.x-vx)*s,(sel.y-vy)*s+Math.max(2.2*s,16*d)+8*d,'#fff',d)}
   if(tool&&hover){ctx.setTransform(s,0,0,s,-vx*s,-vy*s);ctx.strokeStyle='rgba(255,255,255,.9)';ctx.setLineDash([4/s,3/s]);ctx.lineWidth=2/s;ctx.beginPath();ctx.arc(hover.x,hover.y,RAD[tool],0,TAU);ctx.stroke();ctx.setLineDash([])}
 }
@@ -1225,6 +1310,9 @@ function doing(c){
     case'room':{const rm=H&&H.rooms[H.rooms.length-1];return`Carving a ${rm?RK[rkind(rm)].n:'new room'}`}case'build':return`Digging the ${S.proj[c.t]?.name||'big tunnel'}`;
     case'tend':return'Tending the mushroom farm';case'farmbuild':return'Building a farm';
     case'court':return roomOf(H,'throne')?(c.lead?'Holding court in the throne room':'Lounging in the throne room with the royal family'):'Holding court at home';
+    case'return':return'Walking home from the Arena of Champions';
+    case'watch':return S.arena?.ph==='fight'?'Cheering in the Arena of Champions':'Heading to the Arena of Champions';
+    case'champ':return S.arena?.ph==='fight'?'Fighting in the Arena of Champions':'Marching into the arena as a champion';
     case'pave':return'Lining the walls with cobblestone';case'castle':return`Raising the ${TR[c.t].n} castle`;
     case'outpost':return`Building the outpost in ${postById(c.po)?.name||'the wilds'}`;case'postEat':return'Eating from an outpost store';
     case'serve':{const r=byId(c.svFor);return r?(c.sv?`Bringing a meal to ${r.lead?rtitle(c.t)+' ':''}${r.name}`:`Fetching a meal for ${r.lead?rtitle(c.t)+' ':''}${r.name}`):'Serving the court'}case'raid':return`Raiding the ${TR[S.raid?.[c.t]?.target]?.n||'enemy'} home`;case'defend':return'Fighting off raiders';case'guard':{const L=ldr(c.t);return L?`Guarding ${rtitle(c.t)} ${L.name}`:'Standing guard'}case'patrol':return'Patrolling the territory';
@@ -1243,7 +1331,7 @@ function updCard(){
   cardEl.classList.toggle('gone',dd);
   $('cnm').textContent=(dd?'In memory of ':'')+c.name;
   const Hs=S.house[c.t],roy=Hs&&c.house===Hs.id;
-  $('csub').textContent=`${c.lead&&!dd?`${rtitle(c.t)} of the ${tname(c.t)}, a ${JOBS[c.job]?.n.toLowerCase()||'dwarf'}`:`${JOBS[c.job]?.n||'Dwarf'} of the ${TR[c.t].n}`}${roy&&!c.lead?`, royal blood (House of ${Hs.name})`:''} · ${dd?'lived to':'age'} ${yrs(c)}`;
+  $('csub').textContent=`${c.champ?`${c.champ>1?c.champ+'× ':''}Arena champion · `:''}${c.lead&&!dd?`${rtitle(c.t)} of the ${tname(c.t)}, a ${JOBS[c.job]?.n.toLowerCase()||'dwarf'}`:`${JOBS[c.job]?.n||'Dwarf'} of the ${TR[c.t].n}`}${roy&&!c.lead?`, royal blood (House of ${Hs.name})`:''} · ${dd?'lived to':'age'} ${yrs(c)}`;
   const e=Math.max(0,Math.min(1,c.E/mE(c))),st=S._st?.[c.t],pa=c.par?S.cr.find(o=>o.id===c.par):null;
   $('cdyn').innerHTML=`<p class="cs">${doing(c)}</p>${c.lead&&!dd&&c.pers!=null?`<p class="cf"><b>Personality:</b> ${IDEO[c.pers].n} · <b>Initiative:</b> ${Math.round(c.init*100)}%${c.pers===S.ideo?.[c.t]?' · <b>uniting the tribe</b>':''}</p>`:''}${dd?'':`<div class="ce">Energy<div class="meter"><i style="width:${(e*100).toFixed(0)}%;background:var(--s${c.t})"></i></div></div>`}
     <div class="ctr">${TRAITS.map(q=>`<span>${q.n} <b>${c[q.k].toFixed(q.f)}</b>${st&&st.n?fmtD(c[q.k],st[q.k]):''}</span>`).join('')}</div>
@@ -1310,7 +1398,7 @@ function raids(t,L){
       chron(t,r.home?`The ${n} raiders came home from the ${vn} with ${r.home} food${r.lost?`, losing ${r.lost} of ${r.n}`:''}${r.kills?`. ${r.kills} ${vn} defenders fell`:''}`
         :`The ${n} raid on the ${vn} ${r.back?'was driven off':'came to nothing'}${r.lost?`. ${r.lost} of ${r.n} raiders fell`:''}${r.kills?`, taking ${r.kills} defenders with them`:''}`)}
     return}
-  if(!I.raid||!L||!S.home[t]?.ok||(S.rt[t]-=1)>0)return;S.rt[t]=R(60,120);
+  if(S.arena||!I.raid||!L||!S.home[t]?.ok||(S.rt[t]-=1)>0)return;S.rt[t]=R(60,120);
   const H=S.home[t];let tg=-1,bd=1e9;
   for(let u=0;u<NT;u++){const Hu=S.home[u];if(u===t||!S.cnt[u]||!Hu?.ok||Hu.store<3)continue;const d=Math.hypot(Hu.x-H.x,Hu.y-H.y);if(d<bd){bd=d;tg=u}}
   if(tg<0)return;
@@ -1334,7 +1422,7 @@ function upCourt(){
       if(b){b.svFor=r.id;b.sv=0;b.th=0;b.svT=S.t+40;taken.add(r.id)}}
   }
 }
-function sample(){upIdeology();upCourt();tidyLadders();const s=stats();upPlenty(s);S._st=s;S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();
+function sample(){upIdeology();upCourt();tidyLadders();upArena();const s=stats();upPlenty(s);S._st=s;S.hist.push(s.map(o=>o.n));if(S.hist.length>900)S.hist.shift();
   if(S.graves.some(g=>g.l<=0))S.graves=S.graves.filter(g=>g.l>0);
   renderTribes(s);renderDrift(s);renderChron();drawChart()}
 function homeLine(i,o){
@@ -1354,12 +1442,12 @@ function renderTribes(s){
   tribesEl.innerHTML=TR.map((T,i)=>{const o=s[i],p=S.proj[i];
     const pct=p?Math.round(p.f/(p.pts.length-1)*100):0;
     const tun=!o.n||!S.home[i]?.ok?'':p?`<div class="st"><b>${p.name}:</b> ${pct}% · ${S.wk[i]} digging · ${S.built[i]} built<div class="meter"><i style="width:${pct}%;background:var(--s${i})"></i></div></div>`:`<div class="st"><b>Big tunnels:</b> ${S.built[i]} built, planning the next</div>`;
-    const L0=o.n&&ldr(i),I0=S.ideo&&IDEO[S.ideo[i]];return`<div class="tribe"><h2>${symSvg(i)}${o.n?tname(i):T.n}</h2>${I0&&o.n?`<div class="st" style="margin-top:2px"><b>${I0.n}</b>${L0&&L0.pers!=null?(L0.pers===S.ideo[i]?' · <b>united</b> behind a like-minded ruler':` · ruler leans ${IDEO[L0.pers].n}, ${Math.round(L0.init*100)}% initiative`):''}${S.raid?.[i]?` · <b>raiding the ${TR[S.raid[i].target].n}</b>`:''}</div>`:''}
+    const L0=o.n&&ldr(i),I0=S.ideo&&IDEO[S.ideo[i]];return`<div class="tribe"><h2>${symSvg(i)}${o.n?tname(i):T.n}</h2>${I0&&o.n?`<div class="st" style="margin-top:2px"><b>${I0.n}</b>${L0&&L0.pers!=null?(L0.pers===S.ideo[i]?' · <b>united</b> behind a like-minded ruler':` · ruler leans ${IDEO[L0.pers].n}, ${Math.round(L0.init*100)}% initiative`):''}${S.raid?.[i]?` · <b>raiding the ${TR[S.raid[i].target].n}</b>`:''}${S.aw?.[i]?` · ${S.aw[i]} arena win${S.aw[i]>1?'s':''}`:''}${S.glory?.[i]>S.t?' · <b>glorious</b>':''}</div>`:''}
     <div class="pop">${o.n}${o.n?'':' <small>extinct</small>'}</div>
     ${o.n&&ldr(i)?(()=>{const L=ldr(i),Hs=S.house[i],h=heirOf(i);return`<div class="nb" style="margin-top:2px">${rtitle(i)} <button class="nm" data-id="${L.id}">${L.name}</button> · House of ${Hs.name}${Hs.n>1?`, ${ord(Hs.n)} ruler`:''}${h?`<br>Heir <button class="nm" data-id="${h.id}">${h.name}</button>`:''}</div>`})():''}
     ${o.n?`<div class="traits">${TRAITS.map(q=>`<span>${q.n} <b>${o[q.k].toFixed(q.f)}</b>${fmtD(o[q.k],BASE[q.k])}</span>`).join('')}</div>${homeLine(i,o)}${jobLine(i)}${tun}
     <div class="nb">${nb('Eldest',o.old,`age ${o.old?yrs(o.old):0}`)}${nb('Most children',o.par,o.par?.kids)}${nb('Best digger',o.dig,`${o.dig?.dug} cells`)}</div>`:'<div class="traits"><span>No survivors</span></div>'}</div>`}).join('');
-  document.getElementById('clock').textContent='Day '+day();
+  document.getElementById('clock').textContent=`Day ${day()} · ${arenaLine()}`;
 }
 let chronV=-1;
 function renderChron(){if(S.chronV===chronV)return;chronV=S.chronV;
@@ -1444,6 +1532,7 @@ fertEl.oninput=()=>setFert(+fertEl.value);
 function setTool(t){tool=tool===t?null:t;for(const b of document.querySelectorAll('.tool'))b.setAttribute('aria-pressed',b.dataset.t===tool);cv.classList.toggle('aim',!!tool)}
 for(const b of document.querySelectorAll('.tool'))b.onclick=()=>setTool(b.dataset.t);
 document.getElementById('reset').onclick=()=>newWorld();
+document.getElementById('arena').onclick=()=>{if(!S.arena){startArena('A god called the clans together');sample()}};
 
 /* ---------- keep the world across page updates ---------- */
 const enc=a=>{let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
