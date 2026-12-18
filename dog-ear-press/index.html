@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Dog-Ear Press</title>
+<meta name="claude:search" content="A cozy pixel-art publishing company simulation game played in portrait on a phone. You hire writers, editors, designers and marketers, decorate an isometric office, and turn manuscripts into bestsellers judged by critics. Similar in spirit to management sims like Game Dev Story-style tycoon games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--red:#9b2d30;--red2:#6e1d21;--paper:#fbf5e8;--paper2:#efe4cf;--ink:#2b1a1a;--teal:#2a8c82;--gold:#f2c230;--muted:#7a6a5a;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--red2);overflow:hidden;overscroll-behavior:none}
+body{font:16px/1.35 "Pixelify Sans",system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+input{font:inherit;font-size:16px;user-select:text;-webkit-user-select:text}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:640px;margin:0 auto;background:var(--red);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud{display:flex;gap:5px;padding:8px 8px 4px;align-items:stretch}
+.pill{background:var(--ink);color:#fff;padding:5px 8px;display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:15px;box-shadow:inset 0 -3px 0 rgba(255,255,255,.08)}
+.pill b{font-weight:600}
+.pill small{font-size:13px;color:#d8c9b5}
+#date{flex:1 1 auto;justify-content:flex-start}
+#money b{color:#9be89b}#fans b{color:#ffb3c1}#rp b{color:var(--gold)}
+#speed{background:var(--gold);color:var(--ink);border:0;min-width:46px;min-height:36px;font-weight:700;box-shadow:inset -3px -3px 0 rgba(0,0,0,.2)}
+#ticker{color:#fbe3c8;font-size:14px;padding:2px 10px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:24px}
+#ticker b{color:var(--gold);font-weight:600}
+#stage{flex:1 1 auto;position:relative;min-height:180px;background:#2a1a1b;border-top:4px solid var(--ink);border-bottom:4px solid var(--ink)}
+#cv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:manipulation}
+#placebar{position:absolute;left:8px;right:8px;top:8px;font-size:14px;background:var(--paper);border:3px solid var(--ink);padding:8px 10px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+#placebar[hidden]{display:none}
+#toast{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:6px 12px;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+#status{background:var(--paper);padding:10px 12px;max-height:32dvh;overflow:auto}
+#nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px}
+#nav button{background:var(--paper);border:3px solid var(--ink);min-height:48px;font-size:14px;font-weight:600;padding:2px;box-shadow:inset -3px -3px 0 var(--paper2)}
+#nav button:active,.btn:active,.opt:active{transform:translateY(2px)}
+.btn{background:var(--teal);color:#fff;border:3px solid var(--ink);box-shadow:inset -3px -3px 0 rgba(0,0,0,.25),inset 3px 3px 0 rgba(255,255,255,.2);padding:8px 12px;min-height:44px;font-weight:600}
+.btn.alt{background:var(--paper2);color:var(--ink)}
+.btn.warn{background:#b8433f}
+.btn.gold{background:var(--gold);color:var(--ink)}
+.btn[disabled]{background:#b9b0a3;color:#efe8dc;box-shadow:none}
+.btn.big{width:100%;font-size:18px;min-height:54px}
+.btn.sm{min-height:38px;padding:4px 10px;font-size:14px}
+h3{margin:12px 0 6px;font-size:17px}
+h3:first-child{margin-top:0}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{background:var(--paper2);padding:2px 7px;font-size:14px;border-left:4px solid var(--c,#999)}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:6px 0 4px}
+.phases span{font-size:13px;text-align:center;padding:2px 0;background:var(--paper2);color:var(--muted)}
+.phases span.on{background:var(--ink);color:#fff}
+.phases span.done{background:#cfe7d9;color:#2a6b4f}
+.bar{height:10px;background:#e3d8c3;border:2px solid var(--ink)}
+.bar i{display:block;height:100%;background:var(--teal)}
+.sbar{height:7px;background:#e3d8c3;flex:1}
+.sbar i{display:block;height:100%}
+.shelf{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;font-size:14px;margin-top:4px}
+.shelf .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet{position:fixed;inset:0;background:rgba(20,8,8,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+#sheet[hidden]{display:none}
+.sheet-in{background:var(--paper);width:100%;max-width:640px;max-height:90dvh;display:flex;flex-direction:column;border:4px solid var(--ink);border-bottom:0;padding-bottom:env(safe-area-inset-bottom);animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet-in>header{display:flex;align-items:center;justify-content:space-between;background:var(--red);color:#fff;padding:6px 6px 6px 12px}
+.sheet-in>header h2{margin:0;font-size:20px}
+#sh-close{background:var(--paper);color:var(--ink);border:3px solid var(--ink);width:44px;height:44px;font-weight:700}
+#sh-body{overflow:auto;padding:12px;flex:1}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+.opt{background:var(--paper2);border:3px solid var(--ink);min-height:48px;padding:4px 6px;font-size:15px;line-height:1.15;position:relative}
+.opt small{display:block;font-size:13px;color:var(--muted)}
+.opt.on{background:var(--gold)}
+.opt[disabled]{opacity:.45}
+.hot{position:absolute;top:-8px;right:-4px;background:#d8432f;color:#fff;font-size:12px;padding:0 4px}
+.card{background:#fff;border:3px solid var(--ink);padding:8px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%}
+.card .face{width:44px;height:48px;image-rendering:pixelated;background:#e9dcc6;flex:none;border:2px solid var(--ink)}
+.card .main{flex:1}
+.stl{display:grid;grid-template-columns:5.6em minmax(0,1fr) 2.4em;gap:3px 6px;align-items:center;font-size:14px;margin-top:4px}
+.stl .n{text-align:right;font-weight:600}
+.critic{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--ink);padding:8px;margin-bottom:6px;opacity:0;transform:translateY(6px);transition:all .3s}
+.critic.on{opacity:1;transform:none}
+.critic .sc{font-size:30px;font-weight:700;width:44px;text-align:center}
+.critic q{font-size:14px;color:var(--muted);display:block}
+.reveal{opacity:0;transition:opacity .3s}.reveal.on{opacity:1}
+.total{font-size:40px;font-weight:700;text-align:center;margin:8px 0 2px}
+.banner{background:var(--gold);border:3px solid var(--ink);padding:6px 10px;text-align:center;font-weight:600;margin:6px 0}
+.field{width:100%;border:3px solid var(--ink);padding:8px;background:#fff;min-height:44px}
+.list{display:grid;gap:6px}
+.li{background:#fff;border:3px solid var(--ink);padding:8px;display:flex;gap:8px;justify-content:space-between;align-items:center}
+.li .d{flex:1}
+p{margin:6px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="pill" id="date"><b id="d-date">Y1 Jan W1</b></div>
+    <div class="pill" id="money"><b id="d-money">$0</b></div>
+    <div class="pill" id="fans"><small>Fans</small><b id="d-fans">0</b></div>
+    <div class="pill" id="rp"><small>RP</small><b id="d-rp">0</b></div>
+    <button id="speed" aria-label="Game speed">1x</button>
+  </header>
+  <div id="ticker">Welcome to Dog-Ear Press.</div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="placebar" hidden><span id="pb-text">Tap a glowing tile</span><button class="btn sm alt" id="pb-cancel" style="flex:none">Cancel</button></div>
+    <div id="toast"></div>
+  </div>
+  <section id="status"></section>
+  <nav id="nav">
+    <button data-nav="book">Book</button>
+    <button data-nav="staff">Staff</button>
+    <button data-nav="hire">Hire</button>
+    <button data-nav="shop">Shop</button>
+    <button data-nav="lab">Lab</button>
+    <button data-nav="more">More</button>
+  </nav>
+</div>
+<div id="sheet" hidden><div class="sheet-in"><header><h2 id="sh-title"></h2><button id="sh-close" aria-label="Close">X</button></header><div id="sh-body"></div></div></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const R=Math.random, rint=(a,b)=>Math.floor(a+R()*(b-a+1)), pick=a=>a[Math.floor(R()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const money=n=>(n<0?'-$':'$')+Math.abs(Math.round(n)).toLocaleString('en-US');
+const compact=n=>{n=Math.round(n);return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':n>=1e3?(n/1e3).toFixed(1)+'k':String(n)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- data ---------- */
+const STATS=['wri','cre','edi','des','mkt'];
+const STATN={wri:'Writing',cre:'Creativity',edi:'Editing',des:'Design',mkt:'Marketing'};
+const STATC={wri:'#3f73c9',cre:'#9150c8',edi:'#2a9d6f',des:'#d9487f',mkt:'#e3821a'};
+const COMPC={story:'#b98cff',style:'#7fb2ff',appeal:'#ff8fbd',hype:'#ffb24d'};
+const ROLES=[{n:'Writer',s:['wri','cre'],ph:0},{n:'Editor',s:['edi'],ph:1},{n:'Designer',s:['des'],ph:2},{n:'Marketer',s:['mkt'],ph:3}];
+const PHASES=[{n:'Drafting',share:.45},{n:'Editing',share:.2},{n:'Cover art',share:.17},{n:'Marketing',share:.18}];
+const GENRES=[
+ {id:'romance',n:'Romance',rp:0,a:['Tender','Stolen','Summer','Reckless','Secret','Midnight','Sweet'],w:['Kiss','Heart','Promise','Duke','Bakery','Vow','Letters']},
+ {id:'mystery',n:'Mystery',rp:0,a:['Silent','Locked','Crooked','Last','Hidden','Seventh'],w:['Key','Ledger','Witness','Manor','Alibi','Clock']},
+ {id:'selfhelp',n:'Self-help',rp:0,a:['Tiny','Calm','Bold','Simple','Better','Morning'],w:['Habits','Mind','Minutes','Yes','Focus','Rituals']},
+ {id:'kids',n:"Children's",rp:0,a:['Brave','Sleepy','Little','Wobbly','Giggly','Busy'],w:['Badger','Dragon','Moon','Teapot','Tugboat','Socks']},
+ {id:'fantasy',n:'Fantasy',rp:10,a:['Ember','Hollow','Sunken','Shattered','Iron','Starlit'],w:['Crown','Throne','Mage','Forest','Blade','Gate']},
+ {id:'scifi',n:'Sci-fi',rp:10,a:['Quantum','Orbital','Red','Distant','Neon','Last'],w:['Signal','Colony','Engine','Station','Drift','Protocol']},
+ {id:'thriller',n:'Thriller',rp:12,a:['Dead','Cold','Black','Final','Burning','Zero'],w:['Hour','Target','Code','Asset','Line','Witness']},
+ {id:'horror',n:'Horror',rp:12,a:['Hungry','Pale','Rotten','Whispering','Crawling','Empty'],w:['House','Well','Doll','Dark','Attic','Hymn']},
+ {id:'memoir',n:'Memoir',rp:15,a:['Unlikely','Ordinary','Borrowed','Long','Quiet','Stubborn'],w:['Life','Road','Summers','Kitchen','Years','Truths']},
+ {id:'poetry',n:'Poetry',rp:15,a:['Salt','Paper','Blue','Small','Wild','Late'],w:['Psalms','Rivers','Birds','Hours','Lanterns','Weather']},
+ {id:'cookbook',n:'Cookbook',rp:18,a:['Smoky','Golden','Weeknight','Crispy','Humble','Sunday'],w:['Suppers','Bowls','Bakes','Pantry','Feasts','Noodles']},
+ {id:'comics',n:'Graphic novel',rp:20,a:['Mega','Cosmic','Rogue','Turbo','Pixel','Atomic'],w:['Squad','Kid','Knight','Punch','Cat','Patrol']}
+];
+const FORMATS=[
+ {id:'paperback',n:'Paperback',rp:0,net:4,sales:1,cost:1},
+ {id:'ebook',n:'Ebook',rp:0,net:3.2,sales:1.2,cost:.6},
+ {id:'hardcover',n:'Hardcover',rp:8,net:7,sales:.75,cost:1.3},
+ {id:'audio',n:'Audiobook',rp:15,net:6,sales:.9,cost:1.5},
+ {id:'illus',n:'Illustrated',rp:18,net:6.5,sales:.85,cost:1.4}
+];
+// hidden genre x format chemistry: 0 poor, 1 ok, 2 good, 3 great  [pb, eb, hc, au, il]
+const COMBO={romance:[3,3,1,2,0],mystery:[3,2,2,3,0],selfhelp:[1,2,2,3,0],kids:[1,0,2,2,3],fantasy:[2,1,3,2,2],scifi:[2,3,1,2,1],thriller:[3,2,1,3,0],horror:[3,2,1,2,2],memoir:[1,1,3,3,0],poetry:[1,0,2,2,3],cookbook:[0,0,3,0,3],comics:[1,2,1,0,3]};
+const COMBON=['Poor match','Decent match','Good match','Great match!'];
+const COMBOM=[.72,.95,1.08,1.2];
+const SIZES=[{id:'novella',n:'Novella',wk:8,cost:1000,sales:1,rp:0},{id:'novel',n:'Novel',wk:14,cost:3000,sales:1.9,rp:12},{id:'epic',n:'Epic',wk:22,cost:8000,sales:3.2,rp:30}];
+const CRITICS=[{n:'Ink Weekly',fav:'style'},{n:'The Bookworm',fav:'story'},{n:'Cover to Cover',fav:'appeal'},{n:'Marge Margin',fav:'all'}];
+const QUOTES=[[],["Put it down. Gently. Forever.","I've read better cereal boxes.","A doorstop with ambitions."],["Fine for a long train ride.","It exists. Mostly harmless.","Some nice moments, lost in the fog."],["A solid, satisfying read.","Kept me up past bedtime.","Charming and confident."],["Hard to put down!","A real page-turner.","This one will be lent and never returned."],["A masterpiece. Clear your shelf.","Instant classic.","I wept. Then I bought five copies."]];
+const FURN={
+ shelf:{n:'Bookshelf',cost:800,d:'+20% Writing & Creativity at nearby desks',boost:{wri:.2,cre:.2}},
+ plant:{n:'Fern',cost:300,d:'Nearby staff tire 30% slower',drain:.3},
+ coffee:{n:'Coffee machine',cost:1200,d:'Nearby staff recover twice as fast',rec:1},
+ lamp:{n:'Drafting lamp',cost:600,d:'+25% Design at nearby desks',boost:{des:.25}},
+ board:{n:'Whiteboard',cost:700,d:'+25% Marketing at nearby desks',boost:{mkt:.25}},
+ dict:{n:'Dictionary stand',cost:600,d:'+25% Editing at nearby desks',boost:{edi:.25}},
+ sofa:{n:'Reading sofa',cost:1800,d:'+10% everything nearby, faster recovery',boost:{all:.1},rec:.5},
+ trophy:{n:'Golden Quill',cost:0,d:'Award! +8% everything nearby',boost:{all:.08},award:1}
+};
+const OFFICES=[{n:'Cozy loft',size:6,rent:300,cost:0},{n:'Corner suite',size:7,rent:900,cost:20000},{n:'Whole floor',size:8,rent:2000,cost:75000}];
+const DESKS=[[[1,1],[3,1],[1,3],[3,3]],[[1,1],[3,1],[5,1],[1,3],[3,3],[5,3]],[[1,1],[3,1],[5,1],[1,3],[3,3],[5,3],[1,5],[3,5]]];
+const CHANNELS=[{n:'Job board',cost:300,lo:6,hi:20,d:'Cheap. Mostly beginners.'},{n:'Recruiter',cost:2000,lo:14,hi:34,d:'Experienced professionals.'},{n:'Headhunter',cost:8000,lo:28,hi:55,d:'Top talent from rival houses.',lock:1}];
+const FIRST=['Ada','Ben','Cleo','Dev','Esme','Finn','Gus','Hana','Ivo','June','Kit','Lena','Milo','Nia','Otto','Pia','Quinn','Rosa','Sol','Tess','Uma','Vic','Wren','Yuki','Zane','Bea','Cal','Dot','Eli','Fay','Hugo','Ines','Jude','Lou','Mae','Ned','Ora','Rafi','Suki','Theo'];
+const LAST=['Quill','Page','Binder','Inkley','Folio','Marsh','Penn','Novak','Reed','Leaf','Spine','Hart','Bell','Crane','Vale','Moss','Ward','Ash','Lark','Fable'];
+const HAIR=['#2b1b14','#5a3420','#a0622d','#e2b04a','#c4442d','#1d1d2b','#9a9a9a','#6a3d8f'];
+const SKIN=['#f4c9a0','#e0a878','#b97a50','#8a5534','#5e3a22','#f7d7b8'];
+const SHIRT=['#3d6fb6','#c0392b','#2e9e5b','#8e44ad','#e67e22','#16a085','#2c3e50','#d4a017','#d65a8a'];
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---------- state ---------- */
+let S=null;
+const TPW=5, TPM=20, TPY=240, TICK=500; // ticks per week/month/year, ms per tick at 1x
+const yearOf=t=>Math.floor(t/TPY)+1;
+const year=()=>yearOf(S.tick);
+const grow=()=>Math.pow(1.12,year()-1);
+const expTick=()=>8.5*Math.pow(1.17,year()-1);
+
+function genStaff(lo,hi,role){
+  role=role??rint(0,3);
+  const st={};STATS.forEach(k=>st[k]=rint(lo,hi));
+  const top=Math.max(...STATS.filter(k=>!ROLES[role].s.includes(k)).map(k=>st[k]));
+  ROLES[role].s.forEach(k=>st[k]=Math.max(Math.round(st[k]*1.6+2),top+rint(1,4)));
+  const stamMax=rint(45,70)+Math.floor(lo/2);
+  return {id:S.nid++,name:pick(FIRST)+' '+pick(LAST),role,lvl:1,xp:0,st,stamMax,stam:stamMax,sleep:false,trains:0,
+    hair:pick(HAIR),skin:pick(SKIN),shirt:pick(SHIRT),hs:rint(0,3)};
+}
+const salary=s=>Math.round((120+STATS.reduce((a,k)=>a+s.st[k],0)*4+s.lvl*30)/10)*10;
+const lvlNeed=s=>60+s.lvl*60;
+const title=s=>(s.lvl>=10?'Star ':s.lvl>=6?'Senior ':s.lvl<=2?'Junior ':'')+ROLES[s.role].n;
+
+function newGame(name){
+  S={v:1,name:name||'Dog-Ear Press',money:15000,fans:0,rp:4,tick:0,office:0,speed:1,staff:[],furn:[{t:'plant',x:2,y:1},{t:'shelf',x:0,y:2}],inv:[],
+    project:null,selling:[],books:[],un:{g:['romance','mystery','selfhelp','kids'],f:['paperback','ebook'],z:['novella'],hh:false},
+    combos:{},trend:pick(GENRES).id,neg:0,nid:1,cand:null,ys:{books:0,rev:0,best:0,bestTitle:''},awards:[],pending:null,blurb:false,workshops:0,savedAt:0,over:false,final:false};
+  S.staff.push(genStaff(10,20,0),genStaff(8,18,1),genStaff(8,18,2));
+}
+
+/* ---------- save / load ---------- */
+const KEY='dogear-save-v1';
+let cloud=null, cloudBusy=false, cloudDirty=false, saveT=0;
+function save(){
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{
+    S.savedAt=Date.now();
+    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+    pushCloud();
+  },600);
+}
+async function pushCloud(){
+  if(!cloud)return;
+  if(cloudBusy){cloudDirty=true;return}
+  cloudBusy=true;
+  try{await cloud.set({json:JSON.stringify(S),savedAt:S.savedAt})}catch(e){}
+  cloudBusy=false;
+  if(cloudDirty){cloudDirty=false;pushCloud()}
+}
+function valid(d){return d&&d.v===1&&Array.isArray(d.staff)}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');return valid(d)?d:null}catch(e){return null}}
+async function connectCloud(){
+  try{
+    const c=window.claude; if(!c||!c.use)return;
+    const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    if(!db||!user)return;
+    const id=await user.id(); if(!id)return;
+    const ref=db.doc('data/users/'+id+'/main');
+    const snap=await ref.get();
+    if(snap.exists&&!(snap.metadata&&snap.metadata.fromCache&&!snap.data())){
+      const d=snap.data();
+      if(d&&d.savedAt>(S.savedAt||0)){
+        const s2=JSON.parse(d.json);
+        if(valid(s2)){S=s2;closeSheet(true);modalQ.length=0;placing=null;$('placebar').hidden=true;resize();toast('Loaded your saved company');afterLoad()}
+      }
+    }
+    cloud=ref;
+    if(S.savedAt)pushCloud();
+  }catch(e){}
+}
+
+/* ---------- office geometry ---------- */
+const W=288,H=208;
+const lo=document.createElement('canvas');lo.width=W;lo.height=H;
+const g=lo.getContext('2d');
+const cv=$('cv'),cx2=cv.getContext('2d');
+let O={ox:0,oy:0,n:6},view={s:1,dx:0,dy:0,bx:0,by:0,bw:W,bh:H};
+const N=()=>OFFICES[S.office].size;
+function calcOrigin(){const n=N();O={n,ox:W/2,oy:Math.round((H-(n*16+46))/2)+46}}
+const tileTop=(x,y)=>[O.ox+(x-y)*16,O.oy+(x+y)*8];
+const tileC=(x,y)=>{const[a,b]=tileTop(x,y);return[a,b+8]};
+const desks=()=>DESKS[S.office];
+const deskOf=i=>desks()[i];
+function occupied(x,y){return desks().some(d=>d[0]===x&&d[1]===y)||S.furn.some(f=>f.x===x&&f.y===y)}
+function nearFurn(s){const i=S.staff.indexOf(s),d=deskOf(i);if(!d)return[];return S.furn.filter(f=>Math.max(Math.abs(f.x-d[0]),Math.abs(f.y-d[1]))<=1).map(f=>FURN[f.t])}
+function boost(s,stat){return 1+nearFurn(s).reduce((a,f)=>a+((f.boost&&(f.boost[stat]||f.boost.all))||0),0)}
+function drainMul(s){return nearFurn(s).reduce((a,f)=>a*(1-(f.drain||0)),1)}
+function recRate(s){return 3*(1+nearFurn(s).reduce((a,f)=>a+(f.rec||0),0))}
+
+function resize(){
+  const r=cv.getBoundingClientRect(),dpr=Math.min(3,window.devicePixelRatio||1);
+  cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));
+  calcOrigin();
+  const n=O.n,bw=n*32+16,bh=n*16+58,bx=Math.round(W/2-bw/2),by=O.oy-50;
+  let s=Math.min(cv.width/bw,cv.height/bh);
+  if(Math.floor(s)/s>.86)s=Math.floor(s);
+  view={s,bx,by,bw,bh,dx:Math.round((cv.width-bw*s)/2),dy:Math.round((cv.height-bh*s)/2),dpr};
+}
+new ResizeObserver(resize).observe($('stage'));
+
+/* ---------- pixel drawing ---------- */
+function diamond(cx,cy,hw,hh,c){g.fillStyle=c;for(let r=0;r<hh*2;r++){const d=r<hh?r+1:hh*2-r;const w=Math.round(d*hw/hh);g.fillRect(cx-w,cy-hh+r,w*2,1)}}
+function isoBox(cx,cy,hw,hh,h,ct,cl,cr){
+  g.fillStyle=cl;for(let i=0;i<hw;i++){const ye=cy+Math.floor(i*hh/hw);g.fillRect(cx-hw+i,ye-h,1,h+1)}
+  g.fillStyle=cr;for(let i=0;i<hw;i++){const ye=cy+hh-Math.floor(i*hh/hw);g.fillRect(cx+i,ye-h,1,h+1)}
+  diamond(cx,cy-h,hw,hh,ct);
+}
+const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+// wall column helpers: u = pixels from back corner along the wall, top/bot = heights above floor edge
+function wallRect(side,u0,u1,bot,top,c){g.fillStyle=c;for(let u=u0;u<u1;u++){const px=side<0?O.ox-1-u:O.ox+u;const ye=O.oy+Math.floor((u+1)/2);g.fillRect(px,ye-top,1,top-bot)}}
+const BOOKC=['#c0392b','#2e6db4','#e0a030','#2e9e5b','#8e44ad','#f0e6d0','#d65a8a','#1d4d4f'];
+
+function drawWalls(){
+  const n=O.n,L=n*16,WH=46;
+  for(const side of[-1,1]){
+    const base=side<0?'#7ea3b5':'#93b8c9',wain=side<0?'#5b7f91':'#6c93a5';
+    wallRect(side,0,L,0,WH,base);
+    wallRect(side,0,L,0,13,wain);
+    wallRect(side,0,L,13,14,'#49697a');
+    wallRect(side,0,L,WH-3,WH,'#41606f');
+    wallRect(side,0,L,0,2,'#3a2a24');
+  }
+  // windows on right wall
+  const wins=n>=8?[14,58,102]:n>=7?[16,66]:[14,56];
+  for(const u of wins){
+    wallRect(1,u,u+26,18,40,'#3e5865');
+    wallRect(1,u+1,u+25,19,39,'#bfe6f5');
+    wallRect(1,u+1,u+25,19,25,'#d9f2fb');
+    wallRect(1,u+12,u+14,19,39,'#3e5865');
+    wallRect(1,u+1,u+25,28,29,'#3e5865');
+    wallRect(1,u+4,u+9,33,35,'#ffffff');
+    wallRect(1,u+17,u+21,22,23,'#ffffff');
+    wallRect(1,u,u+26,17,18,'#e9dcc6');
+  }
+  // left wall: poster, corkboard, clock, door
+  wallRect(-1,12,30,20,40,'#2b1a1a');wallRect(-1,13,29,21,39,'#b83a3a');wallRect(-1,16,26,30,36,'#fbf5e8');wallRect(-1,17,25,24,26,'#f2c230');
+  wallRect(-1,40,64,20,36,'#8a5a36');wallRect(-1,41,63,21,35,'#c99a62');
+  wallRect(-1,44,49,25,31,'#fbf5e8');wallRect(-1,52,57,27,33,'#ffd76e');wallRect(-1,58,62,23,28,'#a8d8f0');
+  const cu=n*16-48;
+  wallRect(-1,cu,cu+7,30,37,'#2b1a1a');wallRect(-1,cu+1,cu+6,31,36,'#fbf5e8');wallRect(-1,cu+3,cu+4,33,36,'#2b1a1a');wallRect(-1,cu+3,cu+6,33,34,'#2b1a1a');
+  const du=n*16-26;
+  wallRect(-1,du,du+16,0,33,'#4a2c1c');wallRect(-1,du+1,du+15,0,32,'#8a5a36');wallRect(-1,du+3,du+13,18,29,'#9c6a42');wallRect(-1,du+12,du+14,14,16,'#f2c230');
+}
+function drawFloor(t){
+  const n=O.n;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const[cx,cy]=tileC(x,y);
+    diamond(cx,cy,16,8,(x+y)%2?'#c48552':'#cf9460');
+    rect(cx-1,cy-8,2,1,(x+y)%2?'#b87a49':'#c38855');
+  }
+  // rug under the central desks
+  if(placing){
+    const pulse=.6+.25*Math.sin(t/180);
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      if(occupied(x,y))continue;
+      const near=desks().some((d,i)=>S.staff[i]&&Math.max(Math.abs(d[0]-x),Math.abs(d[1]-y))<=1);
+      g.globalAlpha=pulse;const[cx,cy]=tileC(x,y);diamond(cx,cy,14,7,near?'#ffd23f':'#8ff7da');g.globalAlpha=1;
+    }
+  }
+}
+/* sprites */
+const SPR=[
+ ["..HHHHHH..",".HHHHHHHH.",".HSSSSSSH.",".SSESSESS.",".SSSSSSSS.","..SSMMSS..","...SSSS...",".TTTWWTTT.","TTTTTTTTTT","STTTTTTTTS"],
+ ["..HHHHHH..",".HHHHHHHH.","HHSSSSSSHH","HSSESSESSH","HSSSSSSSSH","HHSSMMSSHH","HH.SSSS.HH",".TTTWWTTT.","TTTTTTTTTT","STTTTTTTTS"],
+ ["...HHHH...","..HHHHHH..",".HHHHHHHH.",".HSSSSSSH.",".SSESSESS.",".SSSSSSSS.","..SSMMSS..",".TTTWWTTT.","TTTTTTTTTT","STTTTTTTTS"],
+ ["..HHHHHH..",".HHHHHHHH.",".HSSSSSSH.",".GEGSSGEG.",".SSSSSSSS.","..SSMMSS..","...SSSS...",".TTTWWTTT.","TTTTTTTTTT","STTTTTTTTS"]
+];
+const sprCache=new Map();
+function shade(hex,f){const n=parseInt(hex.slice(1),16);const r=Math.round(((n>>16)&255)*f),gg=Math.round(((n>>8)&255)*f),b=Math.round((n&255)*f);return'#'+((1<<24)|(r<<16)|(gg<<8)|b).toString(16).slice(1)}
+function sprite(s,sleepy){
+  const k=s.id+'|'+(sleepy?1:0)+'|'+s.hair+s.shirt+s.skin+s.hs;
+  if(sprCache.has(k))return sprCache.get(k);
+  const c=document.createElement('canvas');c.width=10;c.height=10;const x=c.getContext('2d');
+  const pal={H:s.hair,S:s.skin,E:'#2b1a1a',M:shade(s.skin,.75),T:s.shirt,W:'#fbf5e8',G:'#2b1a1a'};
+  SPR[s.hs].forEach((row,r)=>[...row].forEach((ch,col)=>{if(ch==='.')return;let col2=pal[ch];if(sleepy&&ch==='E')col2=shade(s.skin,.7);x.fillStyle=col2;x.fillRect(col,r,1,1)}));
+  if(sleepy){x.fillStyle='#2b1a1a';const er=s.hs===2?4:3;x.fillRect(2,er,2,1);x.fillRect(6,er,2,1)}
+  sprCache.set(k,c);return c;
+}
+function faceURL(s){const c=document.createElement('canvas');c.width=12;c.height=12;const x=c.getContext('2d');x.drawImage(sprite(s,false),1,2);return c.toDataURL()}
+
+function drawDesk(cx,cy,s,t){
+  if(s){
+    const bob=s.bob&&t-s.bob<180?-1:0;
+    const sl=s.sleep;
+    g.drawImage(sprite(s,sl),cx-5,cy-22+bob+(sl?2:0));
+  }else{rect(cx-4,cy-17,8,7,'#3b3b4a');rect(cx-3,cy-16,6,5,'#4d4d60')}
+  isoBox(cx,cy+1,12,6,6,'#b07444','#7d4b28','#93592f');
+  rect(cx-3,cy-13,7,5,'#c8ced6');rect(cx-3,cy-9,7,1,'#8a9099');rect(cx,cy-11,1,1,'#fbf5e8');
+  rect(cx-10,cy-8,4,1,'#fbf5e8');rect(cx-9,cy-9,4,1,'#ece3d0');
+  rect(cx+6,cy-9,2,2,'#e8e0d0');rect(cx+8,cy-8,1,1,'#e8e0d0');
+}
+function drawFurn(f,cx,cy,t){
+  switch(f.t){
+  case'shelf':{
+    isoBox(cx,cy,12,6,24,'#8a5a36','#6b4226','#7c4e2e');
+    for(let i=0;i<12;i++){const yl=cy+Math.floor(i/2),yr=cy+6-Math.floor(i/2);
+      for(let k=0;k<3;k++){if(i%4!==3){rect(cx-12+i,yl-3-k*7-5,1,5,BOOKC[(i*3+k*5)%8]);rect(cx+i,yr-3-k*7-5,1,5,BOOKC[(i*5+k*3+2)%8])}}}
+    break}
+  case'plant':{
+    isoBox(cx,cy,5,3,6,'#b35a35','#8f4426','#a24e2d');diamond(cx,cy-6,4,2,'#4a2c1c');
+    const L=[[-7,-13,4,3,0],[-4,-18,4,5,1],[1,-16,5,3,0],[-1,-23,3,6,1],[3,-20,4,3,1],[-6,-10,3,3,1],[2,-11,5,2,0],[-3,-14,6,3,0]];
+    L.forEach(([x,y,w,h,c])=>rect(cx+x,cy+y,w,h,c?'#5fb35a':'#3f8f4a'));break}
+  case'coffee':{
+    isoBox(cx,cy,9,5,10,'#d4cdc2','#9a948b','#b0a99f');isoBox(cx-1,cy-10,5,3,9,'#3a3a44','#26262e','#30303a');
+    rect(cx-4,cy-16,1,1,'#ff5050');rect(cx+4,cy-13,2,2,'#fbf5e8');
+    const st=Math.floor(t/300)%2;g.globalAlpha=.6;rect(cx+4+st,cy-17,1,2,'#ffffff');rect(cx+5-st,cy-20,1,2,'#ffffff');g.globalAlpha=1;break}
+  case'lamp':{
+    isoBox(cx,cy,4,2,2,'#3a3a44','#26262e','#30303a');rect(cx,cy-24,1,22,'#444450');rect(cx,cy-24,6,1,'#444450');rect(cx+4,cy-25,4,3,'#e8b830');
+    g.globalAlpha=.3;for(let i=0;i<7;i++)rect(cx+5-i/2,cy-22+i,1+i,1,'#fff2a8');g.globalAlpha=1;break}
+  case'board':{
+    rect(cx-7,cy-10,1,10,'#5a5f68');rect(cx+6,cy-10,1,10,'#5a5f68');rect(cx-9,cy-27,18,16,'#7a7f88');rect(cx-8,cy-26,16,14,'#f5f7fa');
+    rect(cx-6,cy-23,8,1,'#d33');rect(cx-6,cy-20,5,1,'#36c');rect(cx-6,cy-17,10,1,'#3a3');rect(cx+3,cy-22,1,6,'#e3821a');rect(cx+3,cy-22,3,1,'#e3821a');break}
+  case'dict':{
+    isoBox(cx,cy,5,3,12,'#7a4a2a','#5e381f','#6c4124');diamond(cx,cy-13,7,3,'#fbf7ee');rect(cx,cy-16,1,6,'#c9bfa9');
+    rect(cx-5,cy-14,3,1,'#9a9080');rect(cx+2,cy-14,3,1,'#9a9080');rect(cx-4,cy-12,3,1,'#9a9080');rect(cx+2,cy-12,3,1,'#9a9080');break}
+  case'sofa':{
+    isoBox(cx-3,cy-3,10,5,13,'#2f8f88','#1f6b66','#277d77');isoBox(cx+2,cy+2,11,5,6,'#3aa59d','#1f6b66','#277d77');
+    rect(cx-2,cy-8,4,3,'#f2c230');break}
+  case'trophy':{
+    isoBox(cx,cy,6,3,10,'#ece3d0','#c9bfa9','#ddd3bd');
+    rect(cx-4,cy-17,8,3,'#f2c230');rect(cx-3,cy-14,6,1,'#d9a520');rect(cx-1,cy-13,2,2,'#d9a520');rect(cx-2,cy-11,4,1,'#f2c230');
+    rect(cx+1,cy-25,2,8,'#fbf5e8');rect(cx+2,cy-27,2,3,'#fbf5e8');rect(cx,cy-22,1,4,'#e9dcc6');break}
+  }
+}
+
+/* ---------- popups & render ---------- */
+const pops=[];
+function pop(s,text,color){
+  const i=S.staff.indexOf(s),d=deskOf(i);if(!d)return;
+  const[cx,cy]=tileC(d[0],d[1]);const now=performance.now();
+  const stack=pops.filter(p=>p.sid===s.id&&now-p.t0<350).length;
+  pops.push({sid:s.id,x:cx+rint(-3,3),y:cy-24,text,color,t0:now+stack*220});
+}
+function render(t){
+  g.fillStyle='#2a1a1b';g.fillRect(0,0,W,H);
+  drawWalls();drawFloor(t);
+  const objs=[];
+  desks().forEach((d,i)=>objs.push({x:d[0],y:d[1],k:'desk',s:S.staff[i]}));
+  S.furn.forEach(f=>objs.push({x:f.x,y:f.y,k:'f',f}));
+  objs.sort((a,b)=>(a.x+a.y)-(b.x+b.y)||a.x-b.x);
+  for(const o of objs){const[cx,cy]=tileC(o.x,o.y);o.k==='desk'?drawDesk(cx,cy,o.s,t):drawFurn(o.f,cx,cy,t)}
+  const c=cx2,v=view;
+  c.imageSmoothingEnabled=false;c.fillStyle='#2a1a1b';c.fillRect(0,0,cv.width,cv.height);
+  c.drawImage(lo,v.bx,v.by,v.bw,v.bh,v.dx,v.dy,v.bw*v.s,v.bh*v.s);
+  const P=(x,y)=>[v.dx+(x-v.bx)*v.s,v.dy+(y-v.by)*v.s];
+  const fs=Math.round(12*v.dpr);
+  c.font=`700 ${fs}px "Pixelify Sans",monospace`;c.textAlign='center';c.lineWidth=Math.max(2,fs/5);c.strokeStyle='#2b1a1a';c.lineJoin='round';
+  // sleeping / idle markers
+  S.staff.forEach((s,i)=>{const d=deskOf(i);if(!d)return;const[cx,cy]=tileC(d[0],d[1]);
+    let txt=null,col='#fff';
+    if(s.sleep){txt='z'.repeat(1+Math.floor(t/400)%3);col='#bfe6f5'}
+    else if(!S.project&&!S.pending&&Math.floor(t/1800+i)%4===0){txt='?';col='#f2c230'}
+    if(txt){const[x,y]=P(cx+5,cy-25-Math.sin(t/300+i)*1.5);c.strokeText(txt,x,y);c.fillStyle=col;c.fillText(txt,x,y)}
+  });
+  for(let i=pops.length-1;i>=0;i--){const p=pops[i],a=(t-p.t0)/1000;if(a>1){pops.splice(i,1);continue}if(a<0)continue;
+    const[x,y]=P(p.x,p.y-a*12);c.globalAlpha=a>.7?(1-a)/.3:1;c.strokeText(p.text,x,y);c.fillStyle=p.color;c.fillText(p.text,x,y);c.globalAlpha=1}
+}
+
+/* ---------- simulation ---------- */
+function msg(html){$('ticker').innerHTML=html}
+let toastT=0;
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2200)}
+
+function work(s,p){
+  const ph=p.phase;let stat,comp;
+  if(ph===0){if(R()<.5){stat='cre';comp='story'}else{stat='wri';comp='style'}}
+  else if(ph===1){stat='edi';comp='style'}else if(ph===2){stat='des';comp='appeal'}else{stat='mkt';comp='hype'}
+  const roleM=ROLES[s.role].ph===ph?1.6:1,tired=s.stam<s.stamMax*.25?.7:1;
+  let amt=Math.max(1,Math.round(s.st[stat]*(.15+R()*.15)*roleM*boost(s,stat)*tired));
+  let fix=0;if(ph===1){fix=Math.min(p.typos,1+Math.floor(s.st.edi/20));p.typos-=fix;amt=Math.max(1,Math.round(amt*.6))}
+  p[comp]+=amt;pop(s,'+'+amt+(fix?' ✓'+fix:''),COMPC[comp]);
+  if(ph===0&&R()<clamp(.32-s.st.edi/300,.05,.32)){p.typos++;pop(s,'typo!','#ff6b6b')}
+  s.stam-=(2+R()*2)*drainMul(s);
+  if(s.stam<=0){s.stam=0;s.sleep=true}
+  s.xp++;if(s.xp>=lvlNeed(s))levelUp(s);
+  if(R()<.025){S.rp++;pop(s,'+1 RP','#f2c230')}
+  s.bob=performance.now();
+}
+function levelUp(s){
+  s.xp=0;s.lvl++;
+  STATS.forEach(k=>s.st[k]+=rint(0,2)+(ROLES[s.role].s.includes(k)?rint(1,2):0));
+  s.stamMax+=3;pop(s,'LEVEL UP!','#ffffff');msg(`<b>${esc(s.name)}</b> reached level ${s.lvl}!`);
+}
+function tick(){
+  const p=S.project;
+  S.staff.forEach(s=>{
+    if(s.sleep){s.stam=Math.min(s.stamMax,s.stam+recRate(s));if(s.stam>=s.stamMax*.7)s.sleep=false;return}
+    if(!p){s.stam=Math.min(s.stamMax,s.stam+recRate(s)*.6);return}
+    if(R()<.55)work(s,p);
+  });
+  if(p){p.prog++;if(p.prog>=p.pt[p.phase]){p.phase++;p.prog=0;if(p.phase>=4)finishBook();else msg(`<b>${PHASES[p.phase].n}</b> begins on “${esc(p.title)}”`)}}
+  S.tick++;
+  if(S.tick%TPW===0)weekly();
+  if(S.tick%TPM===0)monthly();
+  drawStatus();
+}
+function weekly(){
+  const yr=year(),infl=1+.03*(yr-1);
+  for(let i=S.selling.length-1;i>=0;i--){
+    const b=S.selling[i];
+    let w=b.w0*Math.pow(b.decay,b.weeks);if(b.boost>0){w*=1.6;b.boost--}
+    const sold=Math.max(0,Math.round(w*(.9+R()*.2)));
+    const rev=sold*FORMATS.find(f=>f.id===b.format).net*infl;
+    b.copies+=sold;b.rev+=rev;b.last=sold;b.weeks++;S.money+=rev;S.ys.rev+=rev;
+    S.fans+=sold*.08*(b.avg/6);
+    if(b.weeks>=32||(b.weeks>3&&sold<15)){S.selling.splice(i,1);S.books.unshift(b);if(S.books.length>150)S.books.pop();msg(`“${esc(b.title)}” left the shelves after selling <b>${compact(b.copies)}</b> copies.`)}
+  }
+}
+function monthly(){
+  const wages=S.staff.reduce((a,s)=>a+salary(s),0),rent=OFFICES[S.office].rent;
+  S.money-=wages+rent;S.cand=null;
+  if(S.money<0){S.neg++;if(S.neg>=3){S.over=true;queue(()=>showGameOver())}else toast(`In debt! ${3-S.neg} month${S.neg===2?'':'s'} until bankruptcy`)}else S.neg=0;
+  msg(`Paid ${money(wages)} in salaries and ${money(rent)} rent.`);
+  const m=Math.floor(S.tick/TPW/4)%12;
+  if(m===0)yearEnd();
+  else if(m===8)queue(()=>showFair());
+  else if(R()<.28)randomEvent();
+  save();
+}
+function rankOf(w){const r=Math.round(50*Math.exp(-w/(700*grow())));return r<1?1:r}
+
+function startBook(nb){
+  const sz=SIZES.find(z=>z.id===nb.size),fm=FORMATS.find(f=>f.id===nb.format);
+  const cost=Math.round(sz.cost*fm.cost*(1+.1*(year()-1)));
+  if(S.money<cost){toast('Not enough money');return false}
+  S.money-=cost;
+  const total=sz.wk*TPW;
+  const pt=PHASES.map(ph=>Math.max(2,Math.round(total*ph.share)));
+  S.project={title:nb.title,genre:nb.genre,format:nb.format,size:nb.size,phase:0,prog:0,pt,total:pt.reduce((a,b)=>a+b,0),story:0,style:0,appeal:0,hype:0,typos:0,cost};
+  msg(`Work begins on “<b>${esc(nb.title)}</b>”!`);save();return true;
+}
+function finishBook(){
+  const p=S.project;S.project=null;
+  const E=expTick()*p.total;
+  const ci=FORMATS.findIndex(f=>f.id===p.format),combo=COMBO[p.genre][ci];
+  const trend=p.genre===S.trend;
+  const Q=p.story+p.style+p.appeal*1.1-p.typos*4;
+  const r=Math.max(0,Q/(E*.82))*COMBOM[combo]*(trend?1.08:1)*(p.typos===0?1.05:1);
+  const tot=Math.max(1,p.story+p.style+p.appeal),sh={story:p.story/tot,style:p.style/tot,appeal:p.appeal/tot},ex={story:.3,style:.48,appeal:.22};
+  const scores=CRITICS.map(c=>{const b=c.fav==='all'?0:clamp((sh[c.fav]-ex[c.fav])*10,-1.5,1.5);return clamp(Math.round(1+r*4.2+b+(R()*2.2-1.1)),1,10)});
+  const score=scores.reduce((a,b)=>a+b,0);
+  const xp=Math.round(p.total/2);S.staff.forEach(s=>{s.xp+=xp;while(s.xp>=lvlNeed(s))levelUp(s)});
+  S.rp+=Math.max(1,Math.round(score/5));
+  S.pending={...p,scores,score,combo,trend,newCombo:!(p.genre+'|'+p.format in S.combos)};
+  save();queue(()=>showReview(),true);
+}
+function release(){
+  const p=S.pending;if(!p)return;
+  const sz=SIZES.find(z=>z.id===p.size),fm=FORMATS.find(f=>f.id===p.format);
+  const avg=p.score/4;
+  const qm=Math.pow(avg/6,1.7);
+  const hr=p.hype/(expTick()*p.pt[3]);
+  const hm=(.6+.6*Math.min(2.5,hr))*(S.blurb?1.3:1);S.blurb=false;
+  const w0=(450+S.fans*.1)*qm*hm*(p.trend?1.4:1)*sz.sales*fm.sales;
+  const b={id:S.nid++,title:p.title,genre:p.genre,format:p.format,size:p.size,score:p.score,avg,w0,decay:Math.min(.93,.72+avg*.022),weeks:0,copies:0,rev:0,last:0,boost:0,year:year(),hof:p.score>=32};
+  S.selling.push(b);S.combos[p.genre+'|'+p.format]=p.combo;
+  S.ys.books++;if(p.score>S.ys.best){S.ys.best=p.score;S.ys.bestTitle=p.title}
+  S.fans+=Math.round(p.score*p.score*.25*grow());
+  S.pending=null;
+  msg(`“<b>${esc(b.title)}</b>” hits the shops!`);save();
+}
+
+/* ---------- events ---------- */
+function randomEvent(){
+  const gr=grow(),opts=[];
+  if(S.selling.length)opts.push(()=>{const b=pick(S.selling);b.boost=4;showModal('Book club pick!',`<p>A hugely popular book club chose “${esc(b.title)}”. Sales jump for the next 4 weeks.</p>`)});
+  opts.push(()=>{const f=Math.round(rint(150,350)*gr);S.fans+=f;showModal('Going viral',`<p>A reader's gushing video about your list is everywhere. <b>+${compact(f)} fans</b>.</p>`)});
+  opts.push(()=>{S.rp+=3;showModal('Dusty manuscript',`<p>Someone found an old manuscript behind the radiator. Full of ideas. <b>+3 RP</b>.</p>`)});
+  if(S.money>3000)opts.push(()=>{const c=Math.round(500*gr);S.money-=c;showModal('Printer jam',`<p>The printer chewed through a pallet of paper. Repairs cost <b>${money(c)}</b>.</p>`)});
+  opts.push(()=>{const c=Math.round(1500*gr);S.money+=c;showModal('Arts grant',`<p>The city arts council awards you a small grant of <b>${money(c)}</b>.</p>`)});
+  if(!S.blurb){const c=Math.round(1200*gr);opts.push(()=>showModal('A famous blurb?',`<p>A celebrity author offers to write a glowing quote for your next release. Fee: <b>${money(c)}</b>. Your next book gets 30% more hype.</p>`,[{l:`Pay ${money(c)}`,f:()=>{if(S.money<c){toast('Not enough money');return false}S.money-=c;S.blurb=true;toast('Blurb secured!')}},{l:'No thanks',alt:1}]))}
+  queue(pick(opts));
+}
+function showFair(){
+  const c=Math.round(1500*grow());
+  showModal('Autumn book fair',`<p>The big book fair is in town. A booth costs <b>${money(c)}</b> and brings new fans and fresh ideas.</p>`,[
+    {l:`Book a booth (${money(c)})`,f:()=>{if(S.money<c){toast('Not enough money');return false}S.money-=c;const f=Math.round(rint(300,600)*grow());S.fans+=f;S.rp+=4;toast(`+${compact(f)} fans, +4 RP`)}},{l:'Skip it',alt:1}]);
+}
+function yearEnd(){
+  const yr=year()-1,ys=S.ys;
+  let html=`<p>Books published: <b>${ys.books}</b><br>Sales revenue: <b>${money(ys.rev)}</b><br>Best review: <b>${ys.best?ys.best+'/40':'none'}</b>${ys.bestTitle?' for “'+esc(ys.bestTitle)+'”':''}</p>`;
+  if(ys.best>=30){const cash=5000*yr,f=800*yr;S.money+=cash;S.fans+=f;S.inv.push('trophy');S.awards.push({year:yr,title:ys.bestTitle,score:ys.best});
+    html+=`<div class="banner">Golden Quill award for “${esc(ys.bestTitle)}”!</div><p>Prize: ${money(cash)} and +${compact(f)} fans. A trophy is waiting in your Shop storage.</p>`}
+  else html+=`<p class="muted">Score 30+ on a book to win the Golden Quill award.</p>`;
+  S.trend=pick(GENRES).id;const tg=GENRES.find(x=>x.id===S.trend);
+  html+=`<p>Trend for Year ${yr+1}: <b>${tg.n}</b> is hot!</p>`;
+  S.ys={books:0,rev:0,best:0,bestTitle:''};
+  queue(()=>showModal(`Year ${yr} wrap-up`,html));
+  if(yr===20&&!S.final){S.final=true;queue(()=>showFinal())}
+}
+
+/* ---------- modal plumbing ---------- */
+const modalQ=[];let sheetAct=null,sheetLock=false,placing=null;
+function queue(fn,front){front?modalQ.unshift(fn):modalQ.push(fn);if($('sheet').hidden&&!placing)nextModal()}
+function nextModal(){if(modalQ.length&&$('sheet').hidden){const f=modalQ.shift();f()}}
+function openSheet(title,html,act,lock){$('sh-title').textContent=title;$('sh-body').innerHTML=html;$('sh-body').scrollTop=0;sheetAct=act||null;sheetLock=!!lock;$('sh-close').style.visibility=lock?'hidden':'visible';$('sheet').hidden=false}
+function closeSheet(silent){$('sheet').hidden=true;sheetAct=null;sheetLock=false;drawStatus();if(!silent)setTimeout(nextModal,120)}
+$('sh-close').onclick=()=>{if(!sheetLock)closeSheet()};
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'&&!sheetLock)closeSheet()});
+$('sh-body').addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&!el.disabled&&sheetAct)sheetAct(el.dataset.a,el)});
+function showModal(title,html,buttons){
+  buttons=buttons||[{l:'OK'}];
+  openSheet(title,html+`<div class="list" style="margin-top:10px">${buttons.map((b,i)=>`<button class="btn ${b.alt?'alt':''}" data-a="${i}">${esc(b.l)}</button>`).join('')}</div>`,a=>{const b=buttons[+a];if(b.f&&b.f()===false)return;closeSheet()},true);
+}
+
+/* ---------- screens ---------- */
+let nb=null;
+function randTitle(gid){const G=GENRES.find(x=>x.id===gid),A=pick(G.a),Wd=pick(G.w),W2=pick(G.w.filter(w=>w!==Wd));return pick([`The ${A} ${Wd}`,`${A} ${Wd}`,`${Wd} & ${W2}`,`A ${A} ${Wd}`,`The ${Wd}`])}
+function showBook(){
+  if(S.pending)return showReview();
+  if(S.project){openSheet('Current book',`<p>“${esc(S.project.title)}” is in progress. Finish it before starting another.</p>`);return}
+  if(!nb||!S.un.g.includes(nb.genre))nb={genre:S.un.g[0],format:'paperback',size:'novella',title:''};
+  if(!nb.title)nb.title=randTitle(nb.genre);
+  const ci=FORMATS.findIndex(f=>f.id===nb.format),key=nb.genre+'|'+nb.format,known=key in S.combos;
+  const sz=SIZES.find(z=>z.id===nb.size),fm=FORMATS[ci],cost=Math.round(sz.cost*fm.cost*(1+.1*(year()-1)));
+  const html=`
+   <h3>Genre</h3><div class="opts">${GENRES.map(x=>{const un=S.un.g.includes(x.id);return `<button class="opt ${nb.genre===x.id?'on':''}" data-a="g:${x.id}" ${un?'':'disabled'}>${x.n}${un?'':'<small>Locked in Lab</small>'}${S.trend===x.id?'<span class="hot">HOT</span>':''}</button>`}).join('')}</div>
+   <h3>Format</h3><div class="opts">${FORMATS.map(f=>{const un=S.un.f.includes(f.id);const k=nb.genre+'|'+f.id;return `<button class="opt ${nb.format===f.id?'on':''}" data-a="f:${f.id}" ${un?'':'disabled'}>${f.n}<small>${un?(k in S.combos?COMBON[S.combos[k]]:'Match: ?'):'Locked'}</small></button>`}).join('')}</div>
+   <p class="muted">${known?`Past experience: <b>${COMBON[S.combos[key]]}</b>`:'You have not tried this pairing yet. Publish to find out how well it works.'}</p>
+   <h3>Length</h3><div class="opts">${SIZES.map(z=>{const un=S.un.z.includes(z.id);return `<button class="opt ${nb.size===z.id?'on':''}" data-a="z:${z.id}" ${un?'':'disabled'}>${z.n}<small>${un?z.wk+' weeks':'Locked'}</small></button>`}).join('')}</div>
+   <h3>Title</h3><div class="row"><input class="field" id="nb-title" maxlength="40" value="${esc(nb.title)}"><button class="btn alt" data-a="reroll" style="flex:none">New idea</button></div>
+   <div style="margin-top:12px"><button class="btn big" data-a="start" ${S.money<cost?'disabled':''}>Start writing · ${money(cost)}</button></div>`;
+  openSheet('New book',html,(a)=>{
+    const ti=$('nb-title');if(ti)nb.title=ti.value.trim()||nb.title;
+    if(a==='reroll'){nb.title=randTitle(nb.genre);return showBook()}
+    if(a==='start'){if(startBook(nb)){nb.title='';closeSheet()}return}
+    const[k,v]=a.split(':');
+    if(k==='g'){nb.genre=v;nb.title=randTitle(v)}if(k==='f')nb.format=v;if(k==='z')nb.size=v;
+    showBook();
+  });
+}
+const faceCache=new Map();
+function face(s){const k=s.id+s.hair+s.shirt+s.skin+s.hs;if(!faceCache.has(k))faceCache.set(k,faceURL(s));return faceCache.get(k)}
+function statRows(s,train){
+  return `<div class="stl">${STATS.map(k=>`<span>${STATN[k]}</span><div class="sbar"><i style="width:${Math.min(100,s.st[k])}%;background:${STATC[k]}"></i></div><span class="n">${s.st[k]}</span>${train?`<span></span><button class="btn sm" data-a="tr:${k}" style="grid-column:2/4">Train ${STATN[k]} · ${money(trainCost(s))}</button>`:''}`).join('')}</div>`;
+}
+const trainCost=s=>Math.round(400*(1+.25*s.trains)*grow());
+function showStaff(){
+  const free=desks().length-S.staff.length;
+  const html=S.staff.map(s=>`<button class="card" data-a="s:${s.id}"><img class="face" src="${face(s)}" alt=""><div class="main"><div class="row"><b>${esc(s.name)}</b><span class="muted">Lv ${s.lvl}</span></div><div class="muted">${title(s)} · ${money(salary(s))}/mo · ${s.sleep?'Napping':'Energy '+Math.round(s.stam/s.stamMax*100)+'%'}</div>${statRows(s)}</div></button>`).join('')
+   +`<p class="muted">${free>0?`${free} empty desk${free>1?'s':''}. Use Hire to fill ${free>1?'them':'it'}.`:'All desks are taken. A bigger office (Shop) holds more staff.'}</p>`;
+  openSheet(`Staff (${S.staff.length}/${desks().length})`,html,a=>{const id=+a.split(':')[1];showStaffDetail(id)});
+}
+function showStaffDetail(id,confirmFire){
+  const s=S.staff.find(x=>x.id===id);if(!s)return showStaff();
+  const fb=nearFurn(s).map(f=>f.n);
+  const html=`<div class="row" style="justify-content:flex-start;gap:12px"><img class="face" src="${face(s)}" style="width:64px;height:64px;image-rendering:pixelated;border:3px solid var(--ink);background:#e9dcc6" alt=""><div><b style="font-size:18px">${esc(s.name)}</b><div class="muted">${title(s)} · Level ${s.lvl}</div><div class="muted">Salary ${money(salary(s))}/mo</div></div></div>
+   <div class="stl" style="margin-top:8px"><span>Energy</span><div class="sbar"><i style="width:${s.stam/s.stamMax*100}%;background:#e0b030"></i></div><span class="n">${Math.round(s.stam)}</span><span>Next level</span><div class="sbar"><i style="width:${s.xp/lvlNeed(s)*100}%;background:#888"></i></div><span class="n">${Math.round(s.xp/lvlNeed(s)*100)}%</span></div>
+   <p class="muted">Strongest in the ${PHASES[ROLES[s.role].ph].n.toLowerCase()} phase. ${fb.length?'Nearby: '+fb.join(', ')+'.':'No furniture next to this desk yet.'}</p>
+   <h3>Skills & training</h3>${statRows(s,true)}
+   <div class="list" style="margin-top:12px"><button class="btn alt" data-a="back">Back to staff</button><button class="btn warn" data-a="${confirmFire?'fire2':'fire'}">${confirmFire?'Tap again to let '+esc(s.name.split(' ')[0])+' go':'Let go'}</button></div>`;
+  openSheet(s.name.split(' ')[0],html,a=>{
+    if(a==='back')return showStaff();
+    if(a==='fire')return showStaffDetail(id,true);
+    if(a==='fire2'){S.staff=S.staff.filter(x=>x!==s);toast(`${s.name} cleared their desk`);save();return showStaff()}
+    if(a.startsWith('tr:')){const k=a.slice(3),c=trainCost(s);if(S.money<c){toast('Not enough money');return}
+      S.money-=c;const gain=rint(3,6)+(ROLES[s.role].s.includes(k)?1:0);s.st[k]+=gain;s.trains++;toast(`${STATN[k]} +${gain}`);save();drawHud();showStaffDetail(id)}
+  });
+}
+function showHire(){
+  const free=desks().length-S.staff.length;
+  if(free<=0){openSheet('Hire',`<p>Every desk is taken. Upgrade your office in the Shop, or let someone go.</p><button class="btn" data-a="shop">Go to Shop</button>`,()=>showShop());return}
+  if(S.cand){
+    const html=`<p class="muted">Pick someone to hire. Candidates leave at the end of the month.</p>`+S.cand.map((s,i)=>`<div class="card"><img class="face" src="${face(s)}" alt=""><div class="main"><div class="row"><b>${esc(s.name)}</b><span class="muted">${ROLES[s.role].n}</span></div><div class="muted">${money(salary(s))}/mo · Energy ${s.stamMax}</div>${statRows(s)}<button class="btn sm" data-a="h:${i}" style="margin-top:6px;width:100%">Hire ${esc(s.name.split(' ')[0])}</button></div></div>`).join('')+(S.cand.length?'':'<p>Everyone has been hired.</p>')+`<button class="btn alt" data-a="new" style="width:100%">Search again</button>`;
+    openSheet('Candidates',html,a=>{
+      if(a==='new'){S.cand=null;return showHire()}
+      const s=S.cand[+a.split(':')[1]];S.cand.splice(S.cand.indexOf(s),1);S.staff.push(s);toast(`${s.name} joins the team!`);save();
+      if(desks().length-S.staff.length<=0){closeSheet()}else showHire();
+    });return;
+  }
+  const html=`<p class="muted">${free} empty desk${free>1?'s':''}. Pick where to look for talent.</p>`+CHANNELS.map((c,i)=>{const locked=c.lock&&!S.un.hh;const cost=Math.round(c.cost*grow());return `<div class="li"><div class="d"><b>${c.n}</b><div class="muted">${locked?'Unlock in the Lab':c.d}</div></div><button class="btn sm" data-a="c:${i}" ${locked||S.money<cost?'disabled':''}>${money(cost)}</button></div>`}).join('');
+  openSheet('Hire',`<div class="list">${html}</div>`,a=>{
+    const c=CHANNELS[+a.split(':')[1]],cost=Math.round(c.cost*grow());if(S.money<cost)return;
+    S.money-=cost;const yb=Math.floor((year()-1)*1.5);
+    S.cand=[0,1,2].map(()=>genStaff(c.lo+yb,c.hi+yb));drawHud();showHire();
+  });
+}
+function showShop(){
+  const of=OFFICES[S.office],nx=OFFICES[S.office+1];
+  const inv=S.inv.map((t,i)=>`<div class="li"><div class="d"><b>${FURN[t].n}</b><div class="muted">${FURN[t].d}</div></div><button class="btn sm gold" data-a="inv:${i}">Place</button></div>`).join('');
+  const html=`${inv?`<h3>In storage</h3><div class="list">${inv}</div>`:''}
+   <h3>Furniture</h3><p class="muted">Bonuses apply to desks touching the item, diagonals included.</p>
+   <div class="list">${Object.entries(FURN).filter(([k,f])=>!f.award).map(([k,f])=>{const c=Math.round(f.cost*grow());return `<div class="li"><div class="d"><b>${f.n}</b><div class="muted">${f.d}</div></div><button class="btn sm" data-a="buy:${k}" ${S.money<c?'disabled':''}>${money(c)}</button></div>`}).join('')}</div>
+   <h3>Office</h3><div class="li"><div class="d"><b>${of.n}</b><div class="muted">${desks().length} desks · rent ${money(of.rent)}/mo</div></div></div>
+   ${nx?`<div class="li" style="margin-top:6px"><div class="d"><b>Move to ${nx.n}</b><div class="muted">${DESKS[S.office+1].length} desks · rent ${money(nx.rent)}/mo</div></div><button class="btn sm gold" data-a="up" ${S.money<nx.cost?'disabled':''}>${money(nx.cost)}</button></div>`:'<p class="muted">You own the biggest office in town.</p>'}`;
+  openSheet('Shop',html,a=>{
+    if(a==='up'){if(S.money<nx.cost)return;S.money-=nx.cost;S.office++;resize();toast(`Welcome to the ${nx.n}!`);save();return showShop()}
+    const[k,v]=a.split(':');
+    if(k==='buy')startPlace(v,false);
+    if(k==='inv')startPlace(S.inv[+v],+v);
+  });
+}
+function startPlace(t,invIdx){
+  const n=N();let free=0;for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!occupied(x,y))free++;
+  if(!free){toast('No free floor space');return}
+  placing={t,inv:invIdx};closeSheet(true);
+  $('pb-text').textContent=`Tap a glowing tile to place the ${FURN[t].n}. Yellow tiles touch a staffed desk.`;$('placebar').hidden=false;
+}
+function endPlace(){placing=null;$('placebar').hidden=true;setTimeout(nextModal,120)}
+$('pb-cancel').onclick=endPlace;
+function showLab(){
+  const items=[];
+  GENRES.filter(x=>!S.un.g.includes(x.id)).forEach(x=>items.push({k:'g:'+x.id,n:x.n+' genre',d:'Unlock a new genre to publish',rp:x.rp}));
+  FORMATS.filter(x=>!S.un.f.includes(x.id)).forEach(x=>items.push({k:'f:'+x.id,n:x.n+' format',d:`Earns ${money(x.net)} per copy`,rp:x.rp}));
+  SIZES.filter(x=>!S.un.z.includes(x.id)).forEach(x=>items.push({k:'z:'+x.id,n:x.n+' length',d:`${x.wk} weeks of work, ${x.sales}x the sales`,rp:x.rp}));
+  if(!S.un.hh)items.push({k:'hh',n:'Headhunter contacts',d:'Hire top talent',rp:25});
+  items.sort((a,b)=>a.rp-b.rp);
+  const wc=12+S.workshops*4;
+  items.push({k:'ws',n:'Writing retreat',d:'Every staff member gains +2 in all skills',rp:wc});
+  items.push({k:'rest',n:'Office pizza party',d:'Everyone is fully rested',rp:4});
+  const html=`<p class="muted">Research points (RP) come from books, staff ideas and events.</p><div class="list">${items.map(i=>`<div class="li"><div class="d"><b>${i.n}</b><div class="muted">${i.d}</div></div><button class="btn sm" data-a="${i.k}" ${S.rp<i.rp?'disabled':''}>${i.rp} RP</button></div>`).join('')}</div>`;
+  openSheet('Lab',html,a=>{
+    const it=items.find(i=>i.k===a);if(!it||S.rp<it.rp)return;S.rp-=it.rp;
+    const[k,v]=a.split(':');
+    if(k==='g')S.un.g.push(v);else if(k==='f')S.un.f.push(v);else if(k==='z')S.un.z.push(v);else if(k==='hh')S.un.hh=true;
+    else if(k==='ws'){S.workshops++;S.staff.forEach(s=>STATS.forEach(st=>s.st[st]+=2))}
+    else if(k==='rest')S.staff.forEach(s=>{s.stam=s.stamMax;s.sleep=false});
+    toast(it.n+' unlocked!');save();drawHud();showLab();
+  });
+}
+function showMore(confirmReset){
+  const html=`<div class="list">
+    <button class="btn alt" data-a="rec">Published books & awards</button>
+    <button class="btn alt" data-a="help">How to play</button>
+    <h3>Company name</h3><div class="row"><input class="field" id="co-name" maxlength="28" value="${esc(S.name)}"><button class="btn" data-a="name" style="flex:none">Save</button></div>
+    <h3>Danger zone</h3><button class="btn warn" data-a="${confirmReset?'reset2':'reset'}">${confirmReset?'Tap again to erase everything':'Start a new company'}</button>
+    <p class="muted">Your game saves automatically.</p></div>`;
+  openSheet('More',html,a=>{
+    if(a==='rec')return showRecords();if(a==='help')return showHelp();
+    if(a==='name'){S.name=$('co-name').value.trim()||S.name;toast('Saved');save();return showMore()}
+    if(a==='reset')return showMore(true);
+    if(a==='reset2'){newGame();closeSheet(true);resize();save();showWelcome()}
+  });
+}
+function showRecords(){
+  const fmtB=b=>`<div class="li"><div class="d"><b>${b.hof?'★ ':''}${esc(b.title)}</b><div class="muted">Y${b.year} · ${GENRES.find(x=>x.id===b.genre).n} · ${FORMATS.find(f=>f.id===b.format).n} · ${compact(b.copies)} sold · ${money(b.rev)}</div></div><b>${b.score}</b></div>`;
+  const all=[...S.selling,...S.books];
+  const best=all.slice().sort((a,b)=>b.score-a.score)[0];
+  const html=`<p>Total books: <b>${all.length}</b> · Hall of Fame (32+): <b>${all.filter(b=>b.hof).length}</b>${best?`<br>Best ever: “${esc(best.title)}” (${best.score}/40)`:''}</p>
+   ${S.awards.length?`<h3>Golden Quill awards</h3><div class="list">${S.awards.map(a=>`<div class="li"><div class="d">Year ${a.year}: “${esc(a.title)}”</div><b>${a.score}</b></div>`).join('')}</div>`:''}
+   <h3>Discovered pairings</h3><p class="muted">${Object.keys(S.combos).length?Object.entries(S.combos).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const[gg,f]=k.split('|');return `${GENRES.find(x=>x.id===gg).n} + ${FORMATS.find(x=>x.id===f).n}: ${COMBON[v]}`}).join('<br>'):'None yet.'}</p>
+   <h3>Catalogue</h3><div class="list">${all.map(fmtB).join('')||'<p class="muted">Nothing published yet.</p>'}</div>`;
+  openSheet('Records',html);
+}
+function showHelp(){
+  openSheet('How to play',`
+   <p><b>1. Start a book.</b> Pick a genre, format and length. Some genres pair far better with certain formats. Publish to find out which.</p>
+   <p><b>2. Watch your team.</b> Every book goes through four phases. Writers shine in Drafting, Editors in Editing, Designers in Cover art and Marketers in Marketing. Typos from drafting hurt reviews; editing fixes them.</p>
+   <p><b>3. Critics review it.</b> Four critics score out of 10 each. Higher scores, more hype and more fans mean more sales. Hit the yearly <b>hot genre</b> for a boost.</p>
+   <p><b>4. Grow.</b> Salaries and rent are paid monthly. Train staff, hire better people, research new genres in the Lab, and place furniture next to desks for bonuses.</p>
+   <p><b>Goal:</b> build the most celebrated press in 20 years. Win Golden Quill awards with books that score 30 or more. Fall into debt for 3 months running and you go bankrupt.</p>
+   <p class="muted">Tap a desk to see that person. Tap furniture to move or sell it. The button at the top right changes speed or pauses.</p>`);
+}
+function showReview(){
+  const p=S.pending;if(!p)return;
+  const fmN=FORMATS.find(f=>f.id===p.format).n,gN=GENRES.find(x=>x.id===p.genre).n;
+  const html=`<p style="text-align:center">“<b>${esc(p.title)}</b>”<br><span class="muted">${gN} · ${fmN} · ${SIZES.find(z=>z.id===p.size).n}</span></p>
+   <div class="chips" style="justify-content:center;margin-bottom:10px"><span class="chip" style="--c:${COMPC.story}">Story ${p.story}</span><span class="chip" style="--c:${COMPC.style}">Style ${p.style}</span><span class="chip" style="--c:${COMPC.appeal}">Cover ${p.appeal}</span><span class="chip" style="--c:${COMPC.hype}">Hype ${p.hype}</span><span class="chip" style="--c:#ff6b6b">Typos ${p.typos}</span></div>
+   ${CRITICS.map((c,i)=>{const sc=p.scores[i];const q=pick(QUOTES[Math.ceil(sc/2)]);return `<div class="critic" id="cr${i}"><div class="sc" style="color:${sc>=8?'#2a8c82':sc<=4?'#b8433f':'var(--ink)'}">${sc}</div><div><b>${c.n}</b><q>${q}</q></div></div>`}).join('')}
+   <div class="reveal" id="rv"><div class="total">${p.score}<span style="font-size:20px">/40</span></div>
+   ${p.score>=32?'<div class="banner">Hall of Fame!</div>':''}
+   <p style="text-align:center">${gN} + ${fmN}: <b>${COMBON[p.combo]}</b>${p.newCombo?' <span class="muted">(new discovery)</span>':''}${p.trend?'<br>Riding this year\'s hot trend!':''}</p>
+   <button class="btn big gold" data-a="go">Send to the shops</button></div>`;
+  openSheet('Reviews are in',html,a=>{if(a==='go'){release();closeSheet()}},true);
+  CRITICS.forEach((c,i)=>setTimeout(()=>{const e=$('cr'+i);e&&e.classList.add('on')},350+i*600));
+  setTimeout(()=>{const e=$('rv');e&&e.classList.add('on')},350+CRITICS.length*600);
+}
+function showGameOver(){
+  openSheet('Bankrupt',`<p>The bank has called in its loans. ${esc(S.name)} closes its doors after ${year()} year${year()>1?'s':''} and ${S.books.length+S.selling.length} books.</p><button class="btn big" data-a="new">Start a new company</button>`,()=>{newGame();closeSheet(true);resize();save();showWelcome()},true);
+}
+function showFinal(){
+  const all=[...S.selling,...S.books],rev=all.reduce((a,b)=>a+b.rev,0);
+  showModal('20 years of publishing',`<p>${esc(S.name)} has published <b>${all.length}</b> books, earned <b>${money(rev)}</b> in sales and gathered <b>${compact(S.fans)}</b> fans.</p><p>Golden Quills: <b>${S.awards.length}</b> · Hall of Fame books: <b>${all.filter(b=>b.hof).length}</b></p><p>Keep going as long as you like!</p>`,[{l:'Keep publishing'}]);
+}
+function showWelcome(){
+  openSheet('Welcome!',`<p>You've just opened a small publishing house with three eager staff and a loft that smells of coffee.</p><p>Name your press:</p><input class="field" id="w-name" maxlength="28" value="${esc(S.name)}"><p class="muted">Tip: you have an empty desk. A Marketer builds hype, which sells more copies. Tap Book to start your first title.</p><button class="btn big" data-a="go" style="margin-top:8px">Open for business</button>`,a=>{S.name=$('w-name').value.trim()||S.name;S.seen=true;save();closeSheet()},true);
+}
+
+/* ---------- HUD & status ---------- */
+function drawHud(){
+  const t=Math.floor(S.tick/TPW);
+  $('d-date').textContent=`Y${Math.floor(t/48)+1} ${MONTHS[Math.floor(t/4)%12]} W${t%4+1}`;
+  $('d-money').textContent=money(S.money);$('d-money').style.color=S.money<0?'#ff8a80':'';
+  $('d-fans').textContent=compact(S.fans);$('d-rp').textContent=S.rp;
+  $('speed').textContent=S.speed?S.speed+'x':'II';
+}
+let lastStatus='';
+function drawStatus(){
+  drawHud();
+  const p=S.project;let h='';
+  if(S.pending)h=`<button class="btn big gold" data-act="review">Reviews are in! Tap to read</button>`;
+  else if(p){
+    const pct=Math.floor((p.pt.slice(0,p.phase).reduce((a,b)=>a+b,0)+p.prog)/p.total*100);
+    h=`<div class="row"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">“${esc(p.title)}”</b><span class="muted" style="flex:none">${GENRES.find(x=>x.id===p.genre).n} · ${FORMATS.find(f=>f.id===p.format).n}</span></div>
+     <div class="phases">${PHASES.map((ph,i)=>`<span class="${i<p.phase?'done':i===p.phase?'on':''}">${ph.n}</span>`).join('')}</div>
+     <div class="bar"><i style="width:${pct}%"></i></div>
+     <div class="chips"><span class="chip" style="--c:${COMPC.story}">Story ${p.story}</span><span class="chip" style="--c:${COMPC.style}">Style ${p.style}</span><span class="chip" style="--c:${COMPC.appeal}">Cover ${p.appeal}</span><span class="chip" style="--c:${COMPC.hype}">Hype ${p.hype}</span><span class="chip" style="--c:#ff6b6b">Typos ${p.typos}</span></div>`;
+  }else h=`<button class="btn big" data-act="book">Start a new book</button>`;
+  if(S.selling.length){
+    h+=`<h3 style="margin-top:10px">On shelves</h3><div class="shelf"><span class="muted">Title</span><span class="muted">Weekly</span><span class="muted">Chart</span>${S.selling.map(b=>{const rk=rankOf(b.last);return `<span class="t">${b.hof?'★ ':''}${esc(b.title)} <span class="muted">${b.score}/40</span></span><span>${compact(b.last)}</span><span>${b.weeks===0?'new':rk<=40?'#'+rk:'—'}</span>`}).join('')}</div>`;
+  }
+  if(h!==lastStatus){$('status').innerHTML=h;lastStatus=h}
+}
+$('status').addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.dataset.act==='book')showBook();if(el.dataset.act==='review')showReview()});
+$('nav').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b||placing)return;({book:showBook,staff:showStaff,hire:showHire,shop:showShop,lab:showLab,more:showMore})[b.dataset.nav]()});
+$('speed').onclick=()=>{S.speed={1:2,2:4,4:0,0:1}[S.speed];drawHud()};
+
+/* ---------- canvas taps ---------- */
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect(),v=view;
+  const px=(e.clientX-r.left)*v.dpr,py=(e.clientY-r.top)*v.dpr;
+  const lx=v.bx+(px-v.dx)/v.s,ly=v.by+(py-v.dy)/v.s;
+  const a=(lx-O.ox)/16,b=(ly-O.oy)/8;
+  const tx=Math.floor((a+b)/2),ty=Math.floor((b-a)/2);
+  const n=N();
+  if(placing){
+    if(tx<0||ty<0||tx>=n||ty>=n||occupied(tx,ty)){toast('Pick an empty glowing tile');return}
+    const f=FURN[placing.t];
+    if(placing.inv===false){const c=Math.round(f.cost*grow());if(S.money<c){toast('Not enough money');endPlace();return}S.money-=c}
+    else S.inv.splice(placing.inv,1);
+    S.furn.push({t:placing.t,x:tx,y:ty});toast(f.n+' placed');save();drawHud();endPlace();return;
+  }
+  if(!$('sheet').hidden)return;
+  // check desks/furniture, also the tile just in front (tall sprites overlap tiles behind)
+  for(const[dx,dy]of[[0,0],[1,1],[1,0],[0,1]]){
+    const x=tx+dx,y=ty+dy;
+    const di=desks().findIndex(d=>d[0]===x&&d[1]===y);
+    if(di>=0){if(S.staff[di])return showStaffDetail(S.staff[di].id);return showHire()}
+    const fi=S.furn.findIndex(f=>f.x===x&&f.y===y);
+    if(fi>=0)return showFurn(fi);
+  }
+});
+function showFurn(i){
+  const f=S.furn[i],F=FURN[f.t],sell=Math.round(F.cost*.5);
+  openSheet(F.n,`<p>${F.d}.</p><div class="list"><button class="btn" data-a="move">Move it</button><button class="btn alt" data-a="store">Put in storage</button>${F.award?'':`<button class="btn warn" data-a="sell">Sell for ${money(sell)}</button>`}</div>`,a=>{
+    if(a==='move'){S.furn.splice(i,1);S.inv.push(f.t);startPlace(f.t,S.inv.length-1);return}
+    if(a==='store'){S.furn.splice(i,1);S.inv.push(f.t);toast('Moved to storage (Shop)')}
+    if(a==='sell'){S.furn.splice(i,1);S.money+=sell;toast('Sold')}
+    save();closeSheet();
+  });
+}
+
+/* ---------- loop & boot ---------- */
+let last=performance.now(),acc=0;
+function frame(t){
+  const dt=Math.min(250,t-last);last=t;
+  if(S&&!S.over&&S.speed&&$('sheet').hidden&&!placing&&!S.pending){acc+=dt*S.speed;while(acc>=TICK){acc-=TICK;tick()}}
+  if(S)render(t);
+  requestAnimationFrame(frame);
+}
+function afterLoad(){lastStatus='';drawStatus();if(S.pending)queue(()=>showReview(),true);else if(S.over)queue(()=>showGameOver());else if(!S.seen)showWelcome()}
+function start(d){
+  S=valid(d)?d:loadLocal();
+  if(!S)newGame();
+  resize();afterLoad();
+  window.claude?.hot?.snapshot?.(()=>S);
+  requestAnimationFrame(frame);
+  setTimeout(connectCloud,0);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushCloud()}});
+const hot=window.claude?.hot;
+hot?.ready?hot.ready(start):start(hot?.data??null);
+}
+</script>
+</body>
+</html>
