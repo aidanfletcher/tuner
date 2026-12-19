@@ -744,7 +744,69 @@ function load(d) {
   return true;
 }
 function save() {
+  S.savedAt = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (e) {}
+  if (Date.now() - cloud.lastAt > 4000) cloudSave();
+}
+
+// ---------- cloud save ----------
+// Progress is kept privately per player in the artifact's database, so it
+// survives closing the app and follows them across devices. localStorage is
+// only a fast local copy.
+const cloud = {ref: null, ready: false, busy: false, key: '', lastAt: 0, tries: 0, status: 'Connecting to cloud save…'};
+const timeout = (pr, ms) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+async function cloudInit() {
+  try {
+    const use = window.claude && window.claude.use;
+    if (!use) { cloud.status = 'Saved on this device only'; return; }
+    const [db, user] = await Promise.all([use('db'), use('user')]);
+    if (!db || !user) { cloud.status = 'Saved on this device only (sign in to save to the cloud)'; return; }
+    const id = await user.id();
+    if (!id) { cloud.status = 'Saved on this device only'; return; }
+    cloud.ref = db.doc('data/users/' + id + '/save');
+    const snap = await timeout(cloud.ref.get(), 10000);
+    if (!snap.exists && snap.metadata && snap.metadata.fromCache) throw new Error('cache only');
+    if (snap.exists) {
+      const d = snap.data();
+      let remote = null;
+      try { remote = JSON.parse(d.json); } catch (e) {}
+      if (remote && remote.v === 1 && (remote.savedAt || 0) > (S.savedAt || 0)) {
+        applyLoaded(remote);
+        toast('Welcome back! Your café has been restored.');
+      }
+    }
+    cloud.ready = true;
+    cloud.status = 'Cloud save on';
+    cloudSave(true);
+  } catch (e) {
+    // never write until we know what is stored; try again shortly
+    cloud.status = 'Cloud save reconnecting…';
+    if (++cloud.tries < 6) setTimeout(cloudInit, 15000);
+    else cloud.status = 'Saved on this device only';
+  }
+}
+function applyLoaded(d) {
+  if (!load(d)) return;
+  const sp = R.speed;
+  if (R.build.on) setBuild(false);
+  closeSheet();
+  R = freshRuntime(); R.speed = sp;
+  refreshGrid();
+  lastHud = ''; lastStars = '';
+  $('modal').hidden = true;
+  if (S.dayOver) showSummary();
+  try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (e) {}
+}
+function cloudSave(force) {
+  if (!cloud.ready || cloud.busy) return;
+  const data = serialize();
+  const key = JSON.stringify({...data, savedAt: 0});
+  if (!force && key === cloud.key) return;
+  cloud.busy = true; cloud.lastAt = Date.now();
+  cloud.ref.set({json: JSON.stringify(data), savedAt: data.savedAt || Date.now()})
+    .then(() => { cloud.key = key; cloud.status = 'Cloud save on · last saved ' + new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); })
+    .catch(() => { cloud.status = 'Cloud save failed, will retry'; })
+    .finally(() => { cloud.busy = false; });
 }
 
 // ---------- grid ----------
@@ -1246,14 +1308,14 @@ function endDay() {
   const wages = S.staff.reduce((a, u) => a + u.wage, 0);
   S.money -= wages; S.stats.wages = wages;
   S.dayOver = true;
-  save();
+  save(); cloudSave(true);
   showSummary();
 }
 function nextDay() {
   S.day++; S.t = 0; S.stats = blankStats(); S.cands = genCands(); S.dayOver = false;
   R.spawnT = 3;
   $('modal').hidden = true;
-  save();
+  save(); cloudSave(true);
   if (R.sheet) openSheet(R.sheet);
 }
 
@@ -1829,6 +1891,8 @@ function bookHTML() {
     ${sps}
     <h3>Restaurant</h3>
     <p class="sub">${S.totalServed || 0} meals served since opening.</p>
+    <p class="sub">${esc(cloud.status)}</p>
+    <button class="btn" data-act="savenow" style="width:100%;margin-bottom:10px" ${cloud.ready ? '' : 'disabled'}>Save now</button>
     <button class="btn ${resetArm ? 'warn' : 'ghost'}" data-act="reset" style="width:100%">${resetArm ? 'Tap again to start a brand new restaurant' : 'Start over'}</button>`;
 }
 function openSheet(kind) {
@@ -1889,6 +1953,8 @@ $('sheetBody').addEventListener('click', e => {
     const c = SLOT_COST[S.slots + 1];
     if (!c || S.money < c) return;
     S.money -= c; S.stats.spent += c; S.slots++;
+  } else if (a === 'savenow') {
+    save(); cloudSave(true); toast('Game saved');
   } else if (a === 'reset') {
     if (!resetArm) { resetArm = true; refreshSheet(); return; }
     resetArm = false;
@@ -2069,7 +2135,7 @@ addEventListener('keydown', e => {
 
 
 // ---------- loop ----------
-let last = performance.now(), saveT = 0, sheetT = 0;
+let last = performance.now(), saveT = 0, sheetT = 0, cloudT = 0;
 function frame(now) {
   const real = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -2083,6 +2149,8 @@ function frame(now) {
   hud(real);
   saveT += real; sheetT += real;
   if (saveT > 5) { saveT = 0; save(); }
+  cloudT += real;
+  if (cloudT > 15) { cloudT = 0; cloudSave(); }
   if (sheetT > 1 && R.sheet === 'book') { sheetT = 0; refreshSheet(); }
   requestAnimationFrame(frame);
 }
@@ -2101,7 +2169,9 @@ function start(data) {
   new ResizeObserver(resize).observe($('stage'));
   if (S.dayOver) showSummary();
   window.claude?.hot?.snapshot?.(() => ({S: serialize()}));
-  addEventListener('pagehide', save);
+  addEventListener('pagehide', () => { save(); cloudSave(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); cloudSave(true); } });
+  cloudInit();
   window.__comet = {get S() { return S; }, get R() { return R; }, update};
   requestAnimationFrame(frame);
 }
