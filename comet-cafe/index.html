@@ -50,6 +50,16 @@ img.px,.px img{image-rendering:pixelated}
 #info b{color:var(--gold)}
 #info.show{display:block}
 
+#deckBtn{position:absolute;top:10px;right:10px;display:flex;align-items:center;gap:7px;height:44px;padding:0 13px 0 10px;font-weight:700;font-size:15px;z-index:2;border-radius:5px}
+#deckBtn img{width:20px;height:20px}
+#deckBtn:active{transform:translateY(2px)}
+#nightBar{position:absolute;left:0;right:0;bottom:14px;display:flex;gap:10px;justify-content:center;z-index:3}
+#nightBar[hidden]{display:none}
+#nightBar .btn{height:48px;padding:0 18px;font-size:16px}
+.bedl{font-size:13px;color:var(--mute);margin-top:3px}
+.bedl b{color:#b4fff2;font-weight:600}
+.bedl.no b{color:#ffc4ba}
+
 /* bottom nav */
 nav#bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(#1a1340,#100a26);box-shadow:0 -2px 0 #000,0 -4px 0 var(--edge);position:relative;z-index:2}
 .nb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:62px;border-radius:5px;font-size:14px;font-weight:600;text-shadow:0 2px 0 #0007;box-shadow:0 0 0 2px #000,inset 0 -5px 0 var(--sh),inset 0 2px 0 var(--lt);background:var(--c);transition:transform .06s}
@@ -182,6 +192,8 @@ nav#bar[hidden],#buildbar[hidden]{display:none}
     <button data-s="2" aria-label="Fast"><img data-i="ff" alt=""></button>
     <button data-s="3" aria-label="Fastest"><img data-i="fff" alt=""></button>
   </div>
+  <button id="deckBtn" class="pnl px"><img id="deckIc" alt=""><span id="deckTx">Quarters</span></button>
+  <div id="nightBar" hidden><button class="btn ghost" id="bSum">Day summary</button><button class="btn warn" id="bOpen">Open day 2</button></div>
   <div id="toast" class="pnl"></div>
   <div id="info" class="pnl"></div>
 </main>
@@ -308,6 +320,27 @@ const ITEMS = {
   statue: {name: 'Robot statue', cost: 220, block: 1, amb: 6}
 };
 const ROLE_NAME = {chef: 'Chef', waiter: 'Waiter', cleaner: 'Cleaner bot'};
+// Crew quarters: a second deck where the crew sleep. Beds limit hiring, and
+// how restful a bed's spot is decides how much energy and mood staff wake with.
+const QITEMS = {
+  cot: {name: 'Cot', cost: 50, block: 1, bed: 'crew', comfort: 3, upkeep: 2},
+  bed: {name: 'Comfy bed', cost: 140, block: 1, bed: 'crew', comfort: 5, upkeep: 4},
+  pod: {name: 'Dream pod', cost: 320, block: 1, bed: 'crew', comfort: 7, upkeep: 7},
+  dock: {name: 'Bot dock', cost: 60, block: 1, bed: 'bot', comfort: 6, upkeep: 1},
+  lamp: {...ITEMS.lamp, cozy: 1},
+  plant: {...ITEMS.plant, cozy: 1},
+  rug: {...ITEMS.rug, cozy: 1},
+  puddle: {name: 'Goo puddle', cost: 70, block: 0, floor: 1, cozy: 1, likes: 'blorb'},
+  lava: {name: 'Lava lamp', cost: 80, block: 1, cozy: 1, likes: 'zeek'},
+  plush: {name: 'Plush pile', cost: 60, block: 1, cozy: 2, likes: 'fluff'},
+  coil: {name: 'Tesla coil', cost: 110, block: 1, cozy: 1, likes: 'bolt'},
+  kelp: {name: 'Kelp tank', cost: 120, block: 1, cozy: 2, likes: 'krill'},
+  books: {name: 'Bookcase', cost: 90, block: 1, cozy: 2, likes: 'human'},
+  arcade: {...ITEMS.arcade, cozy: 2}
+};
+const ALL = {...ITEMS, ...QITEMS};
+const LOVES = Object.fromEntries(Object.entries(QITEMS).filter(([, v]) => v.likes).map(([k, v]) => [v.likes, k]));
+const bedKind = role => role === 'cleaner' ? 'bot' : 'crew';
 
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
@@ -546,6 +579,39 @@ const DISH_URL = Object.fromEntries(RECIPES.map(r => [r.id, DISH[r.id].toDataURL
 
 // ---------- furniture & decor ----------
 // tile-space: (0,0) is the tile's top-left; tall pieces extend upwards (pad).
+// blankets are drawn twice: in the bed sprite, then again over a sleeper
+function blanketCot(p, x, y) {
+  p.rr(x + 3, y + 8, 18, 10, '#6c7a9a'); p.r(x + 3, y + 8, 18, 1, '#9aa8c8'); p.r(x + 3, y + 10, 18, 1, '#55627e');
+  p.r(x + 3, y + 17, 18, 1, '#4a5470'); p.r(x + 4, y + 9, 1, 8, '#8896b6');
+}
+function blanketBed(p, x, y) {
+  p.rr(x + 2, y + 8, 20, 11, '#c2456f'); p.r(x + 2, y + 8, 20, 2, '#fff4dc'); p.r(x + 2, y + 10, 20, 1, '#9a3055');
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) p.r(x + 3 + i * 5, y + 11 + j * 4, 4, 3, '#ff7a9a');
+  p.r(x + 1, y + 19, 22, 2, '#6e4826'); p.r(x + 1, y + 19, 22, 1, '#a8743a');
+}
+function blanketPod(p, x, y) {
+  p.rr(x + 5, y + 2, 14, 8, '#2bb3a3'); p.r(x + 5, y + 2, 14, 1, '#9ff8ea'); p.r(x + 5, y + 5, 14, 1, '#1f7f76');
+  p.g.globalAlpha = 0.28; p.rr(x + 3, y - 6, 18, 17, '#9fe7ff'); p.g.globalAlpha = 0.6;
+  p.r(x + 5, y - 5, 1, 9, '#ffffff'); p.r(x + 7, y - 5, 1, 4, '#ffffff'); p.g.globalAlpha = 1;
+  p.r(x + 2, y + 10, 20, 1, '#aeb5c4');
+}
+const BLANKET = {cot: blanketCot, bed: blanketBed, pod: blanketPod};
+// [where the top of the head sits, where the blanket starts], in tile pixels
+const SLEEP_AT = {cot: [-5, 8], bed: [-6, 8], pod: [-7, 2]};
+const HEAD_TOP = new WeakMap();
+function headTop(im) {
+  if (HEAD_TOP.has(im)) return HEAD_TOP.get(im);
+  const d = im.getContext('2d').getImageData(0, 0, im.width, im.height).data;
+  let y = 0;
+  find: for (; y < im.height; y++) for (let x = 0; x < im.width; x++) if (d[(y * im.width + x) * 4 + 3] > 0) break find;
+  HEAD_TOP.set(im, y);
+  return y;
+}
+function drawPuddle(P, px, py, t) {
+  const cx = px + 12, cy = py + 13;
+  P.el(cx, cy + 1, 10.5, 6.5, '#2e6a2a'); P.el(cx, cy, 10, 6, '#5fbf3e'); P.el(cx, cy, 7.5, 4.2, '#7ed957'); P.el(cx - 3, cy - 2, 3, 1.2, '#c7ff8a');
+  const b = (t * 0.7) % 1; P.px(cx + 3, Math.round(cy + 1 - b * 3), '#c7ff8a'); if (b > 0.8) P.px(cx + 4, cy - 2, '#e8ffd0');
+}
 function mkObj(pad, draw) { return {pad, c: make(26, pad + 26, 1, pad, draw)}; }
 const OBJ = {
   table: mkObj(4, p => {
@@ -639,6 +705,64 @@ const OBJ = {
     p.r(9, 1, 5, 3, '#fffaf0'); p.r(9, 1, 5, 1, '#6b3e1f'); p.r(14, 2, 1, 1, '#fffaf0');
     p.r(18, 1, 3, 3, '#ffd166'); p.r(18, 1, 3, 1, '#fff0b0');
   }),
+  cot: mkObj(6, p => {
+    p.r(2, 18, 2, 5, '#4a5068'); p.r(20, 18, 2, 5, '#3a4058');
+    p.r(1, -4, 22, 3, '#8d95a8'); p.r(1, -4, 22, 1, '#c9ccd6'); p.r(1, -4, 2, 23, '#8d95a8'); p.r(21, -4, 2, 23, '#6d7488');
+    p.r(3, 1, 18, 18, '#b8b0cc'); p.rr(3, 0, 18, 17, '#d8d2e6'); p.r(4, 0, 16, 1, '#f2eef8');
+    p.rr(5, 1, 14, 5, '#ffffff'); p.r(5, 5, 14, 1, '#c8c0dc');
+    blanketCot(p, 0, 0);
+  }),
+  bed: mkObj(9, p => {
+    p.r(2, 19, 2, 4, '#4a2e16'); p.r(20, 19, 2, 4, '#4a2e16');
+    p.rr(1, -7, 22, 12, '#8a5a2e'); p.r(2, -7, 20, 1, '#c08a52'); p.rr(4, -5, 16, 6, '#6e4826'); p.r(5, -4, 14, 1, '#8a5a2e');
+    p.r(1, 3, 22, 17, '#8a5a2e'); p.rr(2, 1, 20, 17, '#f4efe6'); p.r(3, 1, 18, 1, '#ffffff');
+    p.rr(3, 1, 8, 5, '#ffffff'); p.rr(13, 1, 8, 5, '#ffffff'); p.r(3, 5, 8, 1, '#ddd4c8'); p.r(13, 5, 8, 1, '#ddd4c8');
+    blanketBed(p, 0, 0);
+  }),
+  pod: mkObj(10, p => {
+    p.rr(1, 10, 22, 12, '#3a3454'); p.r(1, 10, 22, 1, '#6a6288'); p.r(4, 18, 16, 1, '#5ff2ff'); p.r(19, 11, 4, 11, '#2a2440');
+    p.rr(1, -8, 22, 20, '#d6dbe6'); p.r(2, -8, 20, 1, '#ffffff'); p.r(19, -7, 3, 18, '#aeb5c4');
+    p.rr(4, -5, 16, 15, '#2a1f3d'); p.rr(5, -4, 14, 13, '#3d6a8a'); p.rr(6, -4, 12, 4, '#e8f4ff');
+    p.px(3, 0, '#7ed957'); p.px(3, 2, '#5ff2ff');
+    blanketPod(p, 0, 0);
+  }),
+  dock: mkObj(8, p => {
+    p.el(12, 17, 10, 4.5, '#2e3a56'); p.el(12, 16, 9.5, 4, '#5d6b88'); p.el(12, 15.6, 7, 2.8, '#2a2f48'); p.el(12, 15.6, 5, 1.8, '#5ff2ff');
+    p.r(9, -6, 6, 20, '#8d95a8'); p.r(9, -6, 2, 20, '#c9ccd6'); p.r(14, -6, 1, 20, '#6d7488');
+    p.r(7, -8, 10, 3, '#5d6b88'); p.r(7, -8, 10, 1, '#8a96b4'); p.r(10, -2, 4, 2, '#1b1726'); p.px(11, -2, '#7ed957');
+    p.r(4, 4, 5, 2, '#8d95a8'); p.r(15, 4, 5, 2, '#8d95a8');
+  }),
+  lava: mkObj(17, p => {
+    p.r(4, 12, 16, 3, '#8a6d4a'); p.r(4, 12, 16, 1, '#c09a68'); p.r(6, 15, 2, 8, '#5e4630'); p.r(16, 15, 2, 8, '#5e4630');
+    p.rr(8, 7, 8, 5, '#5c4f80'); p.r(9, 7, 6, 1, '#8a7cb8');
+    for (let y = -11; y < 7; y++) { const w = 3 + Math.round((y + 11) / 18 * 2); p.r(12 - w, y, w * 2, 1, mix('#ff9f43', '#e4572e', (y + 11) / 18)); }
+    p.r(9, -14, 6, 3, '#5c4f80'); p.r(10, -14, 4, 1, '#8a7cb8'); p.r(9, -10, 1, 14, '#ffd0a0');
+  }),
+  plush: mkObj(7, p => {
+    p.ball(6, 15, 6, 5, '#ff8fab'); p.el(5, 13, 3, 2, '#ffc2cc');
+    p.ball(18, 15, 6, 5, '#b07cf0'); p.el(17, 13, 3, 2, '#dcc4ff');
+    p.ball(12, 18, 8, 4.5, '#ffd166'); p.el(10, 16, 4, 1.5, '#fff0b0');
+    p.ball(12, 8, 6, 5, '#45d0c0'); p.el(11, 6, 3, 1.6, '#9ff8ea');
+    p.ball(18, 4, 3.5, 3.4, '#c8925a'); p.ball(15.5, 1.5, 1.4, 1.4, '#c8925a'); p.ball(20.5, 1.5, 1.4, 1.4, '#c8925a');
+    p.px(17, 4, '#2a1f3d'); p.px(19, 4, '#2a1f3d'); p.el(18, 5.5, 1.4, 0.9, '#f0c8a0');
+  }),
+  coil: mkObj(22, p => {
+    p.rr(5, 14, 14, 8, '#3a3454'); p.r(5, 14, 14, 1, '#6a6288'); p.r(16, 15, 3, 7, '#2a2440'); p.r(8, 17, 8, 2, '#ffd166');
+    p.r(10, -10, 4, 24, '#b87333');
+    for (let y = -9; y < 14; y += 2) p.r(10, y, 4, 1, '#e0a060');
+    p.r(13, -10, 1, 24, '#8a5426');
+    p.el(12, -13, 7, 2.8, '#7d8496'); p.el(12, -14, 6.4, 2.2, '#c9ccd6'); p.el(11, -14.6, 3.4, 0.9, '#ffffff');
+  }),
+  books: mkObj(20, p => {
+    p.r(2, -18, 20, 41, '#6e4826'); p.r(2, -18, 20, 1, '#a8743a'); p.r(19, -17, 3, 40, '#4a2e16');
+    const cols = ['#e4572e', '#2bb3a3', '#ffd166', '#7b4fd0', '#7ed957', '#ff8fab', '#5ad1ff'];
+    let k = 0;
+    for (const sy of [-16, -6, 4, 14]) {
+      p.r(3, sy, 16, 9, '#3a2410');
+      for (let x = 4; x < 18;) { const w = 1 + (k % 3 === 0 ? 2 : 1), h = 6 + (k % 4 === 1 ? 2 : k % 3); p.r(x, sy + 9 - h, w, h, cols[k % cols.length]); p.r(x, sy + 9 - h, 1, h, lt(cols[k % cols.length], 0.3)); x += w + (k % 5 === 2 ? 1 : 0); k++; }
+      p.r(3, sy + 9, 16, 1, '#a8743a');
+    }
+  }),
   statue: mkObj(23, p => {
     p.rr(4, 9, 16, 13, '#8b7d9e'); p.r(3, 8, 18, 2, '#b3a6c8'); p.r(16, 10, 4, 12, '#6c5f80'); p.rr(8, 13, 8, 3, '#ffd166');
     p.r(8, 1, 3, 7, '#9aa3b5'); p.r(13, 1, 3, 7, '#9aa3b5');
@@ -723,19 +847,48 @@ function dynCoffee(P, px, py, t, o) {
   P.px(px + 8, py - 9, Math.floor(t * 4) % 2 ? '#ff6b57' : '#7ed957');
   P.r(px + 11, py - 2, 1, 3, '#6b3e1f');
 }
+function dynLava(P, px, py, t, id) {
+  for (let i = 0; i < 3; i++) {
+    const ph = (t * (0.18 + i * 0.07) + i * 0.33 + id * 0.1) % 2, u = ph < 1 ? ph : 2 - ph;
+    const y = Math.round(py + 4 - u * 13), x = px + 10 + (i % 2) * 2 + Math.round(Math.sin(t + i) * 0.6);
+    P.r(x, y, 3 - (i === 2 ? 1 : 0), 2 + (i === 1 ? 1 : 0), '#ffe08a');
+  }
+}
+function dynCoil(P, px, py, t, id) {
+  const f = Math.floor(t * 10 + id);
+  if (f % 7 > 2) return;
+  let x = px + 12, y = py - 14;
+  const dir = f % 2 ? 1 : -1;
+  for (let i = 0; i < 6; i++) { const nx = x + dir * (1 + (f + i) % 2), ny = y + ((f * 3 + i) % 3) - 1; P.px(nx, ny, i % 2 ? '#8fe3ff' : '#ffffff'); x = nx; y = ny; }
+}
+function drawSleeper(P, o, px, py) {
+  const u = o.sleeper && S.staff.find(s => s.id === o.sleeper);
+  if (!u) return;
+  // off duty: chefs and waiters sleep out of uniform
+  const im = charSprite(u.sp, u.role === 'cleaner' ? 'cleaner' : 'guest', 0, true, u.v || 0);
+  if (o.k === 'dock') { P.g.drawImage(im, px, py - 22); return; }
+  const [top, cut] = SLEEP_AT[o.k];
+  P.g.save(); P.g.beginPath(); P.g.rect(px - 2, py - 30, 28, 30 + cut); P.g.clip();
+  P.g.drawImage(im, px, py + top - headTop(im));
+  P.g.restore();
+  BLANKET[o.k](P, px, py);
+}
 function drawObjAt(P, k, px, py, t, o) {
   if (k === 'rug') { drawRug(P, px, py); return; }
-  const s = OBJ[k];
+  if (k === 'puddle') { drawPuddle(P, px, py, t); return; }
+  const s = OBJ[k === 'kelp' ? 'tank' : k];
   P.g.drawImage(s.c, px - 1, py - s.pad);
   if (k === 'stove') dynStove(P, px, py, t, o);
-  else if (k === 'tank') dynTank(P, px, py, t, o.id || 0);
+  else if (k === 'tank' || k === 'kelp') dynTank(P, px, py, t, o.id || 0);
+  else if (k === 'lava') dynLava(P, px, py, t, o.id || 0);
+  else if (k === 'coil') dynCoil(P, px, py, t, o.id || 0);
   else if (k === 'globe') dynGlobe(P, px, py, t, o.id || 0);
   else if (k === 'arcade') dynArcade(P, px, py, t, o.id || 0);
   else if (k === 'pass') dynPass(P, px, py, t, o);
   else if (k === 'coffee') dynCoffee(P, px, py, t, o);
 }
 const ICON_URL = {};
-for (const k in ITEMS) {
+for (const k in ALL) {
   const c = document.createElement('canvas'); c.width = 26; c.height = 50;
   drawObjAt(pen(c.getContext('2d')), k, 1, 24, 0.6, {id: 1});
   ICON_URL[k] = c.toDataURL();
@@ -812,6 +965,7 @@ const IC = {
   i_ice: make(14, 14, 1, 1, p => { p.rr(1, 2, 10, 10, '#8fe3ff'); p.r(2, 2, 8, 1, '#e0faff'); p.r(2, 3, 1, 8, '#e0faff'); p.r(8, 4, 2, 7, '#5ab8e0'); p.px(5, 6, '#ffffff'); }),
   energy: make(14, 14, 1, 1, p => { p.line(7, 0, 3, 6, '#ffd166'); p.r(3, 6, 6, 1, '#ffd166'); p.line(8, 6, 4, 12, '#ffd166'); p.line(8, 1, 4, 6, '#ffd166'); p.line(7, 7, 5, 11, '#ffd166'); }),
   smile: make(14, 14, 1, 1, p => { p.ball(6, 6, 5.5, 5.5, '#ffd166'); p.r(4, 4, 1, 2, '#3a2108'); p.r(8, 4, 1, 2, '#3a2108'); p.r(4, 8, 5, 1, '#3a2108'); p.px(3, 7, '#3a2108'); p.px(9, 7, '#3a2108'); }),
+  bed: make(18, 18, 1, 1, p => { p.r(1, 3, 2, 12, '#c08a52'); p.r(14, 7, 2, 8, '#c08a52'); p.r(3, 9, 11, 4, '#fff4dc'); p.r(3, 8, 4, 2, '#ffffff'); p.r(6, 7, 8, 5, '#ff7a9a'); p.r(6, 7, 8, 1, '#ffc2cc'); p.r(3, 12, 11, 1, '#8a5a2e'); }),
   trophy: make(14, 14, 1, 1, p => { p.rr(3, 0, 7, 6, '#ffd166'); p.r(4, 1, 1, 4, '#fff2b8'); p.r(1, 1, 2, 3, '#e9a22a'); p.r(10, 1, 2, 3, '#e9a22a'); p.r(6, 6, 1, 3, '#e9a22a'); p.r(3, 9, 7, 2, '#b0761a'); })
 };
 const ICON = Object.fromEntries(Object.entries(IC).map(([k, c]) => [k, c.toDataURL()]));
@@ -835,12 +989,13 @@ function portrait(sp, role) {
 // ---------- state ----------
 let S = null; // saved state
 let R = null; // runtime only
-let G = [];   // grid of objects
+let G = [];   // grid of café objects
+let GQ = [];  // grid of crew quarters objects
 
-function blankStats() { return {served: 0, walk: 0, rev: 0, tips: 0, cost: 0, wages: 0, spent: 0}; }
+function blankStats() { return {served: 0, walk: 0, rev: 0, tips: 0, cost: 0, wages: 0, spent: 0, upkeep: 0}; }
 function freshRuntime() {
   return {cust: [], groups: [], ships: [], orders: [], floats: [], parts: [], dm: null, shootT: 3, shoot: null, spawnT: 3, door: 0, speed: 1,
-    build: {on: false, sel: null, tool: 'place', picked: null, sellArm: null, flash: null}, sheet: null, low: {}};
+    build: {on: false, sel: null, tool: 'place', picked: null, sellArm: null, flash: null}, sheet: null, low: {}, view: 'c', liftQ: 0};
 }
 
 function newGame() {
@@ -855,14 +1010,67 @@ function newGame() {
   addStaff(makeCand('chef'));
   addStaff(makeCand('waiter'));
   S.cands = genCands();
+  refreshGrid();
+  setupQuarters();
+}
+// starter quarters: a little decor and one bed (or dock) per crew member
+function setupQuarters() {
+  S.qobjs = [];
+  const put = (k, x, y) => S.qobjs.push({id: S.nid++, k, x, y});
+  put('lamp', 2, 5); put('rug', 2, 7); put('plant', 8, 5);
+  refreshGrid();
+  for (const u of S.staff) autoPlaceQ(QITEMS.cot.bed === bedKind(u.role) ? 'cot' : 'dock');
+  ensureBeds();
+}
+const Q_SPOTS = [[1, 5], [3, 5], [5, 5], [7, 5], [1, 8], [3, 8], [5, 8], [7, 8], [1, 11], [3, 11], [5, 11], [7, 11], [1, 13], [3, 13], [5, 13], [7, 13]];
+function autoPlaceQ(k) {
+  for (const [x, y] of Q_SPOTS) {
+    if (GQ[y * W + x]) continue;
+    const no = {id: S.nid++, k, x, y};
+    const g = GQ.slice(); g[y * W + x] = no;
+    if (!layoutOKQ(g)) continue;
+    S.qobjs.push(no); refreshGrid();
+    return no;
+  }
+  return null;
+}
+const bedOf = u => u.bed != null ? S.qobjs.find(o => o.id === u.bed) || null : null;
+const ownerOf = bed => S.staff.find(u => u.bed === bed.id) || null;
+const freeBed = kind => S.qobjs.find(o => QITEMS[o.k].bed === kind && !ownerOf(o)) || null;
+function ensureBeds() {
+  let n = 0;
+  for (const u of S.staff) {
+    if (bedOf(u) && QITEMS[bedOf(u).k].bed === bedKind(u.role)) continue;
+    u.bed = null;
+    const b = freeBed(bedKind(u.role));
+    if (b) { u.bed = b.id; n++; }
+  }
+  return n;
+}
+// how restful a bed's spot is, 0 to 10
+function restInfo(u) {
+  const bed = bedOf(u);
+  if (!bed) return null;
+  const it = QITEMS[bed.k];
+  if (it.bed === 'bot') return {q: it.comfort, bed, comfort: it.comfort, decor: 0, crowd: 0, taste: false};
+  let decor = 0, crowd = 0, taste = false;
+  for (const o of S.qobjs) {
+    if (o === bed) continue;
+    const d = Math.max(Math.abs(o.x - bed.x), Math.abs(o.y - bed.y)), oi = QITEMS[o.k];
+    if (oi.bed) { if (d <= 1) crowd++; continue; }
+    if (d <= 2) { decor += oi.cozy || 0; if (oi.likes === u.sp) taste = true; }
+  }
+  decor = Math.min(4, decor);
+  return {q: clamp(it.comfort + decor - crowd + (taste ? 2 : 0), 0, 10), bed, comfort: it.comfort, decor, crowd, taste};
 }
 
 function serialize() {
   return {
     ...S,
     objs: S.objs.map(o => ({id: o.id, k: o.k, x: o.x, y: o.y, dirty: o.dirty ? 1 : 0})),
+    qobjs: (S.qobjs || []).map(o => ({id: o.id, k: o.k, x: o.x, y: o.y})),
     staff: S.staff.map(u => ({id: u.id, role: u.role, name: u.name, sp: u.sp, v: u.v || 0, spd: u.spd, skl: u.skl, wage: u.wage, xp: u.xp, lvl: u.lvl,
-      traits: u.traits, energy: Math.round(u.energy), mood: Math.round(u.mood), today: u.today || 0}))
+      traits: u.traits, energy: Math.round(u.energy), mood: Math.round(u.mood), today: u.today || 0, bed: u.bed == null ? null : u.bed}))
   };
 }
 function load(d) {
@@ -882,6 +1090,14 @@ function load(d) {
 }
 // one-time upgrade for cafés saved before the serving pass existed
 function migrate() {
+  if (!S.qobjs) {
+    setupQuarters();
+    setTimeout(() => toast('Your crew moved into the new Crew Quarters! Tap Quarters to visit them.'), 3200);
+  }
+  ensureBeds();
+  migratePass();
+}
+function migratePass() {
   if (S.passGranted) return;
   S.passGranted = true;
   const st = S.objs.find(o => o.k === 'stove') || {x: 4, y: 14};
@@ -947,6 +1163,8 @@ function applyLoaded(d) {
   closeSheet();
   R = freshRuntime(); R.speed = sp;
   refreshGrid(); migrate();
+  if (S.dayOver) S.staff.forEach(putToBed);
+  setView('c');
   lastHud = ''; lastStars = '';
   $('modal').hidden = true;
   if (S.dayOver) showSummary();
@@ -968,6 +1186,30 @@ function cloudSave(force) {
 function refreshGrid() {
   G = new Array(W * H).fill(null);
   for (const o of S.objs) G[o.y * W + o.x] = o;
+  GQ = new Array(W * H).fill(null);
+  for (const o of S.qobjs || []) GQ[o.y * W + o.x] = o;
+}
+const gridOf = u => u.deck === 'q' ? GQ : G;
+const adjG = (g, x, y) => DIRS.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => walkG(a, b, g));
+function layoutOKQ(g) {
+  const seen = new Uint8Array(W * H);
+  const q = [MAT.y * W + MAT.x];
+  seen[q[0]] = 1;
+  for (let qi = 0; qi < q.length; qi++) {
+    const c = q[qi], cx = c % W, cy = (c / W) | 0;
+    for (const [dx, dy] of DIRS) {
+      const nx = cx + dx, ny = cy + dy;
+      if (ny < 4 || !walkG(nx, ny, g)) continue;
+      const n = ny * W + nx;
+      if (!seen[n]) { seen[n] = 1; q.push(n); }
+    }
+  }
+  for (let i = 0; i < W * H; i++) {
+    const o = g[i]; if (!o || !QITEMS[o.k].bed) continue;
+    const x = i % W, y = (i / W) | 0;
+    if (!DIRS.some(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && nx < W && ny >= 4 && ny < H && seen[ny * W + nx]; })) return false;
+  }
+  return true;
 }
 const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? null : G[y * W + x];
 function walkG(x, y, g) {
@@ -976,7 +1218,7 @@ function walkG(x, y, g) {
   if (y === 2) return true;
   if (y === 3) return x === DOOR.x;
   const o = g[y * W + x];
-  return !o || !ITEMS[o.k].block;
+  return !o || !ALL[o.k].block;
 }
 const walkable = (x, y) => walkG(x, y, G);
 const buildable = (x, y) => x >= 0 && x < W && y >= 4 && y < H && !(x === MAT.x && y === MAT.y);
@@ -1115,7 +1357,7 @@ function orderStock(items) {
 function dispatchCargo() {
   for (const pd of S.pending) {
     if (pd.ship) continue;
-    const pad = freePad(8);
+    const pad = freePad(4);
     if (pad === null) return;
     pd.ship = true;
     R.ships.push({id: S.nid++, sp: 'cargo', pad, y: -24, state: 'in', kind: 'cargo', pid: pd.id, t: 0});
@@ -1138,7 +1380,7 @@ function send(u, goals, cb) {
 function route(u) {
   const gl = u.goals ? u.goals() : null;
   if (gl === null) { u.path = []; return; }
-  const p = bfs(Math.round(u.x), Math.round(u.y), gl);
+  const p = bfs(Math.round(u.x), Math.round(u.y), gl, gridOf(u));
   if (p === null) { u.path = null; u.repath = 1; } else { u.path = p; u.repath = 0; }
 }
 function step(u, dt) {
@@ -1156,7 +1398,7 @@ function step(u, dt) {
   if (dx) u.dir = dx < 0 ? -1 : 1;
   if (d <= sp) {
     u.x = nx; u.y = ny; u.path.shift();
-    if (u.path.length && !walkable(u.path[0][0], u.path[0][1])) route(u);
+    if (u.path.length && !walkG(u.path[0][0], u.path[0][1], gridOf(u))) route(u);
   } else { u.x += dx / d * sp; u.y += dy / d * sp; }
 }
 
@@ -1206,10 +1448,11 @@ function genCands() {
 }
 function spawnUnit(d) {
   return Object.assign({x: 4, y: 2, dir: 1, path: null, task: null, busyT: 0, idleT: 0, repath: 0, wc: 0, bt: rnd(1, 4), walking: false,
-    energy: 100, mood: 70, today: 0, traits: genTraits(d.role)}, d, {speed: 1.4 + d.spd * 0.3});
+    energy: 100, mood: 70, today: 0, traits: genTraits(d.role), bed: null, deck: 'c'}, d, {speed: 1.4 + d.spd * 0.3});
 }
 function addStaff(c) {
   const u = spawnUnit({...c, id: S.nid++});
+  if (S.qobjs) { const b = freeBed(bedKind(u.role)); u.bed = b ? b.id : null; }
   S.staff.push(u);
   return u;
 }
@@ -1244,13 +1487,16 @@ function release(u) {
     if (t.t === 'take') t.m.claim = null;
     if (t.t === 'clean') t.c.cleanBy = null;
   }
+  if (u.sleepBed && u.sleepBed.sleeper === u.id) u.sleepBed.sleeper = null;
+  u.sleep = false; u.sleepBed = null;
   u.task = null; u.busyT = 0; u.after = null; u.path = null; u.cb = null; u.cooking = false; u.cleaning = false; u.sipping = false; u.carry = null;
 }
 
 // ---------- staff AI ----------
 function staffThink(u, dt) {
   u.walking = false;
-  const working = (u.task && u.task.t !== 'coffee') || (u.busyT > 0 && !u.sipping);
+  const working = (u.task && !['coffee', 'rest', 'return'].includes(u.task.t)) || (u.busyT > 0 && !u.sipping && !u.sleep);
+  if (u.sleep) u.energy = Math.min(100, u.energy + dt * 4.5);
   if (working) u.energy = Math.max(0, u.energy - dt * 0.22 * (has(u, 'hustler') ? 1.4 : 1) * (has(u, 'tireless') ? 0.5 : 1));
   else if (!u.sipping) u.energy = Math.min(100, u.energy + dt * 0.4);
   if (u.energy < 20) moodAdd(u, -0.15 * dt);
@@ -1258,19 +1504,65 @@ function staffThink(u, dt) {
   const mul = workMul(u);
   u.speed = (1.4 + u.spd * 0.3) * mul;
   if (u.busyT > 0) {
-    u.busyT -= dt * (u.sipping ? 1 : mul);
+    u.busyT -= dt * (u.sipping || u.sleep ? 1 : mul);
     if (u.busyT <= 0) { const f = u.after; u.after = null; if (f) f(u); }
     return;
   }
   if (u.path || u.repath > 0) { step(u, dt); return; }
   if (u.task) return;
-  if (u.energy < 22 && coffeeBreak(u)) return;
+  if (u.deck === 'q') { u.task = {t: 'return'}; toCafe(u, u => { u.task = null; }); return; }
+  if (u.energy < 22 && (coffeeBreak(u) || goSleep(u, true))) return;
   if (u.role === 'chef' && chefTask(u)) return;
   if (u.role === 'waiter' && waiterTask(u)) return;
   if ((u.role === 'cleaner' || (u.role === 'waiter' && !S.staff.some(s => s.role === 'cleaner'))) && cleanTask(u)) return;
   if (u.energy < 55 && coffeeBreak(u)) return;
+  if (u.energy < 35 && goSleep(u, true)) return;
   u.idleT += dt;
   if (u.idleT > 1.2) { u.idleT = 0; idleMove(u); }
+}
+// the lift to the crew quarters is reached through the café door
+function toQuarters(u, then) {
+  if (u.deck === 'q') { then(u); return; }
+  send(u, () => [[DOOR.x, 2]], u => { u.deck = 'q'; u.x = DOOR.x; u.y = 2; R.liftQ = 1; then(u); });
+}
+function toCafe(u, then) {
+  if (u.deck !== 'q') { if (then) then(u); return; }
+  send(u, () => [[DOOR.x, 2]], u => { u.deck = 'c'; u.x = DOOR.x; u.y = 2; if (then) then(u); });
+}
+function goSleep(u, nap) {
+  const bed = bedOf(u);
+  if (!bed || bed.sleeper) return false;
+  u.task = {t: 'rest', bed, nap};
+  toQuarters(u, u => send(u, () => S.qobjs.includes(bed) ? adjG(GQ, bed.x, bed.y) : null, u => {
+    if (!S.qobjs.includes(bed) || (bed.sleeper && bed.sleeper !== u.id)) { u.task = null; return; }
+    u.sleep = true; u.sleepBed = bed; bed.sleeper = u.id;
+    if (nap) { u.busyT = 9; u.after = u => { floatAt(u.x, u.y - 0.6, 'Rested!', '#9ff8ea', 'q'); wake(u); }; }
+  }));
+  return true;
+}
+function wake(u) {
+  if (u.sleepBed && u.sleepBed.sleeper === u.id) u.sleepBed.sleeper = null;
+  u.sleep = false; u.sleepBed = null;
+  u.task = {t: 'return'};
+  toCafe(u, u => { u.task = null; });
+}
+function putToBed(u) {
+  const bed = bedOf(u);
+  if (!bed) return;
+  const a = adjG(GQ, bed.x, bed.y)[0] || [MAT.x, MAT.y];
+  u.deck = 'q'; u.x = a[0]; u.y = a[1]; u.path = null;
+  u.task = {t: 'rest', bed, nap: false}; u.sleep = true; u.sleepBed = bed; bed.sleeper = u.id;
+}
+function nightUpdate(dt) {
+  for (const u of S.staff) {
+    if (!u.sleep && !(u.task && u.task.t === 'rest') && !u.noBed) {
+      release(u);
+      if (!goSleep(u, false)) u.noBed = true;
+    }
+    if (u.path || u.repath > 0) step(u, dt); else u.walking = false;
+    if (u.walking) u.wc += dt;
+    u.bt -= dt; if (u.bt < 0) u.bt = rnd(2, 5);
+  }
 }
 function coffeeBreak(u) {
   const cm = S.objs.find(o => o.k === 'coffee' && !o.user && adj(o.x, o.y).length);
@@ -1610,7 +1902,16 @@ function updateGroups(dt) {
 
 // ---------- main update ----------
 function update(dt) {
-  if (S.dayOver) return;
+  R.liftQ = clamp(R.liftQ + (S.staff.some(u => u.deck === 'q' && Math.abs(u.x - DOOR.x) < 0.9 && u.y < 3.6) ? 4 : -3) * dt, 0, 1);
+  if (S.dayOver) {
+    nightUpdate(dt);
+    updateParticles(dt);
+    for (const f of R.floats) f.t += dt;
+    R.floats = R.floats.filter(f => f.t < 1.6);
+    const nearN = S.staff.some(u => u.deck !== 'q' && Math.abs(u.x - DOOR.x) < 0.9 && Math.abs(u.y - DOOR.y) < 1.4);
+    R.door = clamp(R.door + (nearN ? 4 : -3) * dt, 0, 1);
+    return;
+  }
   S.t += dt;
   R.spawnT -= dt;
   if (R.spawnT <= 0) {
@@ -1630,15 +1931,18 @@ function update(dt) {
   updateParticles(dt);
   for (const f of R.floats) f.t += dt;
   R.floats = R.floats.filter(f => f.t < 1.6);
-  const near = [...R.cust, ...S.staff].some(u => Math.abs(u.x - DOOR.x) < 0.9 && Math.abs(u.y - DOOR.y) < 1.4);
+  const near = [...R.cust, ...S.staff.filter(u => u.deck !== 'q')].some(u => Math.abs(u.x - DOOR.x) < 0.9 && Math.abs(u.y - DOOR.y) < 1.4);
   R.door = clamp(R.door + (near ? 4 : -3) * dt, 0, 1);
   if (S.t >= DAY_LEN && !R.groups.length && !R.ships.length && !S.pending.length) endDay();
 }
 
 function endDay() {
   const wages = S.staff.reduce((a, u) => a + u.wage, 0);
-  S.money -= wages; S.stats.wages = wages;
+  const upkeep = S.qobjs.reduce((a, o) => a + (QITEMS[o.k].upkeep || 0), 0);
+  S.money -= wages + upkeep; S.stats.wages = wages; S.stats.upkeep = upkeep;
   S.dayOver = true;
+  // anyone napping just stays in bed for the night
+  for (const u of S.staff) { u.noBed = false; if (u.sleep) { u.busyT = 0; u.after = null; if (u.task) u.task.nap = false; } }
   save(); cloudSave(true);
   showSummary();
 }
@@ -1646,7 +1950,17 @@ function nextDay() {
   S.day++; S.t = 0; S.stats = blankStats(); S.cands = genCands(); S.dayOver = false;
   R.spawnT = 3;
   // overnight the crew rests (staff housing will shape this later)
-  for (const u of S.staff) { u.energy = 100; u.mood += (65 - u.mood) / 2; u.today = 0; }
+  for (const u of S.staff) {
+    const r = restInfo(u);
+    if (!r) { u.energy = 40; moodAdd(u, -8); }
+    else {
+      u.energy = Math.min(100, 60 + r.q * 5);
+      if (u.role !== 'cleaner') u.mood = clamp(u.mood + (40 + r.q * 5 + (r.taste ? 8 : 0) - u.mood) / 2, has(u, 'sunny') ? 50 : 0, 100);
+    }
+    u.today = 0; u.noBed = false;
+    release(u);
+    if (u.deck === 'q') wake(u);
+  }
   if (S.autoStock) {
     const items = topUpList();
     let cost = 0;
@@ -1663,7 +1977,7 @@ function nextDay() {
 }
 
 // ---------- floats & toasts ----------
-function floatAt(x, y, txt, col) { R.floats.push({x, y, txt, col, t: 0}); }
+function floatAt(x, y, txt, col, deck = 'c') { R.floats.push({x, y, txt, col, t: 0, deck}); }
 let toastT = 0;
 function toast(msg) {
   const el = $('toast');
@@ -1689,6 +2003,7 @@ for (let i = 0; i < 70; i++) {
   STARS.push({x, y, b: srnd(), big: srnd() < 0.12});
 }
 const MOTES = Array.from({length: 22}, () => ({x: Math.random() * W * T, y: Math.random() * 11 * T, ph: Math.random() * 9}));
+const SHADOW_Q = {cot: [12, 22, 11, 2.5], bed: [12, 23, 11, 3], pod: [12, 23, 12, 3], dock: [12, 19, 10, 3], lava: [12, 23, 9, 2], plush: [12, 21, 11, 3], coil: [12, 22, 8, 2], kelp: [12, 23, 12, 3], books: [12, 23, 11, 3], lamp: [12, 21, 6, 2], plant: [12, 22, 7, 2.5], arcade: [12, 22, 10, 3]};
 const SHADOW = {pass: [12, 23, 12, 3], fridge: [12, 23, 10, 3], coffee: [12, 23, 11, 3], table: [12, 21, 9, 3], chair: [12, 21, 6, 2], stove: [12, 23, 12, 3], plant: [12, 22, 7, 2.5], lamp: [12, 21, 6, 2], globe: [12, 19, 9, 3], tank: [12, 23, 12, 3], arcade: [12, 22, 10, 3], statue: [12, 22, 10, 3]};
 
 function dither(c, step = 40) {
@@ -1836,6 +2151,82 @@ function buildStatic() {
   for (let i = 0; i < 4; i++) p.r(mx + 5, my + 7 + i * 3, 14, 1, i % 2 ? '#ffd166' : '#6c5bb0');
   STATIC = c;
 }
+const SIGN_GLYPH = {
+  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'], R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'],
+  Q: ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'], U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.']
+};
+function buildSign(text, col, glow) {
+  const c = document.createElement('canvas'); c.width = 84; c.height = 16;
+  const p = pen(c.getContext('2d'));
+  let gx = Math.floor((84 - (text.replace(/ /g, '').length * 6 + (text.split(' ').length - 1) * 3 - 1)) / 2);
+  for (const ch of text) {
+    if (ch === ' ') { gx += 3; continue; }
+    SIGN_GLYPH[ch].forEach((row, j) => [...row].forEach((v, i) => { if (v === '#') p.px(gx + i, 5 + j, col); }));
+    gx += 6;
+  }
+  outline(c, {color: glow, rim: false});
+  return c;
+}
+let STATIC_Q = null;
+function buildStaticQ() {
+  const c = document.createElement('canvas'); c.width = WW; c.height = WH;
+  const g = c.getContext('2d'), p = pen(g);
+  // observation window
+  const sg = g.createLinearGradient(0, 0, 0, 86);
+  sg.addColorStop(0, '#060418'); sg.addColorStop(1, '#1d1248');
+  g.fillStyle = sg; g.fillRect(0, 0, WW, 86);
+  seed = 41;
+  for (let i = 0; i < 90; i++) p.px(Math.floor(srnd() * WW), Math.floor(srnd() * 80), srnd() < 0.5 ? '#5a4f8f' : '#8a80c0');
+  g.globalAlpha = 0.35; p.el(205, 30, 30, 12, '#2bd1c0'); p.el(30, 60, 40, 14, '#ff4fa8'); g.globalAlpha = 1;
+  p.ball(206, 50, 15, 15, '#e07a5f'); p.el(201, 45, 7, 5, '#f2a07f'); p.el(210, 56, 5, 3, '#b0503a'); p.r(186, 50, 41, 1, '#ffd0b8');
+  p.ball(28, 26, 7, 7, '#9a92ba'); p.el(26, 24, 3, 2.5, '#c8c2e0'); p.px(31, 29, '#6a628a');
+  p.r(0, 0, WW, 4, '#2e2460'); p.r(0, 3, WW, 1, '#6a5ab8');
+  p.r(0, 80, WW, 8, '#3d3178'); p.r(0, 80, WW, 1, '#8a7cd0'); p.r(0, 87, WW, 1, '#1b1440');
+  // corridor carpet
+  p.r(0, 88, WW, 24, '#4a2f5e');
+  for (let x = 0; x < WW; x += 12) { p.r(x + 5, 98, 2, 2, '#6e4a86'); p.px(x + 6, 97, '#6e4a86'); p.px(x + 6, 100, '#6e4a86'); }
+  p.r(0, 89, WW, 1, '#6e4a86'); p.r(0, 108, WW, 4, '#2a1a3a');
+  // back wall
+  const wy = WALL_Y;
+  p.r(0, wy, WW, 24, '#6a4fb0');
+  for (let x = 0; x < WW; x += 6) p.r(x, wy + 2, 2, 15, '#7a5fc0');
+  p.r(0, wy, WW, 2, '#9a80e0'); p.r(0, wy + 17, WW, 7, '#8a5a2e'); p.r(0, wy + 17, WW, 1, '#c08a52'); p.r(0, wy + 23, WW, 1, '#4a2e16');
+  for (const [fx, col] of [[14, '#ffd166'], [56, '#7ed957']]) {
+    p.r(fx, wy + 3, 18, 12, '#3a2410'); p.r(fx + 1, wy + 4, 16, 10, '#c09a68'); p.r(fx + 2, wy + 5, 14, 8, '#20184a');
+    p.ball(fx + 9, wy + 9, 3, 3, col); p.px(fx + 4, wy + 6, '#ffffff'); p.px(fx + 13, wy + 11, '#bfb5ff');
+  }
+  const dx = tx(DOOR.x);
+  p.r(dx - 3, wy, T + 6, 24, '#5e3c1e'); p.r(dx - 2, wy, T + 4, 24, '#a8743a'); p.r(dx, wy + 2, T, 22, '#1a1230');
+  p.r(dx, wy + 2, T, 3, '#2a1f48');
+  p.rr(136, wy + 3, 90, 18, '#120c26'); p.r(137, wy + 3, 88, 1, '#3a2f66'); p.r(137, wy + 20, 88, 1, '#05030c');
+  g.drawImage(buildSign('CREW QUARTERS', '#e8fff9', '#2bd1c0'), 139, wy + 4);
+  // side walls
+  p.r(0, FLOOR_Y, OX, FLOOR_END - FLOOR_Y, '#5a4aa0'); p.r(OX - 2, FLOOR_Y, 2, FLOOR_END - FLOOR_Y, '#8a7cd0'); p.r(0, FLOOR_Y, 2, FLOOR_END - FLOOR_Y, '#3d3178');
+  p.r(WW - OX, FLOOR_Y, OX, FLOOR_END - FLOOR_Y, '#4c3d8a'); p.r(WW - OX, FLOOR_Y, 2, FLOOR_END - FLOOR_Y, '#8a7cd0'); p.r(WW - 2, FLOOR_Y, 2, FLOOR_END - FLOOR_Y, '#2e2460');
+  p.r(0, FLOOR_END, WW, 3, '#8a7cd0'); p.r(0, FLOOR_END + 3, WW, WH - FLOOR_END - 3, '#3d3178');
+  // wooden floor
+  seed = 17;
+  const woods = ['#b07a4a', '#a6703f', '#ba8652', '#a87545'];
+  for (let y = FLOOR_Y, row = 0; y < FLOOR_END; y += 8, row++) {
+    for (let x = OX - (row % 3) * 16; x < OX + W * T; x += 48) {
+      const col = woods[Math.floor(srnd() * woods.length)], x0 = Math.max(OX, x), x1 = Math.min(OX + W * T, x + 48);
+      p.r(x0, y, x1 - x0, 8, col); p.r(x0, y, x1 - x0, 1, lt(col, 0.25)); p.r(x0, y + 7, x1 - x0, 1, dk(col, 0.25));
+      if (x >= OX) p.r(x, y, 1, 8, dk(col, 0.35));
+      for (let i = 0; i < 3; i++) p.r(x0 + Math.floor(srnd() * Math.max(1, x1 - x0 - 6)), y + 2 + Math.floor(srnd() * 4), 5, 1, dk(col, 0.1));
+    }
+  }
+  g.save();
+  g.beginPath(); g.rect(OX, FLOOR_Y, W * T, FLOOR_END - FLOOR_Y); g.clip();
+  let ao = g.createLinearGradient(0, FLOOR_Y, 0, FLOOR_Y + 18); ao.addColorStop(0, 'rgba(25,12,55,0.42)'); ao.addColorStop(1, 'rgba(25,12,55,0)');
+  g.fillStyle = ao; g.fillRect(OX, FLOOR_Y, W * T, 18);
+  g.restore();
+  const mx = tx(MAT.x), my = ty(MAT.y);
+  p.rr(mx + 3, my + 4, 18, 16, '#5a1f38'); p.rr(mx + 4, my + 5, 16, 14, '#a8325a'); p.r(mx + 6, my + 11, 12, 2, '#ffd166');
+  STATIC_Q = c;
+}
 // vignette
 const VIG = document.createElement('canvas'); VIG.width = WW; VIG.height = WH;
 {
@@ -1855,7 +2246,7 @@ function resize() {
 }
 
 // ---------- particles ----------
-function emit(x, y, o) { if (R.parts.length < 400) R.parts.push(Object.assign({x, y, vx: 0, vy: 0, t: 0, life: 1, c: '#ffffff', s: 1, g: 0, k: 'px'}, o)); }
+function emit(x, y, o) { if (R.parts.length < 400) R.parts.push(Object.assign({x, y, vx: 0, vy: 0, t: 0, life: 1, c: '#ffffff', s: 1, g: 0, k: 'px', deck: 'c'}, o)); }
 function emitCoins(m) {
   const [cx, fy] = unitPos(m);
   const n = ri(2, 4);
@@ -1872,6 +2263,7 @@ function updateParticles(dt) {
   for (const s of R.ships) if (s.state !== 'dock' && Math.random() < dt * 40) {
     emit(tx(s.pad) + 12 + rnd(-3, 3), s.y - 5, {vy: rnd(25, 45), vx: rnd(-6, 6), life: 0.4, c: pick(['#ffe066', '#ff9f43', '#ff6b57']), s: pick([1, 2])});
   }
+  for (const o of S.qobjs) if (o.k === 'coil' && Math.random() < dt * 3) emit(tx(o.x) + 12 + rnd(-4, 4), ty(o.y) - 14, {k: 'spark', vy: -6, life: 0.4, c: '#8fe3ff', deck: 'q'});
   for (const o of S.objs) if (o.k === 'coffee' && o.sip && Math.random() < dt * 5) {
     emit(tx(o.x) + 11 + rnd(-1, 1), ty(o.y) + 0, {k: 'puff', vy: -10, vx: rnd(-2, 2), life: 1.2, s: 1.5});
   }
@@ -1882,6 +2274,29 @@ function updateParticles(dt) {
 }
 
 // ---------- lights ----------
+function collectLightsQ(time) {
+  const L = [];
+  const add = (x, y, r, c, a, gr = 0, ga = 0) => L.push({x, y, r, c, a, gr, ga});
+  for (const o of S.qobjs) {
+    const cx = tx(o.x) + 12, y0 = ty(o.y);
+    switch (o.k) {
+      case 'lamp': add(cx, y0 - 11, 74, '#ffcf80', 0.9, 13, 0.55); break;
+      case 'plant': add(cx - 6, y0 - 6, 24, '#ff7ad9', 0.45, 5, 0.45); add(cx + 6, y0 - 9, 24, '#7af0ff', 0.4, 5, 0.4); break;
+      case 'lava': add(cx, y0 - 4, 46, '#ff7a3a', 0.65 + 0.08 * Math.sin(time * 2 + o.id), 9, 0.5); break;
+      case 'coil': add(cx, y0 - 13, 40, '#8fe3ff', 0.45 + 0.25 * Math.max(0, Math.sin(time * 13 + o.id)), 8, 0.5); break;
+      case 'kelp': add(cx, y0, 44, '#4fb8ff', 0.6, 15, 0.25); break;
+      case 'arcade': add(cx, y0 - 8, 42, '#b07cf0', 0.55 + 0.1 * Math.sin(time * 9), 10, 0.4); break;
+      case 'pod': add(cx, y0 + 2, 30, '#5ff2ff', 0.5, 8, 0.35); break;
+      case 'dock': add(cx, y0 + 15, 22, '#5ff2ff', 0.5, 6, 0.5); break;
+      case 'puddle': add(cx, y0 + 13, 18, '#9be15d', 0.35, 4, 0.3); break;
+      case 'cot': case 'bed': add(cx, y0 + 2, 22, '#ffd9a0', 0.3); break;
+    }
+  }
+  add(108, 40, 90, '#8a7cff', 0.35);
+  add(182, WALL_Y + 12, 60, '#2bd1c0', 0.5, 30, 0.18);
+  add(tx(DOOR.x) + 12, 66, 26, R.liftQ > 0.2 ? '#7ed957' : '#ffd166', 0.5, 5, 0.5);
+  return L;
+}
 function collectLights(time) {
   const L = [];
   const add = (x, y, r, c, a, gr = 0, ga = 0) => L.push({x, y, r, c, a, gr, ga});
@@ -1945,14 +2360,14 @@ function drawTableExtras(tb) {
     if (m) ctx.drawImage(DISH[m.dish], cx + ox - 7, cy + oy - 8);
   }
 }
-function drawShadows() {
+function drawShadows(objs, units, q) {
   ctx.fillStyle = 'rgba(30,14,60,0.28)';
   ctx.beginPath();
-  for (const o of S.objs) {
-    const s = SHADOW[o.k]; if (!s) continue;
+  for (const o of objs) {
+    const s = (q ? SHADOW_Q : SHADOW)[o.k]; if (!s) continue;
     ctx.moveTo(tx(o.x) + s[0] + s[2], ty(o.y) + s[1]); ctx.ellipse(tx(o.x) + s[0], ty(o.y) + s[1], s[2], s[3], 0, 0, Math.PI * 2);
   }
-  for (const u of [...S.staff, ...R.cust]) {
+  for (const u of units) {
     if (u.y < 3.5 && u.y > 1.5) continue;
     const [cx, fy] = unitPos(u);
     const seated = fy !== Math.round(TOP + u.y * T + 21);
@@ -1988,8 +2403,9 @@ function drawBubbles(time) {
     }
   }
 }
-function drawStaffIcons(time) {
+function drawStaffIcons(time, q) {
   for (const u of S.staff) {
+    if ((u.deck === 'q') !== q || u.sleep) continue;
     const im = u.energy < 15 ? BUB.zzz : (u.role !== 'cleaner' && u.mood < 25) ? BUB.rain : null;
     if (!im) continue;
     const [cx, fy] = unitPos(u);
@@ -1997,6 +2413,39 @@ function drawStaffIcons(time) {
     ctx.drawImage(im, cx + 3, fy - 46 + Math.round(Math.sin(time * 2 + u.id) * 1.5));
   }
   ctx.globalAlpha = 1;
+}
+function drawSleepZ(time) {
+  for (const u of S.staff) {
+    if (!u.sleep || !u.sleepBed) continue;
+    const b = u.sleepBed, k = (time * 0.5 + u.id * 0.37) % 1;
+    ctx.globalAlpha = Math.min(1, (1 - k) * 2);
+    ctx.drawImage(BUB.zzz, tx(b.x) + 12 + Math.round(k * 6), ty(b.y) - 16 - Math.round(k * 10));
+  }
+  ctx.globalAlpha = 1;
+}
+function drawDynamicBGQ(time) {
+  for (const s of STARS) {
+    if (s.y > 80) continue;
+    const x = Math.floor((s.x + time * (s.big ? 1.2 : 0.5)) % WW), y = Math.floor(s.y);
+    if (x > 94 && x < 138) continue;
+    ctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(time * (0.4 + s.b) + s.b * 20));
+    if (s.big) { P.px(x, y, '#ffffff'); P.px(x - 1, y, '#bfb5ff'); P.px(x + 1, y, '#bfb5ff'); P.px(x, y - 1, '#bfb5ff'); P.px(x, y + 1, '#bfb5ff'); }
+    else P.px(x, y, s.b > 0.7 ? '#ffe0b8' : '#e8e4ff');
+  }
+  ctx.globalAlpha = 1;
+  if (R.shoot && (R.shoot.x < 60 || R.shoot.x > 140)) {
+    const s = R.shoot, k = s.t / 0.7;
+    if (k < 1) for (let i = 0; i < 10; i++) { ctx.globalAlpha = (1 - i / 10) * (1 - k); P.px(Math.round(s.x + k * 90 - i * 2), Math.round(s.y + k * 30 - i * 0.7), '#ffffff'); }
+    ctx.globalAlpha = 1;
+  }
+  P.r(48, 4, 3, 78, '#3d3178'); P.r(48, 4, 1, 78, '#6a5ab8'); P.r(180, 4, 3, 78, '#3d3178'); P.r(180, 4, 1, 78, '#6a5ab8');
+  P.r(96, 0, 40, 86, '#4c3d8a'); P.r(96, 0, 2, 86, '#6a5ab8'); P.r(134, 0, 2, 86, '#2e2460');
+  const dx = tx(DOOR.x), open = Math.round(R.liftQ * 10);
+  P.r(dx - 3, 58, T + 6, 28, '#2a2150'); P.r(dx - 2, 59, T + 4, 27, '#8d95a8'); P.r(dx, 61, T, 25, '#0b0820');
+  P.r(dx, 61, 12 - open, 25, '#c9ccd6'); P.r(dx + 12 + open, 61, 12 - open, 25, '#c9ccd6');
+  if (open < 11) { P.r(dx + 11 - open, 61, 1, 25, '#eef0f5'); P.r(dx + 12 + open, 61, 1, 25, '#8d95a8'); }
+  P.r(dx + 8, 52, 8, 4, '#1b1726'); P.px(dx + 10, 53, R.liftQ > 0.2 ? '#7ed957' : '#ffd166'); P.px(dx + 13, 54, '#5c5890');
+  for (let x = 2; x < WW; x += 8) P.px(x, 110, Math.floor(x / 8 - time * 4) % 9 === 0 ? '#ffd9a0' : '#3a2a5a');
 }
 function drawShips(time) {
   for (const s of R.ships) {
@@ -2052,22 +2501,25 @@ function render(time) {
   ctx.setTransform(K, 0, 0, K, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.globalCompositeOperation = 'source-over';
-  ctx.drawImage(STATIC, 0, 0);
-  drawDynamicBG(time);
-  drawShips(time);
-  for (const o of S.objs) if (ITEMS[o.k].floor) drawRug(P, tx(o.x), ty(o.y));
-  drawShadows();
+  const q = R.view === 'q', deckObjs = q ? S.qobjs : S.objs;
+  const staffHere = S.staff.filter(u => (u.deck === 'q') === q && !u.sleep), custHere = q ? [] : R.cust;
+  ctx.drawImage(q ? STATIC_Q : STATIC, 0, 0);
+  if (q) drawDynamicBGQ(time);
+  else { drawDynamicBG(time); drawShips(time); }
+  for (const o of deckObjs) if (ALL[o.k].floor) drawObjAt(P, o.k, tx(o.x), ty(o.y), time, o);
+  drawShadows(deckObjs, [...staffHere, ...custHere], q);
   const list = [];
-  for (const o of S.objs) if (!ITEMS[o.k].floor) list.push([o.y + (o.k === 'chair' ? 0.3 : 0.4), 0, o]);
-  for (const m of R.cust) list.push([m.y + 0.5, 1, m]);
-  for (const u of S.staff) list.push([u.y + 0.55, 2, u]);
+  for (const o of deckObjs) if (!ALL[o.k].floor) list.push([o.y + (o.k === 'chair' ? 0.3 : 0.4), 0, o]);
+  for (const m of custHere) list.push([m.y + 0.5, 1, m]);
+  for (const u of staffHere) list.push([u.y + 0.55, 2, u]);
   list.sort((a, b) => a[0] - b[0]);
   for (const [, t, e] of list) {
-    if (t === 0) { drawObjAt(P, e.k, tx(e.x), ty(e.y), time, e); if (e.k === 'table') drawTableExtras(e); }
+    if (t === 0) { drawObjAt(P, e.k, tx(e.x), ty(e.y), time, e); if (e.k === 'table') drawTableExtras(e); if (e.sleeper) drawSleeper(P, e, tx(e.x), ty(e.y)); }
     else drawUnit(e, t === 2);
   }
+  const deckId = q ? 'q' : 'c';
   for (const q of R.parts) {
-    if (q.k === 'coin') continue;
+    if (q.k === 'coin' || q.deck !== deckId) continue;
     const a = 1 - q.t / q.life;
     if (q.k === 'puff') { ctx.globalAlpha = a * 0.45; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(q.x, q.y, q.s + q.t * 3, 0, Math.PI * 2); ctx.fill(); }
     else if (q.k === 'spark') { ctx.globalAlpha = a; P.px(q.x, q.y, q.c); if (a > 0.5) { P.px(q.x - 1, q.y, q.c); P.px(q.x + 1, q.y, q.c); P.px(q.x, q.y - 1, q.c); P.px(q.x, q.y + 1, q.c); } }
@@ -2081,11 +2533,11 @@ function render(time) {
   }
   ctx.globalAlpha = 1;
   // lighting: multiply a light map, then additive bloom
-  const lights = collectLights(time);
+  const lights = q ? collectLightsQ(time) : collectLights(time);
   const f = S.t / DAY_LEN, ev = clamp((f - 0.4) / 0.6, 0, 1);
   lmx.globalCompositeOperation = 'source-over';
   lmx.fillStyle = '#c4bce6'; lmx.fillRect(0, 0, WW, WALL_Y);
-  lmx.fillStyle = mix('#cfc4ea', '#6e5f9e', ev); lmx.fillRect(0, WALL_Y, WW, WH - WALL_Y);
+  lmx.fillStyle = q ? mix('#d4c8ee', '#4a4084', S.dayOver ? 1 : ev * 0.6) : mix('#cfc4ea', '#6e5f9e', ev); lmx.fillRect(0, WALL_Y, WW, WH - WALL_Y);
   lmx.globalCompositeOperation = 'lighter';
   for (const l of lights) radial(lmx, l, l.r, l.a * (0.9 + ev * 0.5));
   ctx.imageSmoothingEnabled = true;
@@ -2097,14 +2549,15 @@ function render(time) {
   ctx.drawImage(VIG, 0, 0);
   ctx.imageSmoothingEnabled = false;
   // UI layer (unlit)
-  drawBubbles(time);
-  drawStaffIcons(time);
-  for (const q of R.parts) if (q.k === 'coin') { ctx.globalAlpha = Math.min(1, (q.life - q.t) * 4); ctx.drawImage(BUB.coin, Math.round(q.x - 4), Math.round(q.y - 4)); }
+  if (!q) drawBubbles(time); else drawSleepZ(time);
+  drawStaffIcons(time, q);
+  for (const q of R.parts) if (q.k === 'coin' && deckId === 'c') { ctx.globalAlpha = Math.min(1, (q.life - q.t) * 4); ctx.drawImage(BUB.coin, Math.round(q.x - 4), Math.round(q.y - 4)); }
   ctx.globalAlpha = 1;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '700 9px "Pixelify Sans", monospace';
   ctx.lineJoin = 'round';
   for (const fl of R.floats) {
+    if ((fl.deck || 'c') !== deckId) continue;
     const x = OX + fl.x * T + 12, pop = fl.t < 0.15 ? fl.t / 0.15 : 1;
     const y = TOP + fl.y * T + 8 - fl.t * 14 - Math.sin(pop * Math.PI) * 3;
     ctx.globalAlpha = Math.min(1, 1.6 - fl.t);
@@ -2165,8 +2618,16 @@ function meters(u) {
   const m = u.role === 'cleaner' ? '' : `<span>Mood</span><span class="sbar"><i style="width:${Math.round(u.mood)}%;background:${meterCol(u.mood)}"></i></span><em>${moodWord(u.mood)}</em>`;
   return `<div class="meters">${e}${m}</div>`;
 }
+function bedLine(u) {
+  const r = restInfo(u);
+  if (!r) return `<div class="bedl no"><b>No bed!</b> Sleeps on the café floor and wakes up tired.</div>`;
+  return `<div class="bedl">Sleeps in a <b>${QITEMS[r.bed.k].name.toLowerCase()}</b> · rest ${r.q}/10${r.taste ? ' · loves their room' : ''}</div>`;
+}
+const r_loves = u => { const r = restInfo(u); return r && !r.taste ? lovesLine(u) : ''; };
+const lovesLine = c => c.role !== 'cleaner' && LOVES[c.sp] ? `<div class="bedl">Sleeps best near a ${QITEMS[LOVES[c.sp]].name.toLowerCase()}</div>` : '';
 function staffHTML() {
   const wages = S.staff.reduce((a, u) => a + u.wage, 0);
+  const freeCrew = S.qobjs.filter(o => QITEMS[o.k].bed === 'crew' && !ownerOf(o)).length, freeBot = S.qobjs.filter(o => o.k === 'dock' && !ownerOf(o)).length;
   const cards = S.staff.map(u => `
     <div class="row">
       <img src="${portrait(u.sp, u.role)}" alt="">
@@ -2176,6 +2637,7 @@ function staffHTML() {
         ${meters(u)}
         <div class="chips">${traitChips(u)}</div>
         <div class="trd">${traitDesc(u)}</div>
+        ${bedLine(u)}${r_loves(u)}
         <div class="ds">${fmt(u.wage)} a day${u.role !== 'cleaner' ? ' · ' + SPC[u.sp].name : ''}</div>
       </div>
       <button class="btn ${fireArm === u.id ? 'warn' : 'ghost'}" data-act="fire" data-id="${u.id}">${fireArm === u.id ? 'Confirm' : 'Let go'}</button>
@@ -2188,15 +2650,17 @@ function staffHTML() {
         <div class="bars"><span>Speed</span>${bars(c.spd)}${c.role !== 'cleaner' ? `<span>${c.role === 'chef' ? 'Cooking' : 'Charm'}</span>${bars(c.skl)}` : ''}</div>
         <div class="chips">${traitChips(c)}</div>
         <div class="trd">${traitDesc(c)}</div>
+        ${lovesLine(c)}
         <div class="ds">Wants ${fmt(c.wage)} a day</div>
       </div>
-      <button class="btn gold" data-act="hire" data-i="${i}" ${S.money < c.wage || S.staff.length >= MAX_STAFF ? 'disabled' : ''}><img src="${ICON.coin}" alt="">${fmt(c.wage)}</button>
+      ${freeBed(bedKind(c.role)) ? `<button class="btn gold" data-act="hire" data-i="${i}" ${S.money < c.wage || S.staff.length >= MAX_STAFF ? 'disabled' : ''}><img src="${ICON.coin}" alt="">${fmt(c.wage)}</button>`
+        : `<button class="btn ghost" disabled>Needs a ${c.role === 'cleaner' ? 'dock' : 'bed'}</button>`}
     </div>`).join('') || '<p class="sub">No more applicants today.</p>';
   return `
     <p class="sub">${S.staff.length} of ${MAX_STAFF} crew · wages ${fmt(wages)} paid at closing. Chefs cook, waiters take orders and serve, cleaner bots clear plates (waiters clean slowly if you have none). Busy crew get tired and slow down: a staff coffee machine lets them recharge. Happy guests lift their mood, walkouts sink it.</p>
     ${cards}
     <h3>Job board</h3>
-    <p class="sub">Hiring costs one day's wage up front. New applicants arrive each morning.</p>
+    <p class="sub">Hiring costs one day's wage up front. New applicants arrive each morning. Every hire needs a free bed in the Crew Quarters (bots need a dock): you have ${freeCrew} free bed${freeCrew === 1 ? '' : 's'} and ${freeBot} free dock${freeBot === 1 ? '' : 's'}.</p>
     ${cands}
     <button class="btn ghost" data-act="recruit" ${S.money < 15 ? 'disabled' : ''} style="width:100%">Post a new ad · $15</button>`;
 }
@@ -2319,6 +2783,7 @@ $('sheetBody').addEventListener('click', e => {
   if (a === 'hire') {
     const c = S.cands[+btn.dataset.i];
     if (!c || S.money < c.wage) return;
+    if (!freeBed(bedKind(c.role))) { toast('Build another bed in the Crew Quarters first'); return; }
     S.money -= c.wage; S.stats.spent += c.wage;
     addStaff(c);
     S.cands.splice(+btn.dataset.i, 1);
@@ -2364,7 +2829,7 @@ $('sheetBody').addEventListener('click', e => {
   } else if (a === 'reset') {
     if (!resetArm) { resetArm = true; refreshSheet(); return; }
     resetArm = false;
-    newGame(); R = freshRuntime(); refreshGrid(); save(); closeSheet(); setSpeed(1);
+    newGame(); R = freshRuntime(); refreshGrid(); setView('c'); save(); closeSheet(); setSpeed(1);
     toast('A brand new Comet Café opens its doors!');
     return;
   }
@@ -2383,11 +2848,15 @@ function crewNotes() {
   const sad = S.staff.filter(u => u.role !== 'cleaner' && u.mood < 35).map(u => esc(u.name));
   if (sad.length) out.push(['warn', `<b>${names(sad)}</b> ${sad.length > 1 ? 'are' : 'is'} unhappy. Walkouts upset the crew, happy guests cheer them up.`]);
   else if (S.staff.some(u => u.role !== 'cleaner' && u.mood >= 80)) out.push(['smile', 'Spirits are high in the kitchen. Happy crew work faster.']);
+  const noBed = S.staff.filter(u => !bedOf(u)).map(u => esc(u.name));
+  if (noBed.length) out.push(['warn', `<b>${names(noBed)}</b> had no bed and slept on the café floor. Build more beds in the Crew Quarters.`]);
+  const want = S.staff.find(u => u.role !== 'cleaner' && LOVES[u.sp] && bedOf(u) && !restInfo(u).taste);
+  if (want && out.length < 4) out.push(['bed', `Tip: <b>${esc(want.name)}</b> would sleep better with a ${QITEMS[LOVES[want.sp]].name.toLowerCase()} near their bed.`]);
   return out.length ? `<div class="crew">${out.map(([i, t]) => `<p><img src="${ICON[i]}" alt=""><span>${t}</span></p>`).join('')}</div>` : '';
 }
 function showSummary() {
   const st = S.stats;
-  const profit = st.rev + st.tips - st.cost - st.wages - st.spent;
+  const profit = st.rev + st.tips - st.cost - st.wages - st.spent - (st.upkeep || 0);
   const s = stars(), full = Math.floor(s), half = s - full >= 0.5;
   const starImgs = Array.from({length: 5}, (_, i) => `<img src="${i < full ? ICON.star : (i === full && half) ? ICON.starH : ICON.starE}" alt="">`).join('');
   const row = (ic, label, v, cls) => `<tr><td><img src="${ICON[ic]}" alt="">${label}</td><td class="${cls}">${v}</td></tr>`;
@@ -2403,15 +2872,17 @@ function showSummary() {
       ${row('coin', 'Tips', fmt(st.tips), 'pos')}
       ${row('f_fresh', 'Ingredients', '-' + fmt(st.cost), 'neg')}
       ${row('staff', 'Wages', '-' + fmt(st.wages), 'neg')}
+      ${row('bed', 'Quarters upkeep', '-' + fmt(st.upkeep || 0), 'neg')}
       ${row('build', 'Building, hiring, recipes', '-' + fmt(st.spent), 'neg')}
       ${row('warn', 'Walked out', st.walk, st.walk ? 'neg' : '')}
       ${row('coin', 'Cash on hand', fmt(S.money), '')}
     </table>
     ${crewNotes()}
     ${S.money < 0 ? '<p class="sub">You are in the red. Sell spare furniture or let someone go to get back on track.</p>' : ''}
-    <button class="btn warn" id="bNext">Open day ${S.day + 1}</button>`;
+    <div class="prow"><button class="btn ghost" id="bVisit"><img src="${ICON.bed}" alt="">Visit crew</button><button class="btn warn" id="bNext">Open day ${S.day + 1}</button></div>`;
   $('modal').hidden = false;
   $('bNext').onclick = nextDay;
+  $('bVisit').onclick = () => { $('modal').hidden = true; setView('q'); };
   const t0 = performance.now();
   const tick = now => {
     const k = Math.min(1, (now - t0) / 900), e = 1 - (1 - k) ** 3;
@@ -2422,17 +2893,23 @@ function showSummary() {
 }
 
 // ---------- build mode ----------
+const deckItems = () => R.view === 'q' ? QITEMS : ITEMS;
+const deckGrid = () => R.view === 'q' ? GQ : G;
+const atD = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? null : deckGrid()[y * W + x];
+const deckOK = g => R.view === 'q' ? layoutOKQ(g) : layoutOK(g);
 function renderCat() {
-  $('cat').innerHTML = Object.entries(ITEMS).map(([k, it]) =>
+  $('cat').innerHTML = Object.entries(deckItems()).map(([k, it]) =>
     `<button data-k="${k}" class="${R.build.tool === 'place' && R.build.sel === k ? 'on' : ''} ${S.money < it.cost ? 'poor' : ''}"><img src="${ICON_URL[k]}" alt=""><span>${it.name}</span><span class="pr"><img src="${ICON.coin}" alt="">${it.cost}</span></button>`).join('');
   document.querySelectorAll('.tools [data-tool]').forEach(b => b.classList.toggle('on', R.build.tool === b.dataset.tool));
-  $('ambv').innerHTML = `<img src="${ICON.amb}" alt="">Ambience ${totalAmb()}`;
+  $('ambv').innerHTML = R.view === 'q'
+    ? `<img src="${ICON.bed}" alt="">Beds ${S.qobjs.filter(o => QITEMS[o.k].bed).length} · upkeep ${fmt(S.qobjs.reduce((a, o) => a + (QITEMS[o.k].upkeep || 0), 0))}`
+    : `<img src="${ICON.amb}" alt="">Ambience ${totalAmb()}`;
 }
 function setBuild(on) {
   const b = R.build;
   b.on = on; b.sel = null; b.tool = 'place'; b.picked = null; b.sellArm = null;
   $('bar').hidden = on; $('buildbar').hidden = !on;
-  if (on) { closeSheet(); renderCat(); toast('Pick an item, then tap the floor'); }
+  if (on) { closeSheet(); renderCat(); toast(R.view === 'q' ? 'Beds and decor for the crew. Decor near a bed makes it more restful.' : 'Pick an item, then tap the floor'); }
   hideInfo();
 }
 $('cat').addEventListener('click', e => {
@@ -2453,27 +2930,28 @@ document.querySelectorAll('.tools [data-tool]').forEach(btn => btn.addEventListe
 }));
 $('bDone').addEventListener('click', () => setBuild(false));
 function inUse(o) {
-  if (o.res || o.cleanBy || o.busy || o.ready || o.user || (o.items && o.items.some(q => !q.done))) return true;
+  if (o.res || o.cleanBy || o.busy || o.ready || o.user || o.sleeper || (o.items && o.items.some(q => !q.done))) return true;
   if (o.k === 'table' && chairsOf(o).some(c => c.res || c.cleanBy)) return true;
   return false;
 }
 function flash(x, y, ok) { R.build.flash = {x, y, ok, t: 1}; }
 function buildTap(x, y) {
   const b = R.build;
-  const o = at(x, y);
+  const o = atD(x, y), q = R.view === 'q', objs = q ? S.qobjs : S.objs;
   if (b.tool === 'place') {
     if (!b.sel) { toast('Pick an item below first'); return; }
-    const it = ITEMS[b.sel];
+    const it = deckItems()[b.sel];
     if (!buildable(x, y)) { flash(x, y, false); toast("Can't build there"); return; }
     if (o) { flash(x, y, false); toast('That spot is taken'); return; }
     if (S.money < it.cost) { flash(x, y, false); toast('Not enough money'); return; }
     const no = {id: S.nid++, k: b.sel, x, y};
-    const g = G.slice(); g[y * W + x] = no;
-    if (it.block && !layoutOK(g)) { flash(x, y, false); toast('That would block a path'); return; }
-    S.objs.push(no); refreshGrid();
+    const g = deckGrid().slice(); g[y * W + x] = no;
+    if (it.block && !deckOK(g)) { flash(x, y, false); toast('That would block a path'); return; }
+    objs.push(no); refreshGrid();
     S.money -= it.cost; S.stats.spent += it.cost;
     flash(x, y, true);
-    if (b.sel === 'chair' && !tableOf(no)) toast('Chairs need to sit right next to a table');
+    if (!q && b.sel === 'chair' && !tableOf(no)) toast('Chairs need to sit right next to a table');
+    if (q && it.bed && ensureBeds()) toast(`${S.staff.find(u => u.bed === no.id)?.name || 'Someone'} moves into the new ${it.name.toLowerCase()}`);
     renderCat(); save();
   } else if (b.tool === 'move') {
     if (!b.picked) {
@@ -2486,18 +2964,24 @@ function buildTap(x, y) {
     if (!buildable(x, y)) { flash(x, y, false); toast("Can't put it there"); return; }
     const p = b.picked;
     if (inUse(p)) { b.picked = null; toast("Someone's using that right now"); return; }
-    const g = G.slice(); g[p.y * W + p.x] = null; g[y * W + x] = p;
-    if (!layoutOK(g)) { flash(x, y, false); toast('That would block a path'); return; }
+    const g = deckGrid().slice(); g[p.y * W + p.x] = null; g[y * W + x] = p;
+    if (!deckOK(g)) { flash(x, y, false); toast('That would block a path'); return; }
     p.x = x; p.y = y; refreshGrid(); b.picked = null; flash(x, y, true); save();
   } else if (b.tool === 'sell') {
     if (!o) { b.sellArm = null; return; }
     if (inUse(o)) { flash(x, y, false); toast("Someone's using that right now"); return; }
-    const val = Math.floor(ITEMS[o.k].cost / 2);
+    const val = Math.floor(ALL[o.k].cost / 2);
+    const owner = q && ownerOf(o);
+    if (owner) {
+      const alt = S.qobjs.find(z => z !== o && QITEMS[z.k].bed === QITEMS[o.k].bed && !ownerOf(z));
+      if (!alt) { flash(x, y, false); toast(`${owner.name} sleeps here. Build them another ${o.k === 'dock' ? 'dock' : 'bed'} first.`); return; }
+    }
     if (b.sellArm !== o) { b.sellArm = o; toast(`Tap again to sell for ${fmt(val)}`); return; }
-    S.objs = S.objs.filter(q => q !== o); refreshGrid();
+    if (q) { S.qobjs = S.qobjs.filter(z => z !== o); if (owner) owner.bed = null; refreshGrid(); ensureBeds(); }
+    else { S.objs = S.objs.filter(z => z !== o); refreshGrid(); }
     S.money += val; S.stats.spent -= val; b.sellArm = null;
     renderCat(); save();
-    if (!S.objs.some(q => q.k === 'stove')) toast('No stove left: your chefs cannot cook!');
+    if (!q && !S.objs.some(z => z.k === 'stove')) toast('No stove left: your chefs cannot cook!');
   }
 }
 
@@ -2511,21 +2995,26 @@ function showInfo(html) {
 const STATE_TXT = {wait: 'Waiting for a free table', toSeat: 'Heading to a seat', order: 'Ready to order', food: 'Waiting for food', eat: 'Eating', leave: 'Heading home', board: 'Waiting for a ride home'};
 function normalTap(wx, wy) {
   let best = null, bd = 0.8;
-  for (const u of [...S.staff, ...R.cust]) {
+  const q = R.view === 'q';
+  for (const u of [...S.staff.filter(u => (u.deck === 'q') === q && !u.sleep), ...(q ? [] : R.cust)]) {
     const d = Math.hypot(u.x - wx, u.y - 0.5 - wy);
     if (d < bd) { bd = d; best = u; }
   }
   if (best && best.role) {
     const u = best;
-    const doing = u.sipping ? 'On a coffee break' : u.cooking ? 'Cooking ' + RMAP[u.task.o.dish].name : u.cleaning ? 'Clearing a table' : u.carry ? (u.task && u.task.t === 'plate' ? 'Plating ' : 'Carrying ') + RMAP[u.carry.dish].name : u.task ? (u.task.t === 'take' ? 'Taking an order' : u.task.t === 'cook' ? 'Heading to the stove' : u.task.t === 'clean' ? 'Off to clear a table' : u.task.t === 'coffee' ? 'Off for a coffee' : 'Collecting a dish') : 'Free';
+    const doing = u.sleep ? 'Napping' : u.task && u.task.t === 'rest' ? 'Off for a nap' : u.task && u.task.t === 'return' ? 'Heading back to work' : u.sipping ? 'On a coffee break' : u.cooking ? 'Cooking ' + RMAP[u.task.o.dish].name : u.cleaning ? 'Clearing a table' : u.carry ? (u.task && u.task.t === 'plate' ? 'Plating ' : 'Carrying ') + RMAP[u.carry.dish].name : u.task ? (u.task.t === 'take' ? 'Taking an order' : u.task.t === 'cook' ? 'Heading to the stove' : u.task.t === 'clean' ? 'Off to clear a table' : u.task.t === 'coffee' ? 'Off for a coffee' : 'Collecting a dish') : 'Free';
     const tr = (u.traits || []).map(t => TRAITS[t].name).join(', ');
     showInfo(`<b>${esc(u.name)}</b> · ${ROLE_NAME[u.role]} · Lv ${u.lvl}${tr ? ' · ' + tr : ''}<br>${doing} · ${u.role === 'cleaner' ? 'Battery' : 'Energy'} ${energyWord(u.energy).toLowerCase()}${u.role !== 'cleaner' ? ' · ' + moodWord(u.mood) : ''}`);
   } else if (best) {
     const m = best, sp = SPC[m.sp];
     showInfo(`<b>${sp.name}</b> · likes ${sp.likes.join(', ')}${sp.hates.length ? ' · hates ' + sp.hates.join(', ') : ''}<br>${STATE_TXT[m.state] || ''}${m.state === 'food' && m.want ? ': ' + RMAP[m.want].name : ''}${m.state === 'eat' && m.dish ? ' ' + RMAP[m.dish].name : ''}`);
   } else {
-    const o = at(Math.round(wx), Math.round(wy));
-    if (o) showInfo(`<b>${ITEMS[o.k].name}</b>${ITEMS[o.k].amb ? ' · +' + ITEMS[o.k].amb + ' ambience' : ''}${o.k === 'chair' && !tableOf(o) ? ' · not next to a table, so nobody can use it' : ''}${o.k === 'table' ? ' · seats ' + chairsOf(o).length : ''}${o.k === 'pass' ? ' · chefs plate finished dishes here for waiters' : ''}${o.k === 'fridge' ? ' · +' + STOCK_FRIDGE + ' pantry storage' : ''}${o.k === 'coffee' ? ' · tired crew recharge here' : ''}`);
+    const o = atD(Math.round(wx), Math.round(wy));
+    if (o && q) {
+      const it = QITEMS[o.k], ow = it.bed && ownerOf(o), r = ow && restInfo(ow);
+      if (it.bed) showInfo(`<b>${it.name}</b> · ${ow ? esc(ow.name) + "'s" + (o.sleeper ? ', asleep' : '') : 'free'} · upkeep ${fmt(it.upkeep)} a night<br>${r ? `Rest ${r.q}/10: bed ${r.comfort}${r.decor ? ', decor +' + r.decor : ''}${r.taste ? ', favourite item +2' : ''}${r.crowd ? ', cramped -' + r.crowd : ''}` : it.bed === 'bot' ? 'A cleaner bot can charge here' : 'A new hire can sleep here'}`);
+      else showInfo(`<b>${it.name}</b> · makes beds within 2 tiles cozier${it.likes ? ' · ' + SPC[it.likes].pl + ' love it' : ''}`);
+    } else if (o) showInfo(`<b>${ITEMS[o.k].name}</b>${ITEMS[o.k].amb ? ' · +' + ITEMS[o.k].amb + ' ambience' : ''}${o.k === 'chair' && !tableOf(o) ? ' · not next to a table, so nobody can use it' : ''}${o.k === 'table' ? ' · seats ' + chairsOf(o).length : ''}${o.k === 'pass' ? ' · chefs plate finished dishes here for waiters' : ''}${o.k === 'fridge' ? ' · +' + STOCK_FRIDGE + ' pantry storage' : ''}${o.k === 'coffee' ? ' · tired crew recharge here' : ''}`);
     else hideInfo();
   }
 }
@@ -2536,6 +3025,18 @@ cv.addEventListener('click', e => {
   if (R.build.on) buildTap(Math.round(wx), Math.round(wy));
   else normalTap(wx, wy);
 });
+
+// ---------- decks ----------
+function setView(v) {
+  R.view = v;
+  $('deckIc').src = v === 'q' ? ICON.menu : ICON.bed;
+  $('deckTx').textContent = v === 'q' ? 'Café' : 'Quarters';
+  hideInfo();
+  if (R.build.on) { const b = R.build; b.sel = null; b.picked = null; b.sellArm = null; renderCat(); }
+}
+$('deckBtn').addEventListener('click', () => setView(R.view === 'q' ? 'c' : 'q'));
+$('bSum').addEventListener('click', () => showSummary());
+$('bOpen').addEventListener('click', () => nextDay());
 
 // ---------- controls ----------
 function setSpeed(s) {
@@ -2572,6 +3073,9 @@ function frame(now) {
   cloudT += real;
   if (cloudT > 15) { cloudT = 0; cloudSave(); }
   if (sheetT > 1 && R.sheet === 'book') { sheetT = 0; refreshSheet(); }
+  const nb = !(S.dayOver && $('modal').hidden && !R.build.on);
+  if ($('nightBar').hidden !== nb) $('nightBar').hidden = nb;
+  if (!nb) $('bOpen').textContent = 'Open day ' + (S.day + 1);
   if (sheetT > 2.5 && R.sheet && R.sheet !== 'book' && !fireArm) { sheetT = 0; refreshSheet(); }
   requestAnimationFrame(frame);
 }
@@ -2583,8 +3087,10 @@ function start(data) {
   if (!ok) newGame();
   R = freshRuntime();
   refreshGrid(); migrate();
+  if (S.dayOver) S.staff.forEach(putToBed);
   document.querySelectorAll('img[data-i]').forEach(img => { img.src = ICON[img.dataset.i]; });
-  buildStatic();
+  setView('c');
+  buildStatic(); buildStaticQ();
   if (document.fonts) document.fonts.load('600 9px "Pixelify Sans"').then(() => { NEON = buildNeon(); buildStatic(); }).catch(() => {});
   resize();
   new ResizeObserver(resize).observe($('stage'));
