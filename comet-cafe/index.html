@@ -113,6 +113,33 @@ nav#bar[hidden],#buildbar[hidden]{display:none}
 .seg{display:flex;gap:4px;margin-top:8px}
 .seg button{flex:1;height:38px;border-radius:4px;background:#241c4c;font-size:13px;font-weight:600;box-shadow:inset 0 0 0 1px #5a4aa0,inset 0 -3px 0 #0006}
 .seg button.on{background:linear-gradient(#ffd877,#f2b33d);color:#3a2108;box-shadow:0 0 0 1px #000,inset 0 -3px 0 #b0761a}
+.sbar{display:block;height:8px;border-radius:2px;background:#1b1440;box-shadow:inset 0 0 0 1px #000;overflow:hidden}
+.sbar i{display:block;height:100%;box-shadow:inset 0 1px 0 #ffffff55,inset 0 0 0 1px #0006}
+.meters{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;font-size:13px;margin:5px 0 2px;align-items:center;color:var(--mute)}
+.meters em{font-style:normal;font-size:12px;min-width:48px;text-align:right}
+.chip.tr{background:#2c2160;box-shadow:inset 0 0 0 1px #b07cf0;color:#e4d6ff}
+.chip.trb{background:#4a1a2a;box-shadow:inset 0 0 0 1px #ff6b57;color:#ffc4ba}
+.chip.gold{background:#4a3410;box-shadow:inset 0 0 0 1px #ffd166;color:#ffe9a8}
+.trd{font-size:13px;color:var(--mute);margin-top:3px;line-height:1.3}
+.trd b{color:#e4d6ff;font-weight:600}
+.ings{display:inline-flex;gap:6px;align-items:center;vertical-align:middle}
+.ings span{display:inline-flex;align-items:center;gap:1px}
+.ings img{width:14px;height:14px}
+.pantry{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.ing{display:grid;grid-template-columns:20px 1fr;gap:5px 7px;align-items:center;padding:7px 8px 8px;border-radius:5px;background:linear-gradient(#3d3178,#33296a);box-shadow:0 0 0 2px #000,inset 0 0 0 1px #5a4aa0}
+.ing>img{width:20px;height:20px}
+.ing .nm{font-size:14px;font-weight:600;line-height:1.15}
+.ing .nm span{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.ing .sbar,.ing .btn{grid-column:span 2}
+.ing .btn{height:34px;padding:0 6px;font-size:13px}
+.ing.low .nm span{color:#ff8a7a}
+.prow{display:flex;gap:8px;margin-bottom:10px}
+.prow .btn{flex:1;font-size:14px;padding:0 8px}
+.crew{margin:10px 0 4px;padding:9px 11px;border-radius:5px;background:#1b1440;box-shadow:inset 0 0 0 2px #000,inset 0 0 0 3px #4c3d8a;font-size:14px;line-height:1.35;color:var(--mute)}
+.crew p{margin:0 0 4px;display:flex;gap:6px;align-items:flex-start}
+.crew p:last-child{margin:0}
+.crew img{width:14px;height:14px;margin-top:2px;flex:none}
+.crew b{color:#fff3df}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .stats div{background:linear-gradient(#3d3178,#33296a);border-radius:5px;padding:8px 10px;box-shadow:0 0 0 2px #000,inset 0 0 0 1px #5a4aa0}
 .stats b{display:block;font-size:22px;color:var(--gold);text-shadow:0 2px 0 #000}
@@ -194,6 +221,38 @@ const PRICE_SAT = [8, 0, -8, -18];
 const SLOT_COST = [0, 0, 0, 0, 300, 650, 1200, 2000];
 const KEY = 'cometcafe.v1';
 
+const INGR = {
+  flour: {name: 'Star flour', price: 1},
+  veg: {name: 'Moon greens', price: 1},
+  dairy: {name: 'Nebula milk', price: 2},
+  meat: {name: 'Comet meat', price: 3},
+  spice: {name: 'Sun spice', price: 2},
+  ice: {name: 'Cryo ice', price: 1}
+};
+const ING_IDS = Object.keys(INGR);
+const STOCK_BASE = 50, STOCK_FRIDGE = 30, DELIVERY_FEE = 4;
+const RECIPE_ING = {
+  noodles: {flour: 2, dairy: 1}, fries: {veg: 2}, salad: {veg: 3}, pudding: {dairy: 1, flour: 1},
+  curry: {veg: 1, spice: 2}, melt: {flour: 1, dairy: 2}, sorbet: {ice: 1, dairy: 1}, soup: {veg: 1, ice: 1, spice: 1},
+  donut: {flour: 1, dairy: 1}, wings: {meat: 1, spice: 1, flour: 1}, rolls: {veg: 2, ice: 1, meat: 1}, steak: {meat: 2, spice: 2}
+};
+// Each hire gets one or two traits. They are the hooks the later staff
+// housing / training half of the game can build on.
+const TRAITS = {
+  hustler: {name: 'Hustler', d: 'works 20% faster but tires quickly', roles: ['chef', 'waiter', 'cleaner']},
+  tireless: {name: 'Tireless', d: 'tires half as fast', roles: ['chef', 'waiter', 'cleaner']},
+  nightowl: {name: 'Night owl', d: 'faster in the evening', roles: ['chef', 'waiter']},
+  earlybird: {name: 'Early bird', d: 'faster in the morning', roles: ['chef', 'waiter']},
+  clumsy: {name: 'Clumsy', d: 'now and then burns or drops a dish, but works for less', roles: ['chef', 'waiter'], wage: -6, bad: 1},
+  charmer: {name: 'Charmer', d: 'guests tip 50% more', roles: ['waiter']},
+  perfectionist: {name: 'Perfectionist', d: 'tastier dishes, cooks slower', roles: ['chef']},
+  sunny: {name: 'Sunny', d: 'never gets too down, and guests like them', roles: ['chef', 'waiter']},
+  grumpy: {name: 'Grumpy', d: 'mood swings hard, but works for less', roles: ['chef', 'waiter'], wage: -4, bad: 1},
+  neat: {name: 'Neat', d: 'clears tables 50% faster', roles: ['waiter', 'cleaner']},
+  chatty: {name: 'Chatty', d: 'guests enjoy the chat, orders take longer', roles: ['waiter']},
+  flair: {name: 'Flair', d: 'sometimes plates a perfect dish', roles: ['chef']}
+};
+const TRAIT_CLASH = [['nightowl', 'earlybird'], ['sunny', 'grumpy'], ['hustler', 'tireless']];
 const RECIPES = [
   {id: 'noodles', name: 'Nebula Noodles', tags: ['savory', 'gooey'], price: 14, cost: 4, t: 5, col: '#f2c14e', learn: 0, need: 0},
   {id: 'fries', name: 'Comet Fries', tags: ['crunchy', 'savory'], price: 10, cost: 2, t: 4, col: '#e8b93a', learn: 0, need: 0},
@@ -208,6 +267,7 @@ const RECIPES = [
   {id: 'rolls', name: 'Kelp-nova Rolls', tags: ['fresh', 'cold'], price: 22, cost: 6, t: 6, col: '#2a9d8f', learn: 500, need: 3.5},
   {id: 'steak', name: 'Supernova Steak', tags: ['savory', 'spicy'], price: 32, cost: 10, t: 9, col: '#9c4f2e', learn: 900, need: 4.2}
 ];
+RECIPES.forEach(r => { r.ing = RECIPE_ING[r.id]; r.cost = Object.entries(r.ing).reduce((a, [k, n]) => a + INGR[k].price * n, 0); });
 const RMAP = Object.fromEntries(RECIPES.map(r => [r.id, r]));
 
 const SPECIES = [
@@ -236,6 +296,9 @@ const ITEMS = {
   table: {name: 'Table', cost: 60, block: 1, amb: 0},
   chair: {name: 'Hover stool', cost: 25, block: 0, amb: 0},
   stove: {name: 'Stove', cost: 150, block: 1, amb: 0},
+  pass: {name: 'Serving pass', cost: 70, block: 1, amb: 0},
+  fridge: {name: 'Pantry fridge', cost: 80, block: 1, amb: 0},
+  coffee: {name: 'Staff coffee', cost: 90, block: 1, amb: 0},
   plant: {name: 'Moon fern', cost: 30, block: 1, amb: 2},
   rug: {name: 'Rug', cost: 20, block: 0, amb: 1, floor: 1},
   lamp: {name: 'Glow lamp', cost: 45, block: 1, amb: 2},
@@ -548,6 +611,34 @@ const OBJ = {
     p.r(10, 8, 4, 6, '#2a1660'); p.r(11, 10, 2, 1, '#ffd166');
     p.r(4, 19, 16, 3, '#2a1660');
   }),
+  pass: mkObj(13, p => {
+    p.r(1, 9, 22, 14, '#4a4466'); p.r(1, 9, 22, 1, '#6a6288'); p.r(19, 10, 4, 13, '#3a3454');
+    p.r(3, 12, 7, 9, '#3a3454'); p.r(12, 12, 7, 9, '#3a3454'); p.r(8, 15, 1, 3, '#c9ccd6'); p.r(13, 15, 1, 3, '#c9ccd6');
+    p.r(3, 20, 7, 1, '#2a2440'); p.r(12, 20, 7, 1, '#2a2440');
+    p.r(0, 4, 24, 5, '#c9ccd6'); p.r(0, 4, 24, 1, '#eef0f5'); p.r(0, 8, 24, 1, '#8d95a8'); p.r(20, 5, 4, 3, '#aeb5c4');
+    p.r(1, -10, 2, 14, '#8d95a8'); p.r(1, -10, 1, 14, '#c9ccd6'); p.r(21, -10, 2, 14, '#6d7488');
+    p.r(0, -13, 24, 4, '#5c4f80'); p.r(0, -13, 24, 1, '#8a7cb8'); p.r(0, -10, 24, 1, '#3f3560');
+    p.r(4, -9, 5, 1, '#ffb35a'); p.r(15, -9, 5, 1, '#ffb35a');
+    p.r(3, -6, 18, 1, '#aeb5c4'); p.r(6, -5, 3, 4, '#fffaf0'); p.r(6, -3, 3, 1, '#d8cfe0'); p.r(14, -5, 3, 4, '#fffaf0'); p.px(15, -4, '#ff6b57');
+  }),
+  fridge: mkObj(19, p => {
+    p.rr(2, -17, 20, 39, '#d6dbe6'); p.r(3, -17, 18, 1, '#ffffff'); p.r(3, -16, 1, 37, '#eef0f5'); p.r(18, -16, 4, 37, '#aeb5c4');
+    p.r(2, -3, 20, 1, '#8d95a8'); p.r(2, -2, 20, 1, '#eef0f5');
+    p.r(15, -13, 1, 7, '#7d8496'); p.r(15, 1, 1, 10, '#7d8496'); p.r(16, -13, 1, 7, '#ffffff'); p.r(16, 1, 1, 10, '#ffffff');
+    p.rr(5, -14, 8, 9, '#2a5fb0'); p.r(6, -13, 6, 1, '#8fe3ff');
+    p.r(6, -11, 2, 2, '#ffd166'); p.r(9, -11, 2, 3, '#7bd389'); p.r(6, -8, 3, 2, '#ff8a7a'); p.r(10, -7, 2, 1, '#e8f4ff');
+    p.px(8, 5, '#8fe3ff'); p.px(7, 6, '#8fe3ff'); p.px(9, 6, '#8fe3ff'); p.px(8, 7, '#8fe3ff'); p.px(8, 6, '#ffffff');
+    p.r(5, 21, 3, 2, '#5d6478'); p.r(16, 21, 3, 2, '#5d6478');
+  }),
+  coffee: mkObj(15, p => {
+    p.r(2, 6, 20, 17, '#2e2648'); p.r(2, 6, 20, 1, '#5c4f80'); p.r(18, 7, 4, 16, '#221c3a'); p.r(5, 11, 10, 1, '#5c4f80'); p.r(5, 16, 10, 1, '#5c4f80');
+    p.r(1, 4, 22, 3, '#8a6d4a'); p.r(1, 4, 22, 1, '#c09a68'); p.r(1, 6, 22, 1, '#5e4630');
+    p.rr(5, -13, 13, 17, '#c0392b'); p.r(6, -13, 11, 1, '#ff8a7a'); p.r(6, -12, 1, 15, '#e45a4a'); p.r(15, -12, 3, 16, '#962d22');
+    p.r(7, -10, 8, 4, '#1b1726'); p.px(8, -9, '#7ed957'); p.r(10, -9, 3, 1, '#5ff2ff');
+    p.r(8, -4, 7, 2, '#aeb5c4'); p.r(8, -4, 7, 1, '#eef0f5'); p.r(10, -2, 3, 2, '#7d8496');
+    p.r(9, 1, 5, 3, '#fffaf0'); p.r(9, 1, 5, 1, '#6b3e1f'); p.r(14, 2, 1, 1, '#fffaf0');
+    p.r(18, 1, 3, 3, '#ffd166'); p.r(18, 1, 3, 1, '#fff0b0');
+  }),
   statue: mkObj(23, p => {
     p.rr(4, 9, 16, 13, '#8b7d9e'); p.r(3, 8, 18, 2, '#b3a6c8'); p.r(16, 10, 4, 12, '#6c5f80'); p.rr(8, 13, 8, 3, '#ffd166');
     p.r(8, 1, 3, 7, '#9aa3b5'); p.r(13, 1, 3, 7, '#9aa3b5');
@@ -621,6 +712,17 @@ function dynArcade(P, px, py, t, id) {
   P.r(x0 + 4 + Math.round(Math.sin(t * 2) * 3), y0 + 7, 2, 1, '#5ff2ff');
   if (f % 3 === 0) P.px(x0 + 5, y0 + 5, '#ffffff');
 }
+function dynPass(P, px, py, t, o) {
+  const items = (o.items || []).filter(q => q.state === 'ready');
+  items.forEach((q, i) => P.g.drawImage(DISH[q.dish], px - 1 + i * 12, py - 5));
+  const on = items.length || (o.items || []).length;
+  P.r(px + 4, py - 9, 5, 1, on ? '#ffe08a' : '#a8743a'); P.r(px + 15, py - 9, 5, 1, on ? '#ffe08a' : '#a8743a');
+}
+function dynCoffee(P, px, py, t, o) {
+  if (!o.sip) return;
+  P.px(px + 8, py - 9, Math.floor(t * 4) % 2 ? '#ff6b57' : '#7ed957');
+  P.r(px + 11, py - 2, 1, 3, '#6b3e1f');
+}
 function drawObjAt(P, k, px, py, t, o) {
   if (k === 'rug') { drawRug(P, px, py); return; }
   const s = OBJ[k];
@@ -629,6 +731,8 @@ function drawObjAt(P, k, px, py, t, o) {
   else if (k === 'tank') dynTank(P, px, py, t, o.id || 0);
   else if (k === 'globe') dynGlobe(P, px, py, t, o.id || 0);
   else if (k === 'arcade') dynArcade(P, px, py, t, o.id || 0);
+  else if (k === 'pass') dynPass(P, px, py, t, o);
+  else if (k === 'coffee') dynCoffee(P, px, py, t, o);
 }
 const ICON_URL = {};
 for (const k in ITEMS) {
@@ -655,6 +759,19 @@ for (const sp of SPECIES) {
     p.r(17, 6, 3, 1, '#ffffff'); p.r(16, 7, 1, 2, '#ffffff');
   });
 }
+
+SHIP.cargo = make(48, 32, 1, 1, p => {
+  p.line(9, 21, 5, 27, '#4a4670'); p.line(35, 21, 39, 27, '#4a4670'); p.r(3, 27, 5, 1, '#2e2a4a'); p.r(37, 27, 5, 1, '#2e2a4a');
+  p.el(22, 23, 9, 2.5, '#2a2433'); p.el(22, 23.5, 5, 1, '#ff9f43');
+  p.rr(3, 13, 38, 9, '#8a5a2e'); p.r(3, 13, 38, 1, '#d9a066'); p.r(3, 20, 38, 2, '#5e3c1e');
+  for (let x = 6; x < 40; x += 6) p.r(x, 14, 1, 6, '#6e4826');
+  p.r(0, 15, 4, 5, '#ffd166'); p.r(40, 15, 4, 5, '#ffd166'); p.r(0, 15, 4, 1, '#fff0b0'); p.r(40, 15, 4, 1, '#fff0b0');
+  p.rr(7, 6, 9, 7, '#2bb3a3'); p.r(7, 6, 9, 1, '#9ff8ea'); p.r(11, 6, 1, 7, '#1f7f76');
+  p.rr(17, 4, 10, 9, '#ff8a5c'); p.r(17, 4, 10, 1, '#ffc0a0'); p.r(21, 4, 2, 9, '#c95a36');
+  p.rr(28, 7, 8, 6, '#b07cf0'); p.r(28, 7, 8, 1, '#e0ccff');
+  p.rr(36, 9, 6, 5, '#5d6b88'); p.g.globalAlpha = 0.7; p.r(37, 10, 4, 2, '#9fe7ff'); p.g.globalAlpha = 1;
+  for (let i = 0; i < 5; i++) p.px(6 + i * 8, 17, '#ffe066');
+});
 
 // ---------- UI icons ----------
 const STAR_ROWS = [".....y.....", "....yyy....", "....yhy....", "yyyyyhyyyyy", ".yyyhyyyyy.", "..yyyyyyy..", "...yyyyy...", "..yyyyyyy..", "..yyy.yyy..", ".yyy...yyy.", ".yy.....yy."];
@@ -686,14 +803,25 @@ const IC = {
   f_crunchy: make(14, 14, 1, 1, p => { p.rr(1, 2, 10, 9, '#e8b93a'); for (const [x, y] of [[3, 4], [7, 4], [5, 7], [3, 9], [8, 8]]) p.px(x, y, '#a8741a'); }),
   f_gooey: make(14, 14, 1, 1, p => { p.ball(6, 7.5, 4, 3.8, '#7ed957'); p.r(5, 1, 2, 4, '#7ed957'); p.px(6, 0, '#7ed957'); }),
   f_cold: make(14, 14, 1, 1, p => { p.r(5, 0, 2, 12, '#8fe3ff'); p.r(0, 5, 12, 2, '#8fe3ff'); p.line(1, 1, 10, 10, '#c8f4ff'); p.line(10, 1, 1, 10, '#c8f4ff'); }),
-  f_fresh: make(14, 14, 1, 1, p => { p.el(6, 6, 5, 3.4, '#4caf50'); p.el(5, 5, 3.5, 2, '#7bd389'); p.line(2, 9, 10, 3, '#2e7d32'); })
+  f_fresh: make(14, 14, 1, 1, p => { p.el(6, 6, 5, 3.4, '#4caf50'); p.el(5, 5, 3.5, 2, '#7bd389'); p.line(2, 9, 10, 3, '#2e7d32'); }),
+  i_flour: make(14, 14, 1, 1, p => { p.rr(2, 3, 9, 9, '#efe0bf'); p.r(3, 3, 1, 8, '#fff6e0'); p.r(9, 4, 2, 8, '#cdb88f'); p.r(4, 1, 5, 2, '#d8c49a'); p.r(5, 0, 3, 1, '#a8743a'); p.r(4, 6, 5, 3, '#f2c14e'); }),
+  i_veg: make(14, 14, 1, 1, p => { p.el(6, 7, 5, 3.6, '#3fae7a'); p.el(5, 6, 3.4, 2, '#7bd389'); p.line(2, 11, 10, 3, '#1f6e4a'); p.px(4, 5, '#c8ffd8'); }),
+  i_dairy: make(14, 14, 1, 1, p => { p.rr(3, 3, 7, 9, '#e8f4ff'); p.r(4, 3, 1, 8, '#ffffff'); p.r(8, 4, 2, 8, '#b8c8de'); p.r(4, 0, 5, 3, '#5ad1ff'); p.r(3, 6, 7, 3, '#5ad1ff'); }),
+  i_meat: make(14, 14, 1, 1, p => { p.ball(5, 5, 4.2, 4, '#d9675a'); p.el(4, 4, 2, 1.5, '#ff9a8a'); p.line(7, 8, 10, 11, '#fff3df'); p.r(10, 10, 2, 2, '#fff3df'); }),
+  i_spice: make(14, 14, 1, 1, p => { p.rr(3, 4, 7, 8, '#ff9f43'); p.r(4, 5, 1, 6, '#ffc880'); p.r(8, 5, 2, 7, '#c96a1e'); p.rr(3, 1, 7, 3, '#aeb5c4'); p.px(5, 2, '#2a1f3d'); p.px(7, 2, '#2a1f3d'); }),
+  i_ice: make(14, 14, 1, 1, p => { p.rr(1, 2, 10, 10, '#8fe3ff'); p.r(2, 2, 8, 1, '#e0faff'); p.r(2, 3, 1, 8, '#e0faff'); p.r(8, 4, 2, 7, '#5ab8e0'); p.px(5, 6, '#ffffff'); }),
+  energy: make(14, 14, 1, 1, p => { p.line(7, 0, 3, 6, '#ffd166'); p.r(3, 6, 6, 1, '#ffd166'); p.line(8, 6, 4, 12, '#ffd166'); p.line(8, 1, 4, 6, '#ffd166'); p.line(7, 7, 5, 11, '#ffd166'); }),
+  smile: make(14, 14, 1, 1, p => { p.ball(6, 6, 5.5, 5.5, '#ffd166'); p.r(4, 4, 1, 2, '#3a2108'); p.r(8, 4, 1, 2, '#3a2108'); p.r(4, 8, 5, 1, '#3a2108'); p.px(3, 7, '#3a2108'); p.px(9, 7, '#3a2108'); }),
+  trophy: make(14, 14, 1, 1, p => { p.rr(3, 0, 7, 6, '#ffd166'); p.r(4, 1, 1, 4, '#fff2b8'); p.r(1, 1, 2, 3, '#e9a22a'); p.r(10, 1, 2, 3, '#e9a22a'); p.r(6, 6, 1, 3, '#e9a22a'); p.r(3, 9, 7, 2, '#b0761a'); })
 };
 const ICON = Object.fromEntries(Object.entries(IC).map(([k, c]) => [k, c.toDataURL()]));
 const BUB = {
   heart: spr([".rrr.rrr.", "rrwrrrrrr", "rwrrrrrrr", "rrrrrrrrr", ".rrrrrrr.", "..rrrrr..", "...rrr...", "....r...."], {r: '#ff4f6d', w: '#ffc2cc'}),
   storm: spr(["...ddd.....", ".dddddd.dd.", "ddddddddddd", "ddddddddddd", ".ddddddddd.", "....y......", "...y.......", "....y......"], {d: '#5c5470', y: '#ffd166'}),
   note: spr(["ppppppp", "pwwwwwp", "pkkkkwp", "pwwwwwp", "pkkkwwp", "pwwwwwp", "pkkkkwp", "ppppppp"], {p: '#b9aee0', w: '#ffffff', k: '#8a7cb8'}),
-  coin: make(8, 8, 1, 1, p => { p.ball(3, 3, 2.8, 2.8, '#ffc94d'); p.r(2, 2, 1, 2, '#fff1b8'); })
+  coin: make(8, 8, 1, 1, p => { p.ball(3, 3, 2.8, 2.8, '#ffc94d'); p.r(2, 2, 1, 2, '#fff1b8'); }),
+  zzz: spr(["zzzz.....", "...z.....", "..z......", ".z...zzz.", "zzzz...z.", "......z..", ".....zzz."], {z: '#bfe8ff'}),
+  rain: spr(["..ddd....", ".ddddddd.", "ddddddddd", ".ddddddd.", "..b..b...", ".b..b..b.", "...b..b.."], {d: '#7d76a0', b: '#7fc8ff'})
 };
 const PORTRAIT = {};
 function portrait(sp, role) {
@@ -712,17 +840,18 @@ let G = [];   // grid of objects
 function blankStats() { return {served: 0, walk: 0, rev: 0, tips: 0, cost: 0, wages: 0, spent: 0}; }
 function freshRuntime() {
   return {cust: [], groups: [], ships: [], orders: [], floats: [], parts: [], dm: null, shootT: 3, shoot: null, spawnT: 3, door: 0, speed: 1,
-    build: {on: false, sel: null, tool: 'place', picked: null, sellArm: null, flash: null}, sheet: null};
+    build: {on: false, sel: null, tool: 'place', picked: null, sellArm: null, flash: null}, sheet: null, low: {}};
 }
 
 function newGame() {
   S = {v: 1, money: 400, day: 1, t: 0, objs: [], staff: [], known: ['noodles', 'fries', 'salad'],
     menu: {noodles: {on: 1, p: 1}, fries: {on: 1, p: 1}, salad: {on: 1, p: 1}}, slots: 3,
-    ratings: [], maxStars: 2.5, stats: blankStats(), cands: [], nid: 1, dayOver: false, totalServed: 0};
+    ratings: [], maxStars: 2.5, stats: blankStats(), cands: [], nid: 1, dayOver: false, totalServed: 0,
+    stock: Object.fromEntries(ING_IDS.map(k => [k, STOCK_BASE])), autoStock: true, pending: [], passGranted: true};
   const put = (k, x, y) => S.objs.push({id: S.nid++, k, x, y});
   put('table', 2, 7); put('chair', 1, 7); put('chair', 3, 7);
   put('table', 6, 7); put('chair', 5, 7); put('chair', 7, 7);
-  put('stove', 4, 14); put('plant', 0, 5); put('plant', 8, 5); put('lamp', 0, 10); put('rug', 4, 9);
+  put('stove', 4, 14); put('pass', 4, 12); put('plant', 0, 5); put('plant', 8, 5); put('lamp', 0, 10); put('rug', 4, 9);
   addStaff(makeCand('chef'));
   addStaff(makeCand('waiter'));
   S.cands = genCands();
@@ -732,16 +861,42 @@ function serialize() {
   return {
     ...S,
     objs: S.objs.map(o => ({id: o.id, k: o.k, x: o.x, y: o.y, dirty: o.dirty ? 1 : 0})),
-    staff: S.staff.map(u => ({id: u.id, role: u.role, name: u.name, sp: u.sp, v: u.v || 0, spd: u.spd, skl: u.skl, wage: u.wage, xp: u.xp, lvl: u.lvl}))
+    staff: S.staff.map(u => ({id: u.id, role: u.role, name: u.name, sp: u.sp, v: u.v || 0, spd: u.spd, skl: u.skl, wage: u.wage, xp: u.xp, lvl: u.lvl,
+      traits: u.traits, energy: Math.round(u.energy), mood: Math.round(u.mood), today: u.today || 0}))
   };
 }
 function load(d) {
   if (!d || d.v !== 1 || !Array.isArray(d.objs)) return false;
   S = d;
-  S.staff = S.staff.map(spawnUnit);
+  S.staff = S.staff.map(u => spawnUnit({traits: genTraits(u.role), energy: 100, mood: 70, today: 0, ...u}));
   S.objs.forEach(o => { o.dirty = !!o.dirty; });
   S.stats = S.stats || blankStats();
+  if (!S.stock) S.stock = {};
+  for (const k of ING_IDS) if (typeof S.stock[k] !== 'number') S.stock[k] = STOCK_BASE;
+  if (S.autoStock === undefined) S.autoStock = true;
+  // a delivery that was still in flight when the game closed lands straight away
+  for (const pd of S.pending || []) for (const k in pd.items) S.stock[k] = (S.stock[k] || 0) + pd.items[k];
+  S.pending = [];
+  S.cands.forEach(c => { if (!c.traits) c.traits = genTraits(c.role); });
   return true;
+}
+// one-time upgrade for cafés saved before the serving pass existed
+function migrate() {
+  if (S.passGranted) return;
+  S.passGranted = true;
+  const st = S.objs.find(o => o.k === 'stove') || {x: 4, y: 14};
+  const spots = [];
+  for (let y = 5; y < H; y++) for (let x = 0; x < W; x++) if (buildable(x, y) && !at(x, y)) spots.push([x, y]);
+  spots.sort((a, b) => (Math.abs(a[0] - st.x) + Math.abs(a[1] - st.y)) - (Math.abs(b[0] - st.x) + Math.abs(b[1] - st.y)));
+  for (const [x, y] of spots) {
+    if (Math.abs(x - st.x) + Math.abs(y - st.y) < 2) continue;
+    const no = {id: S.nid++, k: 'pass', x, y};
+    const g = G.slice(); g[y * W + x] = no;
+    if (!layoutOK(g)) continue;
+    S.objs.push(no); refreshGrid();
+    setTimeout(() => toast('New: a free serving pass! Chefs plate dishes there so the stove is free again.'), 1200);
+    return;
+  }
 }
 function save() {
   S.savedAt = Date.now();
@@ -791,7 +946,7 @@ function applyLoaded(d) {
   if (R.build.on) setBuild(false);
   closeSheet();
   R = freshRuntime(); R.speed = sp;
-  refreshGrid();
+  refreshGrid(); migrate();
   lastHud = ''; lastStars = '';
   $('modal').hidden = true;
   if (S.dayOver) showSummary();
@@ -888,7 +1043,7 @@ function layoutOK(g) {
     const o = g[i]; if (!o) continue;
     const x = i % W, y = (i / W) | 0;
     if (o.k === 'chair' && !seen[i]) return false;
-    if (o.k === 'stove' && !DIRS.some(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && nx < W && ny >= 4 && ny < H && seen[ny * W + nx]; })) return false;
+    if ((o.k === 'stove' || o.k === 'pass' || o.k === 'coffee') && !DIRS.some(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && nx < W && ny >= 4 && ny < H && seen[ny * W + nx]; })) return false;
   }
   return true;
 }
@@ -918,6 +1073,54 @@ const ambScore = () => 20 * (1 - Math.exp(-totalAmb() / 15));
 const dirtyCount = () => S.objs.filter(o => o.dirty).length;
 const likesOf = (sp, r) => r.tags.filter(t => sp.likes.includes(t)).length;
 const hatesOf = (sp, r) => r.tags.filter(t => sp.hates.includes(t)).length;
+
+// ---------- pantry ----------
+const stockCap = () => STOCK_BASE + STOCK_FRIDGE * S.objs.filter(o => o.k === 'fridge').length;
+const canMake = r => Object.entries(r.ing).every(([k, n]) => (S.stock[k] || 0) >= n);
+const pendingOf = k => (S.pending || []).reduce((a, pd) => a + (pd.items[k] || 0), 0);
+function useIng(r, sign = 1) {
+  for (const [k, n] of Object.entries(r.ing)) {
+    S.stock[k] = Math.max(0, (S.stock[k] || 0) - n * sign);
+    if (sign > 0 && S.stock[k] < 5 && !R.low[k] && activeMenu().some(m => m.ing[k])) {
+      R.low[k] = true;
+      toast(`Running low on ${INGR[k].name}! Restock in the Menu tab.`);
+    }
+  }
+}
+function addStock(items) {
+  for (const k in items) { S.stock[k] = (S.stock[k] || 0) + items[k]; if (S.stock[k] >= 5) R.low[k] = false; }
+}
+// what topping up would buy: ingredients the current menu needs, up to capacity
+function topUpList(onlyMenu = true) {
+  const need = new Set(activeMenu().flatMap(r => Object.keys(r.ing)));
+  const items = {};
+  for (const k of ING_IDS) {
+    if (onlyMenu && !need.has(k)) continue;
+    const n = stockCap() - S.stock[k] - pendingOf(k);
+    if (n > 0) items[k] = n;
+  }
+  return items;
+}
+const itemsCost = items => Object.entries(items).reduce((a, [k, n]) => a + INGR[k].price * n, 0);
+function orderStock(items) {
+  if (!Object.keys(items).length) return false;
+  const cost = itemsCost(items) + DELIVERY_FEE;
+  if (S.money < cost) { toast('Not enough money for that delivery'); return false; }
+  S.money -= cost; S.stats.cost += cost;
+  if (S.dayOver) { addStock(items); toast('Delivered overnight.'); return true; }
+  S.pending.push({id: S.nid++, items});
+  toast('Supply ship on its way!');
+  return true;
+}
+function dispatchCargo() {
+  for (const pd of S.pending) {
+    if (pd.ship) continue;
+    const pad = freePad(8);
+    if (pad === null) return;
+    pd.ship = true;
+    R.ships.push({id: S.nid++, sp: 'cargo', pad, y: -24, state: 'in', kind: 'cargo', pid: pd.id, t: 0});
+  }
+}
 
 function spawnInterval() {
   const amb = Math.min(totalAmb(), 40);
@@ -957,20 +1160,53 @@ function step(u, dt) {
   } else { u.x += dx / d * sp; u.y += dy / d * sp; }
 }
 
+function genTraits(role) {
+  const pool = Object.keys(TRAITS).filter(k => TRAITS[k].roles.includes(role));
+  const out = [pick(pool)];
+  if (Math.random() < 0.4) {
+    const ok = pool.filter(k => !out.includes(k) && !TRAIT_CLASH.some(c => c.includes(k) && c.includes(out[0])));
+    if (ok.length) out.push(pick(ok));
+  }
+  return out;
+}
+const has = (u, t) => !!(u && u.traits && u.traits.includes(t));
+const staffById = id => id == null ? null : S.staff.find(u => u.id === id);
+function moodAdd(u, d) {
+  if (!u || u.role === 'cleaner') return;
+  if (has(u, 'grumpy')) d *= 1.5;
+  u.mood = clamp(u.mood + d, has(u, 'sunny') ? 50 : 0, 100);
+}
+// how fast someone works right now: traits, time of day, energy and mood
+function workMul(u) {
+  let m = 1;
+  const f = S.t / DAY_LEN;
+  if (has(u, 'hustler')) m *= 1.2;
+  if (has(u, 'nightowl') && f > 0.66) m *= 1.25;
+  if (has(u, 'earlybird') && f < 0.33) m *= 1.25;
+  if (u.energy < 35) m *= 0.65 + u.energy / 100;
+  if (u.role !== 'cleaner') { if (u.mood < 30) m *= 0.85; else if (u.mood > 80) m *= 1.1; }
+  return m;
+}
+const moodWord = v => v >= 80 ? 'Thrilled' : v >= 60 ? 'Happy' : v >= 40 ? 'Okay' : v >= 25 ? 'Fed up' : 'Miserable';
+const energyWord = v => v >= 70 ? 'Fresh' : v >= 35 ? 'Fine' : v >= 15 ? 'Tired' : 'Exhausted';
+function charge(r) { S.money -= r.cost; S.stats.cost += r.cost; }
 function makeCand(role) {
   const roll = () => clamp(ri(1, 3) + (Math.random() < 0.35 ? 1 : 0) + (Math.random() < 0.08 ? 1 : 0), 1, 5);
   const spd = roll(), skl = role === 'cleaner' ? 0 : roll();
   const sp = role === 'cleaner' ? 'mop' : pick(unlockedSpecies()).id;
   const name = role === 'cleaner' ? 'MOP-' + ri(10, 99) : pick(SPC[sp].names);
-  const wage = role === 'cleaner' ? 8 + spd * 5 + ri(0, 3) : 8 + (spd + skl) * 4 + ri(0, 4);
-  return {role, sp, name, spd, skl, wage, xp: 0, lvl: 1, v: ri(0, 3)};
+  const traits = genTraits(role);
+  let wage = role === 'cleaner' ? 8 + spd * 5 + ri(0, 3) : 8 + (spd + skl) * 4 + ri(0, 4);
+  wage = Math.max(6, wage + traits.reduce((a, t) => a + (TRAITS[t].wage || 0), 0));
+  return {role, sp, name, spd, skl, wage, xp: 0, lvl: 1, v: ri(0, 3), traits};
 }
 function genCands() {
   const roles = ['chef', 'waiter', 'cleaner'];
   return [makeCand(pick(roles)), makeCand(pick(roles)), makeCand(pick(roles))];
 }
 function spawnUnit(d) {
-  return Object.assign({x: 4, y: 2, dir: 1, path: null, task: null, busyT: 0, idleT: 0, repath: 0, wc: 0, bt: rnd(1, 4), walking: false}, d, {speed: 1.4 + d.spd * 0.3});
+  return Object.assign({x: 4, y: 2, dir: 1, path: null, task: null, busyT: 0, idleT: 0, repath: 0, wc: 0, bt: rnd(1, 4), walking: false,
+    energy: 100, mood: 70, today: 0, traits: genTraits(d.role)}, d, {speed: 1.4 + d.spd * 0.3});
 }
 function addStaff(c) {
   const u = spawnUnit({...c, id: S.nid++});
@@ -978,7 +1214,8 @@ function addStaff(c) {
   return u;
 }
 function gainXP(u) {
-  u.xp++;
+  u.xp++; u.today = (u.today || 0) + 1;
+  u.energy = Math.max(0, u.energy - 0.6);
   if (u.xp >= u.lvl * 8) {
     u.xp = 0; u.lvl++;
     const opts = [];
@@ -987,6 +1224,7 @@ function gainXP(u) {
     if (opts.length) { const k = pick(opts); u[k]++; }
     u.speed = 1.4 + u.spd * 0.3;
     u.wage += 3;
+    moodAdd(u, 8);
     floatAt(u.x, u.y - 0.6, 'Level up!', '#ffd166');
   }
 }
@@ -998,30 +1236,58 @@ function release(u) {
       if (t.o.state === 'cooking') { t.o.state = 'queued'; t.o.chef = null; }
     }
     if (t.t === 'pick') {
-      if (u.carry) { u.carry.state = 'queued'; u.carry.pick = null; u.carry.stove = null; u.carry = null; }
+      if (u.carry) { u.carry.state = 'queued'; u.carry.pick = null; u.carry.stove = null; u.carry.at = null; u.carry = null; }
       else t.o.pick = null;
     }
+    if (t.t === 'plate') { t.o.state = 'ready'; u.carry = null; }
+    if (t.t === 'coffee') { t.c.user = null; t.c.sip = false; }
     if (t.t === 'take') t.m.claim = null;
     if (t.t === 'clean') t.c.cleanBy = null;
   }
-  u.task = null; u.busyT = 0; u.after = null; u.path = null; u.cb = null; u.cooking = false; u.cleaning = false;
+  u.task = null; u.busyT = 0; u.after = null; u.path = null; u.cb = null; u.cooking = false; u.cleaning = false; u.sipping = false; u.carry = null;
 }
 
 // ---------- staff AI ----------
 function staffThink(u, dt) {
   u.walking = false;
+  const working = (u.task && u.task.t !== 'coffee') || (u.busyT > 0 && !u.sipping);
+  if (working) u.energy = Math.max(0, u.energy - dt * 0.22 * (has(u, 'hustler') ? 1.4 : 1) * (has(u, 'tireless') ? 0.5 : 1));
+  else if (!u.sipping) u.energy = Math.min(100, u.energy + dt * 0.4);
+  if (u.energy < 20) moodAdd(u, -0.15 * dt);
+  if (u.role !== 'cleaner') u.mood += (60 - u.mood) * 0.004 * dt;
+  const mul = workMul(u);
+  u.speed = (1.4 + u.spd * 0.3) * mul;
   if (u.busyT > 0) {
-    u.busyT -= dt;
+    u.busyT -= dt * (u.sipping ? 1 : mul);
     if (u.busyT <= 0) { const f = u.after; u.after = null; if (f) f(u); }
     return;
   }
   if (u.path || u.repath > 0) { step(u, dt); return; }
   if (u.task) return;
+  if (u.energy < 22 && coffeeBreak(u)) return;
   if (u.role === 'chef' && chefTask(u)) return;
   if (u.role === 'waiter' && waiterTask(u)) return;
   if ((u.role === 'cleaner' || (u.role === 'waiter' && !S.staff.some(s => s.role === 'cleaner'))) && cleanTask(u)) return;
+  if (u.energy < 55 && coffeeBreak(u)) return;
   u.idleT += dt;
   if (u.idleT > 1.2) { u.idleT = 0; idleMove(u); }
+}
+function coffeeBreak(u) {
+  const cm = S.objs.find(o => o.k === 'coffee' && !o.user && adj(o.x, o.y).length);
+  if (!cm) return false;
+  cm.user = u.id;
+  u.task = {t: 'coffee', c: cm};
+  send(u, () => S.objs.includes(cm) ? adj(cm.x, cm.y) : null, u => {
+    if (!S.objs.includes(cm)) { cm.user = null; u.task = null; return; }
+    u.sipping = true; cm.sip = true; u.busyT = 4;
+    u.dir = cm.x < u.x ? -1 : 1;
+    u.after = u => {
+      u.sipping = false; cm.sip = false; cm.user = null; u.task = null;
+      u.energy = Math.min(100, u.energy + 45); moodAdd(u, 3);
+      floatAt(u.x, u.y - 0.6, u.role === 'cleaner' ? 'Recharged!' : 'Refreshed!', '#9ff8ea');
+    };
+  });
+  return true;
 }
 function idleMove(u) {
   const x = Math.round(u.x), y = Math.round(u.y);
@@ -1049,34 +1315,77 @@ function chefTask(u) {
   send(u, () => adj(st.x, st.y), u => {
     if (o.cancelled) { st.busy = null; o.done = true; u.task = null; return; }
     const r = RMAP[o.dish];
-    S.money -= r.cost; S.stats.cost += r.cost;
-    o.q = u.skl;
+    o.q = u.skl + (has(u, 'perfectionist') ? 1 : 0) - (u.mood < 30 ? 1 : 0);
     u.cooking = true;
-    u.busyT = r.t * (1.5 - u.skl * 0.15);
+    u.busyT = r.t * (1.5 - u.skl * 0.15) * (has(u, 'perfectionist') ? 1.2 : 1);
     u.after = u => {
       u.cooking = false; st.busy = null; u.task = null;
       if (o.cancelled) { o.done = true; return; }
-      o.state = 'ready'; st.ready = o;
+      if (has(u, 'clumsy') && Math.random() < 0.07) {
+        floatAt(st.x, st.y - 0.8, 'Burnt!', '#ff6b57');
+        for (let i = 0; i < 6; i++) emit(tx(st.x) + 8 + rnd(-3, 3), ty(st.y) + 2, {k: 'puff', vy: -10, vx: rnd(-4, 4), life: 1.5, s: 3});
+        charge(r); o.state = 'queued'; o.chef = null; o.stove = null;
+        return;
+      }
+      if (has(u, 'flair') && Math.random() < 0.15) {
+        o.q += 2; o.flair = true;
+        floatAt(st.x, st.y - 0.8, 'Perfect!', '#ffd166');
+        for (let i = 0; i < 8; i++) emit(tx(st.x) + 12 + rnd(-8, 8), ty(st.y) - rnd(0, 10), {k: 'spark', vy: -12, life: 0.8, c: pick(['#ffd166', '#ffffff'])});
+      }
       gainXP(u);
+      const ps = findPass(st);
+      if (!ps) { o.state = 'ready'; st.ready = o; o.at = st; return; }
+      // plate it on the pass so the stove is free for the next order
+      o.state = 'plate'; o.stove = null; o.at = ps; ps.items.push(o); u.carry = o;
+      u.task = {t: 'plate', o, ps};
+      send(u, () => S.objs.includes(ps) ? adj(ps.x, ps.y) : null, u => {
+        u.carry = null; u.task = null;
+        o.state = 'ready';
+      });
     };
   });
   return true;
+}
+function findPass(st) {
+  let best = null, bd = 1e9;
+  for (const p of S.objs) if (p.k === 'pass') {
+    p.items = (p.items || []).filter(q => !q.done);
+    if (p.items.length >= 2 || !adj(p.x, p.y).length) continue;
+    const d = Math.abs(p.x - st.x) + Math.abs(p.y - st.y);
+    if (d < bd) { bd = d; best = p; }
+  }
+  return best;
+}
+function takeFrom(o) {
+  const at = o.at;
+  if (!at) return false;
+  if (at.ready === o) { at.ready = null; o.at = null; return true; }
+  if (at.items && at.items.includes(o)) { at.items = at.items.filter(q => q !== o); o.at = null; return true; }
+  return false;
 }
 function waiterTask(u) {
   const o = R.orders.find(o => o.state === 'ready' && !o.pick);
   if (o) {
     o.pick = u.id;
     u.task = {t: 'pick', o};
-    const st = o.stove;
-    send(u, () => adj(st.x, st.y), u => {
-      if (st.ready !== o) { o.pick = null; u.task = null; return; }
-      st.ready = null; o.stove = null; o.state = 'carry'; u.carry = o;
+    const st = o.at;
+    send(u, () => S.objs.includes(st) ? adj(st.x, st.y) : null, u => {
+      if (!takeFrom(o)) { o.pick = null; u.task = null; return; }
+      o.stove = null; o.state = 'carry'; u.carry = o;
       if (o.cancelled) { u.carry = null; o.done = true; u.task = null; return; }
       const m = o.cust;
       send(u, () => (m.gone || !m.seat) ? null : adj(m.seat.x, m.seat.y), u => {
-        u.carry = null; o.done = true; u.task = null;
+        u.carry = null; u.task = null;
+        if (!o.cancelled && !m.gone && m.state === 'food' && has(u, 'clumsy') && Math.random() < 0.07) {
+          floatAt(u.x, u.y - 0.8, 'Oops!', '#ff6b57');
+          charge(RMAP[o.dish]); o.state = 'queued'; o.pick = null; o.chef = null; o.flair = false;
+          return;
+        }
+        o.done = true;
         if (o.cancelled || m.gone || m.state !== 'food') return;
         m.state = 'eat'; m.stT = 0; m.eatT = rnd(6, 9); m.q = o.q; m.dish = o.dish;
+        m.runner = u.id; m.chef = o.chef; m.flair = !!o.flair;
+        if (o.flair) { const [cx, fy] = unitPos(m); for (let i = 0; i < 8; i++) emit(cx + rnd(-8, 8), fy - rnd(8, 22), {k: 'spark', vy: -10, life: 0.8, c: pick(['#ffd166', '#ffffff'])}); }
         gainXP(u);
       });
     });
@@ -1088,13 +1397,14 @@ function waiterTask(u) {
     u.task = {t: 'take', m};
     send(u, () => (m.gone || m.state !== 'order') ? null : adj(m.seat.x, m.seat.y), u => {
       if (m.gone || m.state !== 'order') { m.claim = null; u.task = null; return; }
-      u.busyT = 1.2 / (0.8 + u.spd * 0.1);
+      u.busyT = 1.2 / (0.8 + u.spd * 0.1) * (has(u, 'chatty') ? 1.4 : 1);
       u.after = u => {
         u.task = null; m.claim = null;
         if (m.gone || m.state !== 'order') return;
         const r = chooseDish(m);
-        if (!r) { angryLeave(m); return; }
-        m.state = 'food'; m.stT = 0; m.want = r.id;
+        if (!r) { angryLeave(m, activeMenu().length ? 'Sold out!' : 'No menu!'); return; }
+        useIng(r);
+        m.state = 'food'; m.stT = 0; m.want = r.id; m.server = u.id;
         R.orders.push({id: S.nid++, cust: m, dish: r.id, state: 'queued'});
         gainXP(u);
       };
@@ -1111,7 +1421,7 @@ function cleanTask(u) {
   send(u, () => S.objs.includes(c) ? [[c.x, c.y]] : null, u => {
     if (!c.dirty || !S.objs.includes(c)) { c.cleanBy = null; u.task = null; return; }
     u.cleaning = true;
-    u.busyT = 2.5 * (1.4 - u.spd * 0.12) * (u.role === 'waiter' ? 1.4 : 1);
+    u.busyT = 2.5 * (1.4 - u.spd * 0.12) * (u.role === 'waiter' ? 1.4 : 1) * (has(u, 'neat') ? 0.67 : 1);
     u.after = u => { u.cleaning = false; c.dirty = false; c.cleanBy = null; u.task = null; gainXP(u); };
   });
   return true;
@@ -1119,7 +1429,7 @@ function cleanTask(u) {
 
 // ---------- customers ----------
 function chooseDish(m) {
-  const list = activeMenu();
+  const list = activeMenu().filter(canMake);
   if (!list.length) return null;
   const sp = SPC[m.sp];
   let best = null, bs = -1e9;
@@ -1137,6 +1447,12 @@ function satisfaction(m) {
   s -= Math.max(0, m.waitTot - 20) * 0.8;
   s += PRICE_SAT[S.menu[r.id] ? S.menu[r.id].p : 1];
   s -= Math.min(10, dirtyCount() * 2);
+  const w = staffById(m.server);
+  if (w) {
+    if (has(w, 'sunny')) s += 3;
+    if (has(w, 'chatty')) s += 4;
+    if (w.mood > 80) s += 2; else if (w.mood < 30) s -= 3;
+  }
   return clamp(Math.round(s), 0, 100);
 }
 function leaveSeat(m) {
@@ -1147,13 +1463,18 @@ function goBoard(m) {
   const g = m.g;
   send(m, () => [[g.wx, 2]], m => { m.state = 'board'; });
 }
-function angryLeave(m) {
+function angryLeave(m, why = 'Too slow!') {
   rate(15);
   S.stats.walk++;
-  floatAt(m.x, m.y - 0.8, 'Too slow!', '#ff6b57');
+  floatAt(m.x, m.y - 0.8, why, '#ff6b57');
   m.mood = 0; m.moodT = 3;
   leaveSeat(m);
-  for (const o of R.orders) if (o.cust === m) { o.cancelled = true; if (o.state === 'queued') o.done = true; }
+  for (const o of R.orders) if (o.cust === m) {
+    o.cancelled = true;
+    if (o.state === 'queued') { o.done = true; useIng(RMAP[o.dish], -1); }
+  }
+  const w = staffById(m.server);
+  for (const u of S.staff) moodAdd(u, u === w ? -4 : -1.5);
   goBoard(m);
 }
 function finishEat(m) {
@@ -1161,7 +1482,11 @@ function finishEat(m) {
   const sat = satisfaction(m);
   const mult = PRICES[S.menu[r.id] ? S.menu[r.id].p : 1];
   const base = Math.round(r.price * mult);
-  const tip = Math.max(0, Math.round(r.price * Math.max(0, sat - 60) / 100 * SPC[m.sp].tip));
+  const run = staffById(m.runner) || staffById(m.server);
+  const charm = run ? (0.8 + run.skl * 0.1) * (has(run, 'charmer') ? 1.5 : 1) : 1;
+  const tip = Math.max(0, Math.round(r.price * Math.max(0, sat - 60) / 100 * SPC[m.sp].tip * charm * (m.flair ? 1.5 : 1)));
+  if (sat >= 70) { moodAdd(staffById(m.chef), 0.8); moodAdd(run, 0.8); }
+  else if (sat < 40) { moodAdd(staffById(m.chef), -1); moodAdd(run, -1); }
   S.money += base + tip;
   S.stats.rev += base; S.stats.tips += tip; S.stats.served++; S.totalServed = (S.totalServed || 0) + 1;
   rate(sat);
@@ -1213,10 +1538,14 @@ function updateShips(dt) {
       if (s.y >= 18) {
         s.y = 18; s.state = 'dock'; s.t = 0;
         if (s.kind === 'drop') spawnGroup(s);
+        if (s.kind === 'cargo') {
+          const pd = S.pending.find(q => q.id === s.pid);
+          if (pd) { addStock(pd.items); S.pending = S.pending.filter(q => q !== pd); floatAt(s.pad, 1.2, 'Supplies!', '#9ff8ea'); if (R.sheet === 'menu') refreshSheet(); }
+        }
       }
     } else if (s.state === 'dock') {
       s.t += dt;
-      if (s.kind === 'drop' && s.t > 0.8) s.state = 'up';
+      if ((s.kind === 'drop' && s.t > 0.8) || (s.kind === 'cargo' && s.t > 1.4)) s.state = 'up';
     } else if (s.state === 'up') {
       s.y -= 40 * dt;
       if (s.y < -26) s.gone = true;
@@ -1250,6 +1579,7 @@ function updateGroups(dt) {
       } else if (g.pat <= 0) {
         g.members.forEach(m => { rate(30); m.mood = 0; m.moodT = 3; });
         S.stats.walk += g.n;
+        for (const u of S.staff) moodAdd(u, -1 * g.n);
         floatAt(g.wx, 1.6, 'No seats!', '#ff6b57');
         g.state = 'out';
         g.members.forEach(goBoard);
@@ -1287,6 +1617,7 @@ function update(dt) {
     R.spawnT = spawnInterval();
     if (S.t < DAY_LEN * 0.85) trySpawn();
   }
+  if (S.pending.length) dispatchCargo();
   updateShips(dt);
   updateGroups(dt);
   for (const m of R.cust) custThink(m, dt);
@@ -1301,7 +1632,7 @@ function update(dt) {
   R.floats = R.floats.filter(f => f.t < 1.6);
   const near = [...R.cust, ...S.staff].some(u => Math.abs(u.x - DOOR.x) < 0.9 && Math.abs(u.y - DOOR.y) < 1.4);
   R.door = clamp(R.door + (near ? 4 : -3) * dt, 0, 1);
-  if (S.t >= DAY_LEN && !R.groups.length && !R.ships.length) endDay();
+  if (S.t >= DAY_LEN && !R.groups.length && !R.ships.length && !S.pending.length) endDay();
 }
 
 function endDay() {
@@ -1314,6 +1645,18 @@ function endDay() {
 function nextDay() {
   S.day++; S.t = 0; S.stats = blankStats(); S.cands = genCands(); S.dayOver = false;
   R.spawnT = 3;
+  // overnight the crew rests (staff housing will shape this later)
+  for (const u of S.staff) { u.energy = 100; u.mood += (65 - u.mood) / 2; u.today = 0; }
+  if (S.autoStock) {
+    const items = topUpList();
+    let cost = 0;
+    for (const k in items) {
+      const n = Math.min(items[k], Math.floor(Math.max(0, S.money - cost) / INGR[k].price));
+      if (n <= 0) { delete items[k]; continue; }
+      items[k] = n; cost += n * INGR[k].price;
+    }
+    if (cost) { S.money -= cost; S.stats.cost += cost; addStock(items); setTimeout(() => toast(`Overnight delivery restocked the pantry for ${fmt(cost)}`), 400); }
+  }
   $('modal').hidden = true;
   save(); cloudSave(true);
   if (R.sheet) openSheet(R.sheet);
@@ -1346,7 +1689,7 @@ for (let i = 0; i < 70; i++) {
   STARS.push({x, y, b: srnd(), big: srnd() < 0.12});
 }
 const MOTES = Array.from({length: 22}, () => ({x: Math.random() * W * T, y: Math.random() * 11 * T, ph: Math.random() * 9}));
-const SHADOW = {table: [12, 21, 9, 3], chair: [12, 21, 6, 2], stove: [12, 23, 12, 3], plant: [12, 22, 7, 2.5], lamp: [12, 21, 6, 2], globe: [12, 19, 9, 3], tank: [12, 23, 12, 3], arcade: [12, 22, 10, 3], statue: [12, 22, 10, 3]};
+const SHADOW = {pass: [12, 23, 12, 3], fridge: [12, 23, 10, 3], coffee: [12, 23, 11, 3], table: [12, 21, 9, 3], chair: [12, 21, 6, 2], stove: [12, 23, 12, 3], plant: [12, 22, 7, 2.5], lamp: [12, 21, 6, 2], globe: [12, 19, 9, 3], tank: [12, 23, 12, 3], arcade: [12, 22, 10, 3], statue: [12, 22, 10, 3]};
 
 function dither(c, step = 40) {
   const g = c.getContext('2d'), id = g.getImageData(0, 0, c.width, c.height), d = id.data;
@@ -1529,6 +1872,9 @@ function updateParticles(dt) {
   for (const s of R.ships) if (s.state !== 'dock' && Math.random() < dt * 40) {
     emit(tx(s.pad) + 12 + rnd(-3, 3), s.y - 5, {vy: rnd(25, 45), vx: rnd(-6, 6), life: 0.4, c: pick(['#ffe066', '#ff9f43', '#ff6b57']), s: pick([1, 2])});
   }
+  for (const o of S.objs) if (o.k === 'coffee' && o.sip && Math.random() < dt * 5) {
+    emit(tx(o.x) + 11 + rnd(-1, 1), ty(o.y) + 0, {k: 'puff', vy: -10, vx: rnd(-2, 2), life: 1.2, s: 1.5});
+  }
   for (const u of S.staff) if (u.cleaning && Math.random() < dt * 10) {
     const [cx, fy] = unitPos(u);
     emit(cx + rnd(-9, 9), fy - rnd(2, 14), {k: 'spark', vy: -8, life: 0.6, c: pick(['#ffffff', '#9ff8ea'])});
@@ -1550,6 +1896,9 @@ function collectLights(time) {
       case 'tank': add(cx, y0, 46, '#4fb8ff', 0.6, 15, 0.25); break;
       case 'arcade': add(cx, y0 - 8, 42, '#b07cf0', 0.55 + 0.1 * Math.sin(time * 9), 10, 0.4); break;
       case 'statue': add(cx + 7, y0 - 19, 26, '#ffd166', 0.45, 5, 0.55); break;
+      case 'pass': add(cx, y0 - 2, 30, '#ffb060', (o.items && o.items.length) ? 0.7 : 0.35, 9, (o.items && o.items.length) ? 0.45 : 0.15); break;
+      case 'fridge': add(cx - 3, y0 - 9, 26, '#5ff2ff', 0.45, 6, 0.35); break;
+      case 'coffee': add(cx + 2, y0 - 8, 20, o.sip ? '#ffb060' : '#ff6b57', o.sip ? 0.6 : 0.35, 5, 0.4); break;
       case 'stove':
         add(cx, y0 - 2, 30, '#fff0c8', 0.35);
         if (o.busy && o.busy.state === 'cooking') add(cx - 5, y0 + 6, 36, '#ff7a3a', 0.6 + 0.15 * Math.sin(time * 20), 8, 0.45);
@@ -1638,6 +1987,16 @@ function drawBubbles(time) {
       bubble(bx + sh, by, warn); ctx.drawImage(DISH[m.want], bx + sh + 2, by + 1);
     }
   }
+}
+function drawStaffIcons(time) {
+  for (const u of S.staff) {
+    const im = u.energy < 15 ? BUB.zzz : (u.role !== 'cleaner' && u.mood < 25) ? BUB.rain : null;
+    if (!im) continue;
+    const [cx, fy] = unitPos(u);
+    ctx.globalAlpha = 0.75 + 0.25 * Math.sin(time * 3 + u.id);
+    ctx.drawImage(im, cx + 3, fy - 46 + Math.round(Math.sin(time * 2 + u.id) * 1.5));
+  }
+  ctx.globalAlpha = 1;
 }
 function drawShips(time) {
   for (const s of R.ships) {
@@ -1739,6 +2098,7 @@ function render(time) {
   ctx.imageSmoothingEnabled = false;
   // UI layer (unlit)
   drawBubbles(time);
+  drawStaffIcons(time);
   for (const q of R.parts) if (q.k === 'coin') { ctx.globalAlpha = Math.min(1, (q.life - q.t) * 4); ctx.drawImage(BUB.coin, Math.round(q.x - 4), Math.round(q.y - 4)); }
   ctx.globalAlpha = 1;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1797,6 +2157,14 @@ function hud(dt) {
 // ---------- sheets (staff / menu / ledger) ----------
 function bars(n, max = 5) { return '<span class="bar">' + Array.from({length: max}, (_, i) => `<i class="${i < n ? 'f' : ''}"></i>`).join('') + '</span>'; }
 let fireArm = null, resetArm = false;
+const traitChips = u => (u.traits || []).map(t => `<span class="chip ${TRAITS[t].bad ? 'trb' : 'tr'}">${TRAITS[t].name}</span>`).join('');
+const traitDesc = u => (u.traits || []).map(t => `<b>${TRAITS[t].name}:</b> ${TRAITS[t].d}`).join('<br>');
+const meterCol = v => v >= 60 ? '#7ed957' : v >= 35 ? '#ffd166' : '#ff6b57';
+function meters(u) {
+  const e = `<span>${u.role === 'cleaner' ? 'Battery' : 'Energy'}</span><span class="sbar"><i style="width:${Math.round(u.energy)}%;background:${meterCol(u.energy)}"></i></span><em>${energyWord(u.energy)}</em>`;
+  const m = u.role === 'cleaner' ? '' : `<span>Mood</span><span class="sbar"><i style="width:${Math.round(u.mood)}%;background:${meterCol(u.mood)}"></i></span><em>${moodWord(u.mood)}</em>`;
+  return `<div class="meters">${e}${m}</div>`;
+}
 function staffHTML() {
   const wages = S.staff.reduce((a, u) => a + u.wage, 0);
   const cards = S.staff.map(u => `
@@ -1805,6 +2173,9 @@ function staffHTML() {
       <div class="mid">
         <div class="nm">${esc(u.name)} <span class="ds">· ${ROLE_NAME[u.role]} · Lv ${u.lvl}</span></div>
         <div class="bars"><span>Speed</span>${bars(u.spd)}${u.role !== 'cleaner' ? `<span>${u.role === 'chef' ? 'Cooking' : 'Charm'}</span>${bars(u.skl)}` : ''}</div>
+        ${meters(u)}
+        <div class="chips">${traitChips(u)}</div>
+        <div class="trd">${traitDesc(u)}</div>
         <div class="ds">${fmt(u.wage)} a day${u.role !== 'cleaner' ? ' · ' + SPC[u.sp].name : ''}</div>
       </div>
       <button class="btn ${fireArm === u.id ? 'warn' : 'ghost'}" data-act="fire" data-id="${u.id}">${fireArm === u.id ? 'Confirm' : 'Let go'}</button>
@@ -1815,12 +2186,14 @@ function staffHTML() {
       <div class="mid">
         <div class="nm">${esc(c.name)} <span class="ds">· ${ROLE_NAME[c.role]}</span></div>
         <div class="bars"><span>Speed</span>${bars(c.spd)}${c.role !== 'cleaner' ? `<span>${c.role === 'chef' ? 'Cooking' : 'Charm'}</span>${bars(c.skl)}` : ''}</div>
+        <div class="chips">${traitChips(c)}</div>
+        <div class="trd">${traitDesc(c)}</div>
         <div class="ds">Wants ${fmt(c.wage)} a day</div>
       </div>
       <button class="btn gold" data-act="hire" data-i="${i}" ${S.money < c.wage || S.staff.length >= MAX_STAFF ? 'disabled' : ''}><img src="${ICON.coin}" alt="">${fmt(c.wage)}</button>
     </div>`).join('') || '<p class="sub">No more applicants today.</p>';
   return `
-    <p class="sub">${S.staff.length} of ${MAX_STAFF} crew · wages ${fmt(wages)} paid at closing. Chefs cook, waiters take orders and serve, cleaner bots clear plates (waiters clean slowly if you have none).</p>
+    <p class="sub">${S.staff.length} of ${MAX_STAFF} crew · wages ${fmt(wages)} paid at closing. Chefs cook, waiters take orders and serve, cleaner bots clear plates (waiters clean slowly if you have none). Busy crew get tired and slow down: a staff coffee machine lets them recharge. Happy guests lift their mood, walkouts sink it.</p>
     ${cards}
     <h3>Job board</h3>
     <p class="sub">Hiring costs one day's wage up front. New applicants arrive each morning.</p>
@@ -1832,6 +2205,31 @@ function lovedBy(r) {
   const love = sps.filter(sp => likesOf(sp, r) && !hatesOf(sp, r)).map(sp => sp.pl);
   const hate = sps.filter(sp => hatesOf(sp, r)).map(sp => sp.pl);
   return (love.length ? 'Loved by ' + love.join(', ') : '') + (love.length && hate.length ? ' · ' : '') + (hate.length ? 'Disliked by ' + hate.join(', ') : '');
+}
+const ingIcons = r => `<span class="ings">${Object.entries(r.ing).map(([k, n]) => `<span><img src="${ICON['i_' + k]}" alt="${INGR[k].name}">${n}</span>`).join('')}</span>`;
+function pantryHTML() {
+  const cap = stockCap(), need = new Set(activeMenu().flatMap(r => Object.keys(r.ing)));
+  const rows = ING_IDS.map(k => {
+    const have = Math.floor(S.stock[k]), pend = pendingOf(k), room = cap - have - pend;
+    const n = Math.min(10, room), low = need.has(k) && have < 5;
+    return `<div class="ing ${low ? 'low' : ''}">
+      <img src="${ICON['i_' + k]}" alt="">
+      <div class="nm">${INGR[k].name}<span>${have}${pend ? ' +' + pend + ' coming' : ''} / ${cap}${need.has(k) ? '' : ' · not on menu'}</span></div>
+      <span class="sbar"><i style="width:${Math.min(100, have / cap * 100)}%;background:${have < 5 ? '#ff6b57' : have < cap / 3 ? '#ffd166' : '#7ed957'}"></i></span>
+      <button class="btn ${n > 0 ? '' : 'ghost'}" data-act="buy" data-id="${k}" ${n > 0 && S.money >= n * INGR[k].price + DELIVERY_FEE ? '' : 'disabled'}>${n > 0 ? 'Order ' + n + ' · ' + fmt(n * INGR[k].price + DELIVERY_FEE) : 'Full'}</button>
+    </div>`;
+  }).join('');
+  const all = topUpList(), allCost = itemsCost(all);
+  return `
+    <h3 style="margin-top:4px">Pantry</h3>
+    <p class="sub">Every order uses ingredients. Run out and a dish is sold out until a supply ship lands. Fridges add storage.</p>
+    <div class="pantry">${rows}</div>
+    <div class="prow">
+      <button class="btn gold" data-act="fill" ${allCost && S.money >= allCost + DELIVERY_FEE ? '' : 'disabled'}>${allCost ? 'Fill up · ' + fmt(allCost + DELIVERY_FEE) : 'Pantry full'}</button>
+      <button class="btn ${S.autoStock ? '' : 'ghost'}" data-act="auto">Auto restock: ${S.autoStock ? 'On' : 'Off'}</button>
+    </div>
+    <p class="sub">Supply ships add a ${fmt(DELIVERY_FEE)} fee. Overnight restock tops up your menu's ingredients for free.</p>
+    <h3>Dishes</h3>`;
 }
 function menuHTML() {
   const used = activeMenu().length;
@@ -1849,8 +2247,8 @@ function menuHTML() {
     return `<div class="row" style="flex-wrap:wrap">
       <img src="${DISH_URL[r.id]}" alt="">
       <div class="mid">
-        <div class="nm">${r.name}</div>
-        <div class="ds">${fmt(Math.round(r.price * PRICES[p]))} · ingredients ${fmt(r.cost)} · cooks ${r.t}s</div>
+        <div class="nm">${r.name}${on && !canMake(r) ? ' <span class="chip hate">Sold out</span>' : ''}</div>
+        <div class="ds">${fmt(Math.round(r.price * PRICES[p]))} · ${ingIcons(r)} ${fmt(r.cost)} · cooks ${r.t}s</div>
         <div class="chips">${r.tags.map(t => `<span class="chip"><img src="${ICON['f_' + t]}" alt="">${t}</span>`).join('')}</div>
         <div class="ds" style="margin-top:3px">${lovedBy(r) || 'No current visitors care either way'}</div>
       </div>
@@ -1858,7 +2256,7 @@ function menuHTML() {
       ${on ? `<div class="seg" style="flex-basis:100%">${PRICE_NAMES.map((n, i) => `<button class="${p === i ? 'on' : ''}" data-act="price" data-id="${r.id}" data-p="${i}">${n} ${fmt(Math.round(r.price * PRICES[i]))}</button>`).join('')}</div>` : ''}
     </div>`;
   }).join('');
-  return `
+  return pantryHTML() + `
     <p class="sub">${used} of ${S.slots} menu slots used. Each species loves some flavours and hates others, and your menu decides who visits and how happy they leave. Higher prices earn more but please less.</p>
     ${nextSlot ? `<button class="btn" data-act="slot" ${S.money < nextSlot ? 'disabled' : ''} style="width:100%;margin-bottom:10px">Add a menu slot · ${fmt(nextSlot)}</button>` : ''}
     ${rows}`;
@@ -1953,6 +2351,14 @@ $('sheetBody').addEventListener('click', e => {
     const c = SLOT_COST[S.slots + 1];
     if (!c || S.money < c) return;
     S.money -= c; S.stats.spent += c; S.slots++;
+  } else if (a === 'buy') {
+    const n = Math.min(10, stockCap() - Math.floor(S.stock[id]) - pendingOf(id));
+    if (n <= 0) return;
+    orderStock({[id]: n});
+  } else if (a === 'fill') {
+    orderStock(topUpList());
+  } else if (a === 'auto') {
+    S.autoStock = !S.autoStock;
   } else if (a === 'savenow') {
     save(); cloudSave(true); toast('Game saved');
   } else if (a === 'reset') {
@@ -1967,6 +2373,18 @@ $('sheetBody').addEventListener('click', e => {
 });
 
 // ---------- day summary ----------
+const names = list => list.length === 1 ? list[0] : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+function crewNotes() {
+  const out = [];
+  const best = S.staff.filter(u => u.today).sort((a, b) => b.today - a.today)[0];
+  if (best) out.push(['trophy', `<b>${esc(best.name)}</b> was the star of the day with ${best.today} jobs done.`]);
+  const tired = S.staff.filter(u => u.energy < 25).map(u => esc(u.name));
+  if (tired.length) out.push(['energy', `<b>${names(tired)}</b> ended the day worn out.${S.objs.some(o => o.k === 'coffee') ? ' Another coffee machine or more crew would help.' : ' A staff coffee machine lets tired crew recharge.'}`]);
+  const sad = S.staff.filter(u => u.role !== 'cleaner' && u.mood < 35).map(u => esc(u.name));
+  if (sad.length) out.push(['warn', `<b>${names(sad)}</b> ${sad.length > 1 ? 'are' : 'is'} unhappy. Walkouts upset the crew, happy guests cheer them up.`]);
+  else if (S.staff.some(u => u.role !== 'cleaner' && u.mood >= 80)) out.push(['smile', 'Spirits are high in the kitchen. Happy crew work faster.']);
+  return out.length ? `<div class="crew">${out.map(([i, t]) => `<p><img src="${ICON[i]}" alt=""><span>${t}</span></p>`).join('')}</div>` : '';
+}
 function showSummary() {
   const st = S.stats;
   const profit = st.rev + st.tips - st.cost - st.wages - st.spent;
@@ -1989,6 +2407,7 @@ function showSummary() {
       ${row('warn', 'Walked out', st.walk, st.walk ? 'neg' : '')}
       ${row('coin', 'Cash on hand', fmt(S.money), '')}
     </table>
+    ${crewNotes()}
     ${S.money < 0 ? '<p class="sub">You are in the red. Sell spare furniture or let someone go to get back on track.</p>' : ''}
     <button class="btn warn" id="bNext">Open day ${S.day + 1}</button>`;
   $('modal').hidden = false;
@@ -2034,7 +2453,7 @@ document.querySelectorAll('.tools [data-tool]').forEach(btn => btn.addEventListe
 }));
 $('bDone').addEventListener('click', () => setBuild(false));
 function inUse(o) {
-  if (o.res || o.cleanBy || o.busy || o.ready) return true;
+  if (o.res || o.cleanBy || o.busy || o.ready || o.user || (o.items && o.items.some(q => !q.done))) return true;
   if (o.k === 'table' && chairsOf(o).some(c => c.res || c.cleanBy)) return true;
   return false;
 }
@@ -2098,14 +2517,15 @@ function normalTap(wx, wy) {
   }
   if (best && best.role) {
     const u = best;
-    const doing = u.cooking ? 'Cooking ' + RMAP[u.task.o.dish].name : u.cleaning ? 'Clearing a table' : u.carry ? 'Carrying ' + RMAP[u.carry.dish].name : u.task ? (u.task.t === 'take' ? 'Taking an order' : u.task.t === 'cook' ? 'Heading to the stove' : u.task.t === 'clean' ? 'Off to clear a table' : 'Collecting a dish') : 'Free';
-    showInfo(`<b>${esc(u.name)}</b> · ${ROLE_NAME[u.role]} · Lv ${u.lvl}<br>Speed ${u.spd}${u.role !== 'cleaner' ? ` · ${u.role === 'chef' ? 'Cooking' : 'Charm'} ${u.skl}` : ''} · ${doing}`);
+    const doing = u.sipping ? 'On a coffee break' : u.cooking ? 'Cooking ' + RMAP[u.task.o.dish].name : u.cleaning ? 'Clearing a table' : u.carry ? (u.task && u.task.t === 'plate' ? 'Plating ' : 'Carrying ') + RMAP[u.carry.dish].name : u.task ? (u.task.t === 'take' ? 'Taking an order' : u.task.t === 'cook' ? 'Heading to the stove' : u.task.t === 'clean' ? 'Off to clear a table' : u.task.t === 'coffee' ? 'Off for a coffee' : 'Collecting a dish') : 'Free';
+    const tr = (u.traits || []).map(t => TRAITS[t].name).join(', ');
+    showInfo(`<b>${esc(u.name)}</b> · ${ROLE_NAME[u.role]} · Lv ${u.lvl}${tr ? ' · ' + tr : ''}<br>${doing} · ${u.role === 'cleaner' ? 'Battery' : 'Energy'} ${energyWord(u.energy).toLowerCase()}${u.role !== 'cleaner' ? ' · ' + moodWord(u.mood) : ''}`);
   } else if (best) {
     const m = best, sp = SPC[m.sp];
     showInfo(`<b>${sp.name}</b> · likes ${sp.likes.join(', ')}${sp.hates.length ? ' · hates ' + sp.hates.join(', ') : ''}<br>${STATE_TXT[m.state] || ''}${m.state === 'food' && m.want ? ': ' + RMAP[m.want].name : ''}${m.state === 'eat' && m.dish ? ' ' + RMAP[m.dish].name : ''}`);
   } else {
     const o = at(Math.round(wx), Math.round(wy));
-    if (o) showInfo(`<b>${ITEMS[o.k].name}</b>${ITEMS[o.k].amb ? ' · +' + ITEMS[o.k].amb + ' ambience' : ''}${o.k === 'chair' && !tableOf(o) ? ' · not next to a table, so nobody can use it' : ''}${o.k === 'table' ? ' · seats ' + chairsOf(o).length : ''}`);
+    if (o) showInfo(`<b>${ITEMS[o.k].name}</b>${ITEMS[o.k].amb ? ' · +' + ITEMS[o.k].amb + ' ambience' : ''}${o.k === 'chair' && !tableOf(o) ? ' · not next to a table, so nobody can use it' : ''}${o.k === 'table' ? ' · seats ' + chairsOf(o).length : ''}${o.k === 'pass' ? ' · chefs plate finished dishes here for waiters' : ''}${o.k === 'fridge' ? ' · +' + STOCK_FRIDGE + ' pantry storage' : ''}${o.k === 'coffee' ? ' · tired crew recharge here' : ''}`);
     else hideInfo();
   }
 }
@@ -2152,6 +2572,7 @@ function frame(now) {
   cloudT += real;
   if (cloudT > 15) { cloudT = 0; cloudSave(); }
   if (sheetT > 1 && R.sheet === 'book') { sheetT = 0; refreshSheet(); }
+  if (sheetT > 2.5 && R.sheet && R.sheet !== 'book' && !fireArm) { sheetT = 0; refreshSheet(); }
   requestAnimationFrame(frame);
 }
 
@@ -2161,7 +2582,7 @@ function start(data) {
   if (!ok) { try { const raw = localStorage.getItem(KEY); if (raw) ok = load(JSON.parse(raw)); } catch (e) { ok = false; } }
   if (!ok) newGame();
   R = freshRuntime();
-  refreshGrid();
+  refreshGrid(); migrate();
   document.querySelectorAll('img[data-i]').forEach(img => { img.src = ICON[img.dataset.i]; });
   buildStatic();
   if (document.fonts) document.fonts.load('600 9px "Pixelify Sans"').then(() => { NEON = buildNeon(); buildStatic(); }).catch(() => {});
