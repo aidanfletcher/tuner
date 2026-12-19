@@ -340,7 +340,24 @@ const QITEMS = {
 };
 const ALL = {...ITEMS, ...QITEMS};
 const LOVES = Object.fromEntries(Object.entries(QITEMS).filter(([, v]) => v.likes).map(([k, v]) => [v.likes, k]));
-const bedKind = role => role === 'cleaner' ? 'bot' : 'crew';
+// Each species has strengths and weaknesses as crew.
+const CREW_SP = {
+  blorb: {walk: 0.85, swing: 0.5, dish: 'gooey',
+    pros: ['Laid-back: mood swings half as much', 'Gooey dishes come out tastier'], cons: ['Sluggish: walks 15% slower']},
+  zeek: {walk: 1.2, dish: 'spicy', tire: 1.2, hot: 1,
+    pros: ['Quick: walks 20% faster', 'Spicy dishes come out tastier'], cons: ['Hot-headed: bad moments sting twice as much', 'Tires 20% faster']},
+  fluff: {guest: 4, tip: 1.2, cot: -2, cook: 1.15,
+    pros: ['Adorable: guests they serve are happier', 'Earns 20% more tips'], cons: ['Light sleeper: rests badly on a cot', 'Cooks 15% slower']},
+  bolt: {noMood: 1, tire: 0.6, tip: 0.7, xp: 0.5,
+    pros: ['Steady: mood never changes', 'Tires 40% slower', 'Sleeps on a cheap bot dock'], cons: ['Cold manner: 30% fewer tips', 'Learns half as fast']},
+  krill: {cook: 0.75, clean: 0.6, sea: 1,
+    pros: ['Many claws: cooks 25% faster', 'Clears tables 40% faster'], cons: ['Needs the sea: gloomy mornings without a kelp tank in the quarters']},
+  human: {xp: 1.5, rest: 1, wage: 1.3,
+    pros: ['Quick learner: 50% more XP', 'Sleeps well: +1 rest in any bed'], cons: ['Expensive: wants 30% more pay']}
+};
+const csp = u => (u && CREW_SP[u.sp]) || {};
+const noMood = u => u.role === 'cleaner' || !!csp(u).noMood;
+const bedKind = (role, sp) => role === 'cleaner' || sp === 'bolt' ? 'bot' : 'crew';
 
 // ---------- helpers ----------
 const $ = id => document.getElementById(id);
@@ -1002,7 +1019,7 @@ function newGame() {
   S = {v: 1, money: 400, day: 1, t: 0, objs: [], staff: [], known: ['noodles', 'fries', 'salad'],
     menu: {noodles: {on: 1, p: 1}, fries: {on: 1, p: 1}, salad: {on: 1, p: 1}}, slots: 3,
     ratings: [], maxStars: 2.5, stats: blankStats(), cands: [], nid: 1, dayOver: false, totalServed: 0,
-    stock: Object.fromEntries(ING_IDS.map(k => [k, STOCK_BASE])), autoStock: true, pending: [], passGranted: true};
+    stock: Object.fromEntries(ING_IDS.map(k => [k, STOCK_BASE])), autoStock: true, pending: [], passGranted: true, perksV1: true};
   const put = (k, x, y) => S.objs.push({id: S.nid++, k, x, y});
   put('table', 2, 7); put('chair', 1, 7); put('chair', 3, 7);
   put('table', 6, 7); put('chair', 5, 7); put('chair', 7, 7);
@@ -1019,7 +1036,7 @@ function setupQuarters() {
   const put = (k, x, y) => S.qobjs.push({id: S.nid++, k, x, y});
   put('lamp', 2, 5); put('rug', 2, 7); put('plant', 8, 5);
   refreshGrid();
-  for (const u of S.staff) autoPlaceQ(QITEMS.cot.bed === bedKind(u.role) ? 'cot' : 'dock');
+  for (const u of S.staff) autoPlaceQ(bedKind(u.role, u.sp) === 'crew' ? 'cot' : 'dock');
   ensureBeds();
 }
 const Q_SPOTS = [[1, 5], [3, 5], [5, 5], [7, 5], [1, 8], [3, 8], [5, 8], [7, 8], [1, 11], [3, 11], [5, 11], [7, 11], [1, 13], [3, 13], [5, 13], [7, 13]];
@@ -1040,9 +1057,9 @@ const freeBed = kind => S.qobjs.find(o => QITEMS[o.k].bed === kind && !ownerOf(o
 function ensureBeds() {
   let n = 0;
   for (const u of S.staff) {
-    if (bedOf(u) && QITEMS[bedOf(u).k].bed === bedKind(u.role)) continue;
+    if (bedOf(u) && QITEMS[bedOf(u).k].bed === bedKind(u.role, u.sp)) continue;
     u.bed = null;
-    const b = freeBed(bedKind(u.role));
+    const b = freeBed(bedKind(u.role, u.sp));
     if (b) { u.bed = b.id; n++; }
   }
   return n;
@@ -1052,7 +1069,7 @@ function restInfo(u) {
   const bed = bedOf(u);
   if (!bed) return null;
   const it = QITEMS[bed.k];
-  if (it.bed === 'bot') return {q: it.comfort, bed, comfort: it.comfort, decor: 0, crowd: 0, taste: false};
+  const bot = it.bed === 'bot';
   let decor = 0, crowd = 0, taste = false;
   for (const o of S.qobjs) {
     if (o === bed) continue;
@@ -1060,8 +1077,10 @@ function restInfo(u) {
     if (oi.bed) { if (d <= 1) crowd++; continue; }
     if (d <= 2) { decor += oi.cozy || 0; if (oi.likes === u.sp) taste = true; }
   }
-  decor = Math.min(4, decor);
-  return {q: clamp(it.comfort + decor - crowd + (taste ? 2 : 0), 0, 10), bed, comfort: it.comfort, decor, crowd, taste};
+  // bots just charge: decor and neighbours don't matter, only a favourite item
+  if (bot) { decor = 0; crowd = 0; } else decor = Math.min(4, decor);
+  const sp = csp(u), spb = (sp.rest || 0) + (bed.k === 'cot' ? sp.cot || 0 : 0);
+  return {q: clamp(it.comfort + decor - crowd + (taste ? 2 : 0) + spb, 0, 10), bed, comfort: it.comfort, decor, crowd, taste, spb};
 }
 
 function serialize() {
@@ -1095,6 +1114,11 @@ function migrate() {
     setTimeout(() => toast('Your crew moved into the new Crew Quarters! Tap Quarters to visit them.'), 3200);
   }
   ensureBeds();
+  // one-time: Bolts now sleep on bot docks, so give any crew left without a spot one free
+  if (!S.perksV1) {
+    S.perksV1 = true;
+    for (const u of S.staff) if (!bedOf(u)) { autoPlaceQ(bedKind(u.role, u.sp) === 'bot' ? 'dock' : 'cot'); ensureBeds(); }
+  }
   migratePass();
 }
 function migratePass() {
@@ -1414,8 +1438,10 @@ function genTraits(role) {
 const has = (u, t) => !!(u && u.traits && u.traits.includes(t));
 const staffById = id => id == null ? null : S.staff.find(u => u.id === id);
 function moodAdd(u, d) {
-  if (!u || u.role === 'cleaner') return;
+  if (!u || noMood(u)) return;
   if (has(u, 'grumpy')) d *= 1.5;
+  d *= csp(u).swing || 1;
+  if (d < 0 && csp(u).hot) d *= 2;
   u.mood = clamp(u.mood + d, has(u, 'sunny') ? 50 : 0, 100);
 }
 // how fast someone works right now: traits, time of day, energy and mood
@@ -1439,7 +1465,7 @@ function makeCand(role) {
   const name = role === 'cleaner' ? 'MOP-' + ri(10, 99) : pick(SPC[sp].names);
   const traits = genTraits(role);
   let wage = role === 'cleaner' ? 8 + spd * 5 + ri(0, 3) : 8 + (spd + skl) * 4 + ri(0, 4);
-  wage = Math.max(6, wage + traits.reduce((a, t) => a + (TRAITS[t].wage || 0), 0));
+  wage = Math.max(6, Math.round((wage + traits.reduce((a, t) => a + (TRAITS[t].wage || 0), 0)) * (role === 'cleaner' ? 1 : CREW_SP[sp].wage || 1)));
   return {role, sp, name, spd, skl, wage, xp: 0, lvl: 1, v: ri(0, 3), traits};
 }
 function genCands() {
@@ -1452,19 +1478,26 @@ function spawnUnit(d) {
 }
 function addStaff(c) {
   const u = spawnUnit({...c, id: S.nid++});
-  if (S.qobjs) { const b = freeBed(bedKind(u.role)); u.bed = b ? b.id : null; }
+  if (S.qobjs) { const b = freeBed(bedKind(u.role, u.sp)); u.bed = b ? b.id : null; }
   S.staff.push(u);
   return u;
 }
+// XP needed to go from this level to the next: 80, 240, 480, 800...
+const xpNeed = lvl => 40 * lvl * (lvl + 1);
+const maxedOut = u => u.spd >= 5 && (u.role === 'cleaner' || u.skl >= 5);
 function gainXP(u) {
-  u.xp++; u.today = (u.today || 0) + 1;
+  u.today = (u.today || 0) + 1;
   u.energy = Math.max(0, u.energy - 0.6);
-  if (u.xp >= u.lvl * 8) {
-    u.xp = 0; u.lvl++;
+  if (maxedOut(u)) return;
+  // a cooked dish is a bigger job than carrying a plate, so roles level at a similar pace
+  u.xp += (u.role === 'chef' ? 3 : u.role === 'cleaner' ? 2 : 1) * (csp(u).xp || 1);
+  if (u.xp >= xpNeed(u.lvl)) {
+    u.xp -= xpNeed(u.lvl); u.lvl++;
     const opts = [];
     if (u.spd < 5) opts.push('spd');
     if (u.role !== 'cleaner' && u.skl < 5) opts.push('skl');
     if (opts.length) { const k = pick(opts); u[k]++; }
+    if (maxedOut(u)) u.xp = 0;
     u.speed = 1.4 + u.spd * 0.3;
     u.wage += 3;
     moodAdd(u, 8);
@@ -1497,12 +1530,12 @@ function staffThink(u, dt) {
   u.walking = false;
   const working = (u.task && !['coffee', 'rest', 'return'].includes(u.task.t)) || (u.busyT > 0 && !u.sipping && !u.sleep);
   if (u.sleep) u.energy = Math.min(100, u.energy + dt * 4.5);
-  if (working) u.energy = Math.max(0, u.energy - dt * 0.22 * (has(u, 'hustler') ? 1.4 : 1) * (has(u, 'tireless') ? 0.5 : 1));
+  if (working) u.energy = Math.max(0, u.energy - dt * 0.22 * (csp(u).tire || 1) * (has(u, 'hustler') ? 1.4 : 1) * (has(u, 'tireless') ? 0.5 : 1));
   else if (!u.sipping) u.energy = Math.min(100, u.energy + dt * 0.4);
   if (u.energy < 20) moodAdd(u, -0.15 * dt);
   if (u.role !== 'cleaner') u.mood += (60 - u.mood) * 0.004 * dt;
   const mul = workMul(u);
-  u.speed = (1.4 + u.spd * 0.3) * mul;
+  u.speed = (1.4 + u.spd * 0.3) * mul * (csp(u).walk || 1);
   if (u.busyT > 0) {
     u.busyT -= dt * (u.sipping || u.sleep ? 1 : mul);
     if (u.busyT <= 0) { const f = u.after; u.after = null; if (f) f(u); }
@@ -1607,9 +1640,9 @@ function chefTask(u) {
   send(u, () => adj(st.x, st.y), u => {
     if (o.cancelled) { st.busy = null; o.done = true; u.task = null; return; }
     const r = RMAP[o.dish];
-    o.q = u.skl + (has(u, 'perfectionist') ? 1 : 0) - (u.mood < 30 ? 1 : 0);
+    o.q = u.skl + (has(u, 'perfectionist') ? 1 : 0) - (u.mood < 30 ? 1 : 0) + (csp(u).dish && r.tags.includes(csp(u).dish) ? 1 : 0);
     u.cooking = true;
-    u.busyT = r.t * (1.5 - u.skl * 0.15) * (has(u, 'perfectionist') ? 1.2 : 1);
+    u.busyT = r.t * (1.5 - u.skl * 0.15) * (has(u, 'perfectionist') ? 1.2 : 1) * (csp(u).cook || 1);
     u.after = u => {
       u.cooking = false; st.busy = null; u.task = null;
       if (o.cancelled) { o.done = true; return; }
@@ -1713,7 +1746,7 @@ function cleanTask(u) {
   send(u, () => S.objs.includes(c) ? [[c.x, c.y]] : null, u => {
     if (!c.dirty || !S.objs.includes(c)) { c.cleanBy = null; u.task = null; return; }
     u.cleaning = true;
-    u.busyT = 2.5 * (1.4 - u.spd * 0.12) * (u.role === 'waiter' ? 1.4 : 1) * (has(u, 'neat') ? 0.67 : 1);
+    u.busyT = 2.5 * (1.4 - u.spd * 0.12) * (u.role === 'waiter' ? 1.4 : 1) * (has(u, 'neat') ? 0.67 : 1) * (csp(u).clean || 1);
     u.after = u => { u.cleaning = false; c.dirty = false; c.cleanBy = null; u.task = null; gainXP(u); };
   });
   return true;
@@ -1743,6 +1776,7 @@ function satisfaction(m) {
   if (w) {
     if (has(w, 'sunny')) s += 3;
     if (has(w, 'chatty')) s += 4;
+    s += csp(w).guest || 0;
     if (w.mood > 80) s += 2; else if (w.mood < 30) s -= 3;
   }
   return clamp(Math.round(s), 0, 100);
@@ -1775,7 +1809,7 @@ function finishEat(m) {
   const mult = PRICES[S.menu[r.id] ? S.menu[r.id].p : 1];
   const base = Math.round(r.price * mult);
   const run = staffById(m.runner) || staffById(m.server);
-  const charm = run ? (0.8 + run.skl * 0.1) * (has(run, 'charmer') ? 1.5 : 1) : 1;
+  const charm = run ? (0.8 + run.skl * 0.1) * (has(run, 'charmer') ? 1.5 : 1) * (csp(run).tip || 1) : 1;
   const tip = Math.max(0, Math.round(r.price * Math.max(0, sat - 60) / 100 * SPC[m.sp].tip * charm * (m.flair ? 1.5 : 1)));
   if (sat >= 70) { moodAdd(staffById(m.chef), 0.8); moodAdd(run, 0.8); }
   else if (sat < 40) { moodAdd(staffById(m.chef), -1); moodAdd(run, -1); }
@@ -1955,8 +1989,9 @@ function nextDay() {
     if (!r) { u.energy = 40; moodAdd(u, -8); }
     else {
       u.energy = Math.min(100, 60 + r.q * 5);
-      if (u.role !== 'cleaner') u.mood = clamp(u.mood + (40 + r.q * 5 + (r.taste ? 8 : 0) - u.mood) / 2, has(u, 'sunny') ? 50 : 0, 100);
+      if (!noMood(u)) u.mood = clamp(u.mood + (40 + r.q * 5 + (r.taste ? 8 : 0) - u.mood) / 2, has(u, 'sunny') ? 50 : 0, 100);
     }
+    if (csp(u).sea && !S.qobjs.some(o => o.k === 'kelp')) moodAdd(u, -10);
     u.today = 0; u.noBed = false;
     release(u);
     if (u.deck === 'q') wake(u);
@@ -2406,7 +2441,7 @@ function drawBubbles(time) {
 function drawStaffIcons(time, q) {
   for (const u of S.staff) {
     if ((u.deck === 'q') !== q || u.sleep) continue;
-    const im = u.energy < 15 ? BUB.zzz : (u.role !== 'cleaner' && u.mood < 25) ? BUB.rain : null;
+    const im = u.energy < 15 ? BUB.zzz : (!noMood(u) && u.mood < 25) ? BUB.rain : null;
     if (!im) continue;
     const [cx, fy] = unitPos(u);
     ctx.globalAlpha = 0.75 + 0.25 * Math.sin(time * 3 + u.id);
@@ -2615,9 +2650,16 @@ const traitDesc = u => (u.traits || []).map(t => `<b>${TRAITS[t].name}:</b> ${TR
 const meterCol = v => v >= 60 ? '#7ed957' : v >= 35 ? '#ffd166' : '#ff6b57';
 function meters(u) {
   const e = `<span>${u.role === 'cleaner' ? 'Battery' : 'Energy'}</span><span class="sbar"><i style="width:${Math.round(u.energy)}%;background:${meterCol(u.energy)}"></i></span><em>${energyWord(u.energy)}</em>`;
-  const m = u.role === 'cleaner' ? '' : `<span>Mood</span><span class="sbar"><i style="width:${Math.round(u.mood)}%;background:${meterCol(u.mood)}"></i></span><em>${moodWord(u.mood)}</em>`;
-  return `<div class="meters">${e}${m}</div>`;
+  const m = u.role === 'cleaner' ? '' : noMood(u) ? `<span>Mood</span><span class="sbar"><i style="width:60%;background:#8a96b4"></i></span><em>Steady</em>` : `<span>Mood</span><span class="sbar"><i style="width:${Math.round(u.mood)}%;background:${meterCol(u.mood)}"></i></span><em>${moodWord(u.mood)}</em>`;
+  const x = u.lvl === undefined || !S.staff.includes(u) ? '' : maxedOut(u) ? `<span>XP</span><span class="sbar"><i style="width:100%;background:#ffd166"></i></span><em>Max</em>`
+    : `<span>XP</span><span class="sbar"><i style="width:${Math.min(100, u.xp / xpNeed(u.lvl) * 100)}%;background:#b07cf0"></i></span><em>${Math.floor(u.xp)}/${xpNeed(u.lvl)}</em>`;
+  return `<div class="meters">${e}${m}${x}</div>`;
 }
+const spChips = c => {
+  const d = CREW_SP[c.sp];
+  if (!d || c.role === 'cleaner') return '';
+  return `<div class="chips">${d.pros.map(t => `<span class="chip like">+ ${t}</span>`).join('')}${d.cons.map(t => `<span class="chip hate">− ${t}</span>`).join('')}</div>`;
+};
 function bedLine(u) {
   const r = restInfo(u);
   if (!r) return `<div class="bedl no"><b>No bed!</b> Sleeps on the café floor and wakes up tired.</div>`;
@@ -2635,6 +2677,7 @@ function staffHTML() {
         <div class="nm">${esc(u.name)} <span class="ds">· ${ROLE_NAME[u.role]} · Lv ${u.lvl}</span></div>
         <div class="bars"><span>Speed</span>${bars(u.spd)}${u.role !== 'cleaner' ? `<span>${u.role === 'chef' ? 'Cooking' : 'Charm'}</span>${bars(u.skl)}` : ''}</div>
         ${meters(u)}
+        ${spChips(u)}
         <div class="chips">${traitChips(u)}</div>
         <div class="trd">${traitDesc(u)}</div>
         ${bedLine(u)}${r_loves(u)}
@@ -2646,15 +2689,16 @@ function staffHTML() {
     <div class="row">
       <img src="${portrait(c.sp, c.role)}" alt="">
       <div class="mid">
-        <div class="nm">${esc(c.name)} <span class="ds">· ${ROLE_NAME[c.role]}</span></div>
+        <div class="nm">${esc(c.name)} <span class="ds">· ${ROLE_NAME[c.role]}${c.role !== 'cleaner' ? ' · ' + SPC[c.sp].name : ''}</span></div>
         <div class="bars"><span>Speed</span>${bars(c.spd)}${c.role !== 'cleaner' ? `<span>${c.role === 'chef' ? 'Cooking' : 'Charm'}</span>${bars(c.skl)}` : ''}</div>
+        ${spChips(c)}
         <div class="chips">${traitChips(c)}</div>
         <div class="trd">${traitDesc(c)}</div>
         ${lovesLine(c)}
         <div class="ds">Wants ${fmt(c.wage)} a day</div>
       </div>
-      ${freeBed(bedKind(c.role)) ? `<button class="btn gold" data-act="hire" data-i="${i}" ${S.money < c.wage || S.staff.length >= MAX_STAFF ? 'disabled' : ''}><img src="${ICON.coin}" alt="">${fmt(c.wage)}</button>`
-        : `<button class="btn ghost" disabled>Needs a ${c.role === 'cleaner' ? 'dock' : 'bed'}</button>`}
+      ${freeBed(bedKind(c.role, c.sp)) ? `<button class="btn gold" data-act="hire" data-i="${i}" ${S.money < c.wage || S.staff.length >= MAX_STAFF ? 'disabled' : ''}><img src="${ICON.coin}" alt="">${fmt(c.wage)}</button>`
+        : `<button class="btn ghost" disabled>Needs a ${bedKind(c.role, c.sp) === 'bot' ? 'dock' : 'bed'}</button>`}
     </div>`).join('') || '<p class="sub">No more applicants today.</p>';
   return `
     <p class="sub">${S.staff.length} of ${MAX_STAFF} crew · wages ${fmt(wages)} paid at closing. Chefs cook, waiters take orders and serve, cleaner bots clear plates (waiters clean slowly if you have none). Busy crew get tired and slow down: a staff coffee machine lets them recharge. Happy guests lift their mood, walkouts sink it.</p>
@@ -2734,7 +2778,8 @@ function bookHTML() {
       <div class="mid">
         <div class="nm">${sp.pl}</div>
         ${open ? `<div class="chips">${sp.likes.map(t => `<span class="chip like"><img src="${ICON['f_' + t]}" alt="">likes ${t}</span>`).join('')}${sp.hates.map(t => `<span class="chip hate"><img src="${ICON['f_' + t]}" alt="">hates ${t}</span>`).join('')}</div>
-        <div class="ds">${sp.pat >= 1.2 ? 'Very patient' : sp.pat < 0.9 ? 'Impatient' : 'Patient enough'} · ${sp.tip >= 1.3 ? 'big tipper' : sp.tip < 0.9 ? 'stingy tipper' : 'fair tipper'}</div>`
+        <div class="ds" style="margin-top:4px">As crew:</div>${spChips({sp: sp.id, role: 'chef'})}
+        <div class="ds">As guests: ${sp.pat >= 1.2 ? 'Very patient' : sp.pat < 0.9 ? 'Impatient' : 'Patient enough'} · ${sp.tip >= 1.3 ? 'big tipper' : sp.tip < 0.9 ? 'stingy tipper' : 'fair tipper'}</div>`
         : `<div class="ds">Will visit once you reach ${sp.unlock}★</div>`}
       </div></div>`;
   }).join('');
@@ -2749,7 +2794,7 @@ function bookHTML() {
       <div><b>${totalAmb()}</b><span>ambience</span></div>
     </div>
     <p class="sub">Rating averages your last ${S.ratings.length || 0} visitors (best ${S.maxStars.toFixed(1)}★). Matching flavours, good cooks, decor, short waits and clean tables raise it. Walkouts and dirty plates drag it down.</p>
-    <h3>Visitor guide</h3>
+    <h3>Species guide</h3>
     ${sps}
     <h3>Restaurant</h3>
     <p class="sub">${S.totalServed || 0} meals served since opening.</p>
@@ -2783,7 +2828,7 @@ $('sheetBody').addEventListener('click', e => {
   if (a === 'hire') {
     const c = S.cands[+btn.dataset.i];
     if (!c || S.money < c.wage) return;
-    if (!freeBed(bedKind(c.role))) { toast('Build another bed in the Crew Quarters first'); return; }
+    if (!freeBed(bedKind(c.role, c.sp))) { toast(`Build another ${bedKind(c.role, c.sp) === 'bot' ? 'bot dock' : 'bed'} in the Crew Quarters first`); return; }
     S.money -= c.wage; S.stats.spent += c.wage;
     addStaff(c);
     S.cands.splice(+btn.dataset.i, 1);
@@ -2845,7 +2890,7 @@ function crewNotes() {
   if (best) out.push(['trophy', `<b>${esc(best.name)}</b> was the star of the day with ${best.today} jobs done.`]);
   const tired = S.staff.filter(u => u.energy < 25).map(u => esc(u.name));
   if (tired.length) out.push(['energy', `<b>${names(tired)}</b> ended the day worn out.${S.objs.some(o => o.k === 'coffee') ? ' Another coffee machine or more crew would help.' : ' A staff coffee machine lets tired crew recharge.'}`]);
-  const sad = S.staff.filter(u => u.role !== 'cleaner' && u.mood < 35).map(u => esc(u.name));
+  const sad = S.staff.filter(u => !noMood(u) && u.mood < 35).map(u => esc(u.name));
   if (sad.length) out.push(['warn', `<b>${names(sad)}</b> ${sad.length > 1 ? 'are' : 'is'} unhappy. Walkouts upset the crew, happy guests cheer them up.`]);
   else if (S.staff.some(u => u.role !== 'cleaner' && u.mood >= 80)) out.push(['smile', 'Spirits are high in the kitchen. Happy crew work faster.']);
   const noBed = S.staff.filter(u => !bedOf(u)).map(u => esc(u.name));
@@ -3004,7 +3049,7 @@ function normalTap(wx, wy) {
     const u = best;
     const doing = u.sleep ? 'Napping' : u.task && u.task.t === 'rest' ? 'Off for a nap' : u.task && u.task.t === 'return' ? 'Heading back to work' : u.sipping ? 'On a coffee break' : u.cooking ? 'Cooking ' + RMAP[u.task.o.dish].name : u.cleaning ? 'Clearing a table' : u.carry ? (u.task && u.task.t === 'plate' ? 'Plating ' : 'Carrying ') + RMAP[u.carry.dish].name : u.task ? (u.task.t === 'take' ? 'Taking an order' : u.task.t === 'cook' ? 'Heading to the stove' : u.task.t === 'clean' ? 'Off to clear a table' : u.task.t === 'coffee' ? 'Off for a coffee' : 'Collecting a dish') : 'Free';
     const tr = (u.traits || []).map(t => TRAITS[t].name).join(', ');
-    showInfo(`<b>${esc(u.name)}</b> · ${ROLE_NAME[u.role]} · Lv ${u.lvl}${tr ? ' · ' + tr : ''}<br>${doing} · ${u.role === 'cleaner' ? 'Battery' : 'Energy'} ${energyWord(u.energy).toLowerCase()}${u.role !== 'cleaner' ? ' · ' + moodWord(u.mood) : ''}`);
+    showInfo(`<b>${esc(u.name)}</b> · ${ROLE_NAME[u.role]} · Lv ${u.lvl}${tr ? ' · ' + tr : ''}<br>${doing} · ${u.role === 'cleaner' ? 'Battery' : 'Energy'} ${energyWord(u.energy).toLowerCase()}${!noMood(u) ? ' · ' + moodWord(u.mood) : ''}`);
   } else if (best) {
     const m = best, sp = SPC[m.sp];
     showInfo(`<b>${sp.name}</b> · likes ${sp.likes.join(', ')}${sp.hates.length ? ' · hates ' + sp.hates.join(', ') : ''}<br>${STATE_TXT[m.state] || ''}${m.state === 'food' && m.want ? ': ' + RMAP[m.want].name : ''}${m.state === 'eat' && m.dish ? ' ' + RMAP[m.dish].name : ''}`);
