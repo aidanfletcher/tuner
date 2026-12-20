@@ -281,7 +281,43 @@ const CQN={soccer:['The Pitch Pack','The Boot Room'],football:['The Gridiron Gan
  smart:['The Library Owls','The Dean’s Listers','The Study Group'],social:['The Quad Socialites','The Party Committee','The In Crowd'],sporty:['The Gym Rats','The Morning Joggers'],
  crea:['The Dreamers'],clown:['The Pranksters'],owl:['The Night Owls'],lark:['The Sunrise Club'],kind:['The Good Eggs'],book:['The Bookworms'],drama:['The Theatricals'],
  misc:['The Misfits','The Lunch Table','The Third Floor','The Regulars','The Wanderers','The Back Row','The Usual Suspects','The Coffee Run','The Corner Booth','The Late Breakfast Club','The Second Floor','The Fire Escape','The Rooftop Crew','The Quiz Team','The Porch Sitters','The Old Guard','The Odd Socks','The Window Seat','The Lost Keys','The Laundry Room Legends']};
-function ensureSoc(s){if(!s.tr){const k=Object.keys(TRAITS);const a=pick(k);let b=pick(k);while(b===a)b=pick(k);s.tr=[a,b]}if(!s.ht)s.ht=rnd()<.18?pick(TOWNS.slice(20)):pick(TOWNS.slice(0,20));if(!s.fr)s.fr=[];if(s.bf===undefined){s.bf=0;s.pt=0;s.rv=0;s.cq=0;s.hb=0}}
+const NAMES={
+ home:[['Ava','Liam','Noah','Mia','Isla','Theo','Ella','Jack','Grace','Owen','Ruby','Leo','Chloe','Finn','Hazel','Sam','Lily','Max','Nora','Eli','Zoe','Ben','Clara','Jude','Harriet','Miles','Daisy','Archie'],['Abbott','Carter','Hughes','Bennett','Price','Walker','Reed','Foster','Hale','Ellis','Brooks','Turner','Webb','Frost','Bell','Pryce','Lowe','Vance','Shaw','Marsh','Fletcher','Holloway','Kent','Ashworth']],
+ Toronto:[['Ethan','Olivia','Lucas','Emma','Nathan','Charlotte','Logan','Maya','Owen','Sophie','Gabriel','Léa','Hunter','Avery'],['Tremblay','MacDonald','Campbell','Wilson','Gagnon','Roy','Fraser','Leblanc','Stewart','Côté']],
+ Dublin:[['Aoife','Cian','Niamh','Oisín','Saoirse','Seán','Ciara','Darragh','Róisín','Eoin','Clodagh','Ronan'],['Murphy','O’Brien','Byrne','Kelly','Walsh','O’Connor','Doyle','Gallagher','Kavanagh','Brennan']],
+ Lisbon:[['João','Inês','Tiago','Beatriz','Rafael','Mariana','Duarte','Leonor','Diogo','Matilde','Gonçalo','Carolina'],['Silva','Santos','Ferreira','Costa','Oliveira','Pereira','Rodrigues','Almeida','Sousa','Carvalho']],
+ Lagos:[['Oluwaseun','Chiamaka','Tunde','Adaeze','Emeka','Folake','Chidi','Ngozi','Babajide','Ifeoma','Tobi','Yetunde','Kelechi','Damilola'],['Adeyemi','Okafor','Balogun','Eze','Okonkwo','Adebayo','Nwosu','Ogunleye','Afolabi','Obi']],
+ Osaka:[['Haruto','Yui','Sota','Hina','Ren','Aoi','Takumi','Sakura','Kenji','Yuna','Riku','Mei','Daichi','Natsuki'],['Tanaka','Nakamura','Sato','Yamamoto','Kobayashi','Watanabe','Inoue','Matsumoto','Fujita','Okada']],
+ Mumbai:[['Aarav','Priya','Rohan','Ananya','Vikram','Isha','Arjun','Kavya','Rahul','Diya','Siddharth','Meera','Aditya','Nikhil'],['Patel','Sharma','Desai','Mehta','Iyer','Kulkarni','Joshi','Rao','Shah','Nair']],
+ Seoul:[['Ji-hoon','Seo-yeon','Min-jun','Ha-eun','Do-yun','Ji-woo','Seung-ho','Su-bin','Hyun-woo','Ye-jin','Joon-young','Da-eun'],['Kim','Lee','Park','Choi','Jung','Kang','Yoon','Han','Lim','Shin']],
+ Nairobi:[['Wanjiru','Kamau','Achieng','Otieno','Njeri','Mwangi','Akinyi','Kiprono','Wambui','Omondi','Nyokabi','Kibet'],['Kariuki','Odhiambo','Mutua','Kimani','Wekesa','Chebet','Njoroge','Ochieng','Wafula','Maina']],
+ Lima:[['Mateo','Valentina','Santiago','Camila','Diego','Lucía','Sebastián','Daniela','Joaquín','Ximena','Renato','Fiorella'],['Quispe','Flores','García','Rojas','Mendoza','Huamán','Vargas','Castillo','Chávez','Paredes']],
+ Manila:[['Paolo','Angelica','Miguel','Bea','Carlo','Patricia','Joshua','Kristine','Rafael','Camille','Jericho','Andrea'],['Santos','Reyes','Cruz','Bautista','Dela Cruz','Garcia','Villanueva','Ramos','Aquino','Mercado']]};
+const SHORT={Oluwaseun:'Seun',Babajide:'Jide',Chiamaka:'Amaka',Adaeze:'Ada',Ifeoma:'Ify',Damilola:'Dami',Kelechi:'Kc',Folake:'Fola',Yetunde:'Yetty',
+ Haruto:'Haru',Takumi:'Tak',Kenji:'Ken',Natsuki:'Nat',Daichi:'Dai',Sakura:'Saki',
+ Aarav:'Avi',Siddharth:'Sid',Vikram:'Vik',Ananya:'Annie',Aditya:'Adi',Nikhil:'Nik',Rohan:'Ro',Kavya:'Kav',
+ 'Ji-hoon':'Jay','Min-jun':'MJ','Seo-yeon':'Sunny','Seung-ho':'Sean','Su-bin':'Sue','Ye-jin':'Jenny','Do-yun':'Danny','Ha-eun':'Hannah','Ji-woo':'Joy','Hyun-woo':'Harry','Joon-young':'June','Da-eun':'Dana',
+ Wanjiru:'Wanji',Kiprono:'Kip',Otieno:'Oti',Nyokabi:'Kabi',Achieng:'Ash',
+ 'João':'Jo','Beatriz':'Bia',Mariana:'Mari','Gonçalo':'Gonçi',Carolina:'Carol',
+ 'Santiago':'Santi','Sebastián':'Seba',Valentina:'Vale','Joaquín':'Joaco',Fiorella:'Fio',Daniela:'Dani',
+ Paolo:'Pao',Miguel:'Migs',Camille:'Cams',Patricia:'Trish',Kristine:'Tin',Jericho:'Echo',Angelica:'Gel',
+ 'Oisín':'Osh',Darragh:'Daz',Saoirse:'Sersh',Clodagh:'Clo',Gabriel:'Gabe',Charlotte:'Charlie',Nathan:'Nate',Harriet:'Hattie',Archie:'Arch'};
+const NICKT={comp:['Ace','Rocket','Flash'],book:['Prof','Brains','Bookie'],clown:['Sparky','Giggles','Jester'],owl:['Moonie','Midnight'],lark:['Sunny','Dawn'],lead:['Captain','Chief'],kind:['Sunshine','Sweet Pea'],drama:['Showtime','Encore'],crea:['Picasso','Doodles'],chill:['Breezy','Easy'],shy:['Mouse','Whisper'],amb:['Boss','Hustle']};
+const NICKS={soccer:['Boots','Hat-trick'],football:['Tank','Bulldozer'],bball:['Hoops','Swish','Slam'],swim:['Fish','Splash'],chess:['Checkmate','Rook'],debate:['Counsel','Rebuttal'],theatre:['Bard'],robot:['Sprocket'],hack:['Debug'],choir:['Songbird'],orch:['Maestro'],sciol:['Beaker'],trial:['Objection']};
+const NICKWHY={comp:'for never, ever losing gracefully',book:'for always having a book open',clown:'for keeping the whole dorm laughing',owl:'for being awake at 4am, every night',lark:'for being up before the sun',lead:'for taking charge of everything',kind:'for being nice to absolutely everyone',drama:'for turning everything into a performance',crea:'for doodling on every surface',chill:'for never once being stressed',shy:'for barely speaking above a whisper',amb:'for planning a business empire freshman year'};
+const townReg=t=>NAMES[t]?t:'home';
+function rollTown(){return rnd()<.2?pick(TOWNS.slice(20)):pick(TOWNS.slice(0,20))}
+function genName(ht){const P=NAMES[townReg(ht)];const fn=pick(P[0]),ln=pick(P[1]);return{fn,ln,n:fn+' '+ln}}
+const firstOf=s=>s.fn||s.n.split(' ')[0];
+const callName=s=>s.nick||firstOf(s);
+const dispName=s=>s.nick?`${firstOf(s)} “${s.nick}” ${s.ln||s.n.split(' ').slice(1).join(' ')}`:s.n;
+function devNick(s,by){if(s.nick||s.fr.length<2||s.sw<6||rnd()>.007)return;const f=by.get(pick(s.fr));const fn=firstOf(s),opt=[];
+ if(SHORT[fn])opt.push([SHORT[fn],f?`${callName(f)} shortened it, and it stuck`:'Friends shortened it, and it stuck',3]);
+ for(const t of s.tr)if(NICKT[t])opt.push([pick(NICKT[t]),`Earned ${NICKWHY[t]}`,1]);
+ if(s.team&&NICKS[s.team]&&s.at>60)opt.push([pick(NICKS[s.team]),`Earned on the ${SPORTS[s.team].n.toLowerCase()} team`,2]);
+ if(s.club&&NICKS[s.club])opt.push([pick(NICKS[s.club]),`Earned in ${CLUBS[s.club].n}`,.5]);
+ const used=new Set(S.stu.map(x=>x.nick).filter(Boolean));const ok=opt.filter(o=>!used.has(o[0]));if(!ok.length)return;const o=wpick(ok,x=>x[2]);s.nick=o[0];s.nkw=o[1];s.nkb=f?f.id:0;s.nky=S.yr;if(rnd()<.25)news(`${s.n} is now known around campus as “${s.nick}”.`,'heart')}
+function ensureSoc(s){if(!s.tr){const k=Object.keys(TRAITS);const a=pick(k);let b=pick(k);while(b===a)b=pick(k);s.tr=[a,b]}if(!s.ht)s.ht=rollTown();if(!s.fr)s.fr=[];if(s.bf===undefined){s.bf=0;s.pt=0;s.rv=0;s.cq=0;s.hb=0}}
 const hasT=(s,t)=>s.tr.includes(t);
 function compat(a,b){let c=0;for(const t of a.tr)if(b.tr.includes(t))c+=1;if(a.m===b.m)c+=.4;if(a.yr===b.yr)c+=.3;if(Math.abs(a.so-b.so)<20)c+=.3;if(hasT(a,'comp')&&hasT(b,'comp'))c-=1.2;if(hasT(a,'drama')&&hasT(b,'drama'))c-=.8;if(hasT(a,'owl')&&hasT(b,'lark')||hasT(a,'lark')&&hasT(b,'owl'))c-=.6;if(hasT(a,'kind')||hasT(b,'kind'))c+=.3;return c}
 function socialTick(quiet){const L=S.stu;if(L.length<2)return;const by=new Map(L.map(s=>[s.id,s]));
@@ -299,6 +335,7 @@ function socialTick(quiet){const L=S.stu;if(L.length<2)return;const by=new Map(L
    else if(!a.bf&&!b.bf&&rnd()<.08+Math.max(0,c)*.05){a.bf=b.id;b.bf=a.id}
    else if(a.bf!==b.id&&rnd()<.012){a.fr=a.fr.filter(i=>i!==b.id);b.fr=b.fr.filter(i=>i!==a.id)}}
   if(a.rv&&rnd()<.01){const x=by.get(a.rv);if(x){x.rv=0}a.rv=0}}
+ for(const s of L)devNick(s,by);
  formCliques(by)}
 function formCliques(by){const L=S.stu;if(!S.cq)S.cq={};by=by||new Map(L.map(s=>[s.id,s]));
  for(const s of L)if(s.cq&&!S.cq[s.cq])s.cq=0;
@@ -350,7 +387,7 @@ let S=null,dirty=false,OCC=null,mapDirty=true,C=null;
 const tileAt=(x,y)=>x<0||y<0||x>=MW||y>=MH?2:S.tiles[y*MW+x];
 const interior=(x,y)=>x>=2&&x<MW-2&&y>=2&&y<MH-4;
 function newGame(name,ci){
- S={v:1,res:{done:{},p:{},cur:null},pg:{},fame:[],fut:[],cq:{},name,ci,money:25000,wk:0,t:0.08,yr:1,speed:1,rep:1.6,glory:0,alumni:0,tuition:400,tiles:[],objs:[],nid:1,stu:[],prof:[],cand:[],teams:{},clubs:{},trophies:[],led:{},ledPrev:null,news:[],lastSem:null,savedAt:0,seed:ri(1,99999)};
+ S={v:1,res:{done:{},p:{},cur:null},pg:{},fame:[],fut:[],cq:{},nmV:1,name,ci,money:25000,wk:0,t:0.08,yr:1,speed:1,rep:1.6,glory:0,alumni:0,tuition:400,tiles:[],objs:[],nid:1,stu:[],prof:[],cand:[],teams:{},clubs:{},trophies:[],led:{},ledPrev:null,news:[],lastSem:null,savedAt:0,seed:ri(1,99999)};
  buildMap();
  const yrs=[16,12,11,9];yrs.forEach((n,i)=>{for(let k=0;k<n;k++){const s=mkStu(i+1,48);if(i>0){s.ns=i*2;s.gq=s.ns*clamp(2.3+rnd()*1.4,0,4);s.gpa=s.gq/s.ns}S.stu.push(s)}});
  S.prof.push(mkProf('hum',3),mkProf('hum',2));
@@ -374,7 +411,7 @@ function buildMap(){
 function occ(){const g=new Int32Array(MW*MH);for(const o of S.objs){const d=DEF[o.t];for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)g[(o.y+j)*MW+o.x+i]=o.id}OCC=g;return g}
 const objAt=(x,y)=>{if(!OCC)occ();const id=OCC[y*MW+x];return id?S.objs.find(o=>o.id===id):null};
 function canPlace(t,x,y){const d=DEF[t];for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++){const X=x+i,Y=y+j;if(!interior(X,Y))return false;if(tileAt(X,Y)!==0)return false;const o=objAt(X,Y);if(o&&!(o.t==='tree'&&t!=='tree'))return false}return true}
-function mkStu(yr,q,o){o=o||{};const st={id:S.nid++,n:pick(FN)+' '+pick(LN),sk:ri(0,5),hs:ri(0,5),hc:ri(0,6),sc:ri(0,7),m:o.m||pickDept(),why:o.why||null,yr,sm:clamp(Math.round(q+(rnd()-.5)*44),5,99),at:o.at||clamp(Math.round(20+rnd()*60+(rnd()<.15?25:0)),5,99),so:ri(15,95),cr:(yr-1)*30,gq:0,ns:0,gpa:0,lg:null,lp:0,h:62,pr:0,team:null,club:null,hd:1,fd:1};st.pot=o.pot||rollPot(st.sm,st.why);st.dv=0;st.sw=0;ensureSoc(st);return st}
+function mkStu(yr,q,o){o=o||{};const st={id:S.nid++,n:pick(FN)+' '+pick(LN),sk:ri(0,5),hs:ri(0,5),hc:ri(0,6),sc:ri(0,7),m:o.m||pickDept(),why:o.why||null,yr,sm:clamp(Math.round(q+(rnd()-.5)*44),5,99),at:o.at||clamp(Math.round(20+rnd()*60+(rnd()<.15?25:0)),5,99),so:ri(15,95),cr:(yr-1)*30,gq:0,ns:0,gpa:0,lg:null,lp:0,h:62,pr:0,team:null,club:null,hd:1,fd:1};st.ht=rollTown();Object.assign(st,genName(st.ht));st.pot=o.pot||rollPot(st.sm,st.why);st.dv=0;st.sw=0;ensureSoc(st);return st}
 function pickDept(){const st=C||(S&&S.objs.length?stats():null);if(!st)return'hum';const ds=Object.keys(DEPTS).filter(k=>st.seats[k]>0);if(!ds.length)return'hum';let tot=0;const w=ds.map(k=>{const v=(Math.max(4,st.seats[k]-(st.inDept[k]||0)*.8)+st.seats[k]*.2)*(1+.35*pgL(k));tot+=v;return v});let r=rnd()*tot;for(let i=0;i<ds.length;i++){r-=w[i];if(r<=0)return ds[i]}return ds[0]}
 function mkProf(dept,lv){lv=lv||clamp(Math.round(1+rnd()*2.2+S.rep*.45+pgL(dept)*.3+(rnd()<.12?1:0)),1,5);return{id:S.nid++,n:'Dr. '+pick(FN)+' '+pick(LN),dept,lv,sal:Math.round((48+36*lv)*(.9+rnd()*.2)),sk:ri(0,5),hs:ri(0,5),hc:rnd()<.45?5:ri(0,6),sc:ri(0,7),gl:rnd()<.6}}
 function refreshCand(){const st=C||stats();const ds=Object.keys(DEPTS).filter(k=>st.seats[k]>0);S.cand=[];for(let i=0;i<4;i++)S.cand.push(mkProf(ds.length?(i<2?ds[ri(0,ds.length-1)]:wpick(ds,k=>1+pgL(k))):'hum'))}
@@ -996,7 +1033,7 @@ const TABS={
   <h3>Notable alumni (${S.fame.length})</h3>${S.fame.length?`<div class="list">${S.fame.slice(0,12).map(f=>`<div class="li" style="cursor:default"><img class="pt" src="${portrait(f)}" alt=""><div class="t">${esc(f.n)}<small>${esc(f.what)} · class of Y${f.cls}</small></div><div class="v">${f.$?fmtK(f.$):''}<br>+${f.g}</div></div>`).join('')}</div>`:'<p class="note">None yet. Your first graduates’ stories are still being written.</p>'}${S.fut.length?`<p class="note">${S.fut.length} graduate${S.fut.length>1?'s are':' is'} on the rise.</p>`:''}
   <h3>Departments</h3>${Object.keys(DEPTS).filter(k=>C.seats[k]||C.inDept[k]).map(k=>`<div class="li" style="cursor:default"><div class="t">${DEPTS[k].n}<small>${C.inDept[k]||0} majors · ${C.seats[k]} seats · ${C.pn[k]} professor${C.pn[k]===1?'':'s'}</small></div><div class="v">Teaching<br>${Math.round((C.q[k]||0)*100)}%</div></div>`).join('')}
   <h3>Roster</h3><div class="cats">${[['gpa','Top GPA'],['pot','Potential'],['h','Least happy'],['at','Athletes']].map(([k,l])=>`<button class="btn sm ${stuSort===k?'gold':'dk'}" data-a="ssort" data-k="${k}">${l}</button>`).join('')}</div>
-  <div class="list">${sorted.map(s=>`<div class="li" data-a="stu" data-id="${s.id}"><img class="pt" src="${portrait(s)}" alt=""><div class="t">${esc(s.n)}${s.why?' '+ic('star','sm'):''}<small>${'★'.repeat(s.pot)} · ${yrName(s.yr)} · ${DEPTS[s.m].n}${s.team?' · '+SPORTS[s.team].n:''}${s.club?' · '+CLUBS[s.club].n:''}</small></div><div class="v">${s.ns?s.gpa.toFixed(2):'new'}<br><span class="${s.h<35?'bad':s.h>70?'good':''}">${Math.round(s.h)}%</span></div></div>`).join('')}</div>${S.stu.length>80?`<p class="note">Showing 80 of ${S.stu.length}.</p>`:''}`]},
+  <div class="list">${sorted.map(s=>`<div class="li" data-a="stu" data-id="${s.id}"><img class="pt" src="${portrait(s)}" alt=""><div class="t">${esc(dispName(s))}${s.why?' '+ic('star','sm'):''}<small>${'★'.repeat(s.pot)} · ${yrName(s.yr)} · ${DEPTS[s.m].n}${s.team?' · '+SPORTS[s.team].n:''}${s.club?' · '+CLUBS[s.club].n:''}</small></div><div class="v">${s.ns?s.gpa.toFixed(2):'new'}<br><span class="${s.h<35?'bad':s.h>70?'good':''}">${Math.round(s.h)}%</span></div></div>`).join('')}</div>${S.stu.length>80?`<p class="note">Showing 80 of ${S.stu.length}.</p>`:''}`]},
  programs(){const ds=Object.keys(DEPTS).filter(k=>C.seats[k]||C.pn[k]||C.inDept[k]);const cap=focusCap(),used=focusUsed(),f=funded();
   const ad=Object.keys(DEPTS).filter(k=>C.seats[k]>0),as=Object.keys(SPORTS).filter(k=>S.teams[k]);const fans=S.stu.filter(s=>s.why).length;
   const pc=k=>{const L=pgL(k),cost=pgCost(L+1),dr=pgDraw(k),sp=isSport(k);const sub=sp?`Team rating ${teamRating(k)} · ${S.stu.filter(s=>s.why===k).length} recruits on campus`:`${C.inDept[k]||0} majors · ${C.seats[k]} seats · teaching ${Math.round((C.q[k]||0)*100)}%`;
@@ -1064,22 +1101,22 @@ $('#shB').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
  else if(a==='demo'){const o=S.objs.find(o=>o.id===sel);if(o)dozeAt(o.x,o.y)}});
 const STUHIST=[];
 function stuModal(s,keep){if(!keep)STUHIST.length=0;const m=stuPage(s);if(MODAL.cur&&MODAL.cur.stu){MODAL.q.unshift(m);nextModal()}else modal(m)}
-function stuPage(s){ensureSoc(s);const by=id=>S.stu.find(x=>x.id===id),fn=x=>x?x.n.split(' ')[0]:'';const rels=[];
+function stuPage(s){ensureSoc(s);const by=id=>S.stu.find(x=>x.id===id),fn=x=>x?callName(x):'';const rels=[];
  if(s.pt&&by(s.pt))rels.push([by(s.pt),'Dating','pt']);if(s.bf&&by(s.bf))rels.push([by(s.bf),'Best friend','bf']);if(s.rm&&by(s.rm))rels.push([by(s.rm),'Roommate','rm']);
  for(const id of s.fr){if(id===s.bf||id===s.pt)continue;const x=by(id);if(x)rels.push([x,'Friend','fr'])}if(s.rv&&by(s.rv))rels.push([by(s.rv),'Rival','rv']);
  const cq=s.cq&&S.cq[s.cq],cm=cq?S.stu.filter(x=>x.cq===s.cq):[];const th=thoughts(s);
- const rrow=([x,l,k])=>`<div class="ri" data-sid="${x.id}"><img src="${portrait(x)}" alt=""><span>${esc(x.n)}<small>${yrName(x.yr)} · ${DEPTS[x.m].n}</small></span><b class="lb r-${k}">${l}</b></div>`;
- const body=`<div class="big"><img src="${portrait(s)}" alt=""><div>${yrName(s.yr)} · ${DEPTS[s.m].n}<br><span class="small">Age ${17+s.yr} · from ${esc(s.ht)}</span><div style="margin-top:4px">${s.tr.map(t=>`<span class="trt">${TRAITS[t]}</span>`).join('')}</div></div></div>
- ${th.length?`<div class="thk">${th.map(([t,c])=>`<p class="${c}">“${esc(t)}”</p>`).join('')}</div>`:''}
+ const rrow=([x,l,k])=>`<div class="ri" data-sid="${x.id}"><img src="${portrait(x)}" alt=""><span>${esc(dispName(x))}<small>${yrName(x.yr)} · ${DEPTS[x.m].n}</small></span><b class="lb r-${k}">${l}</b></div>`;
+ const body=`<div class="big"><img src="${portrait(s)}" alt=""><div>${yrName(s.yr)} · ${DEPTS[s.m].n}<br><span class="small">Age ${17+s.yr} · from ${esc(s.ht)}</span>${s.nick?`<br><span class="small">Goes by <b class="hl">“${esc(s.nick)}”</b></span>`:''}<div style="margin-top:4px">${s.tr.map(t=>`<span class="trt">${TRAITS[t]}</span>`).join('')}</div></div></div>
+ ${s.nick?`<p class="small" style="margin:6px 0 0">${esc(s.nkw.startsWith('Earned')?'Nickname e'+s.nkw.slice(1):s.nkw)} (Year ${s.nky}).</p>`:''}${th.length?`<div class="thk">${th.map(([t,c])=>`<p class="${c}">“${esc(t)}”</p>`).join('')}</div>`:''}
  <h4>Profile</h4>${mrow('Smarts',s.sm/100,s.sm,'w')}${mrow('Athletics',s.at/100,s.at,'w')}${mrow('Social',s.so/100,s.so,'w')}${mrow('Happiness',s.h/100,Math.round(s.h)+'%')}${mrow('Thriving',nurt(s),s.sw?Math.round(nurt(s)*100)+'%':'new')}
  <div class="row" style="margin-top:6px"><span class="small sp">Potential</span>${potStars(s.pot)}</div>
  <h4>Academics</h4><p class="small" style="margin:2px 0">${s.ns?`GPA <b>${s.gpa.toFixed(2)}</b>${s.lg!=null?` · last term ${s.lg.toFixed(2)}`:''}`:'First semester'} · ${s.cr}/120 credits${s.lg>=3.5?' · Dean’s list':''}${s.pr?' · <span class="bad">On academic probation</span>':''}</p>${mrow('Degree',s.cr/120,s.cr+' cr','w')}${mrow('Teaching',Math.min(1,C.q[s.m]??.2),Math.round((C.q[s.m]??.2)*100)+'%')}
  <h4>Campus life</h4><p class="small" style="margin:2px 0">${s.hd?'Lives in a dorm':'Commutes from town'} · ${s.fd?'On a dining plan':'No dining plan'}${s.team?` · Plays ${SPORTS[s.team].n}`:''}${s.club?` · ${CLUBS[s.club].n}`:''}${s.why?` · Came for the ${pgName(s.why)} program${pgL(s.why)?'':' (since cut)'}`:''}</p>
- <h4>Clique</h4>${cq?`<div class="cqb"><b>${esc(cq.n)}</b><small>${esc(cqDesc(cq))} · ${cm.length} members</small><div class="ports">${cm.filter(x=>x!==s).slice(0,12).map(x=>`<img src="${portrait(x)}" alt="${esc(x.n)}" title="${esc(x.n)}" data-sid="${x.id}">`).join('')}</div></div>`:`<p class="small" style="margin:2px 0">${s.fr.length?'Not part of a clique yet.':'Keeps to themself for now.'}</p>`}
+ <h4>Clique</h4>${cq?`<div class="cqb"><b>${esc(cq.n)}</b><small>${esc(cqDesc(cq))} · ${cm.length} members</small><div class="ports">${cm.filter(x=>x!==s).slice(0,12).map(x=>`<img src="${portrait(x)}" alt="${esc(x.n)}" title="${esc(dispName(x))}" data-sid="${x.id}">`).join('')}</div></div>`:`<p class="small" style="margin:2px 0">${s.fr.length?'Not part of a clique yet.':'Keeps to themself for now.'}</p>`}
  <h4>Relationships (${rels.length})</h4>${rels.length?`<div class="rel">${rels.map(rrow).join('')}</div>`:'<p class="small" style="margin:2px 0">No close friends yet. Clubs, teams and dorms help students connect.</p>'}`;
  const ch=[];if(STUHIST.length)ch.push({t:'Back',cls:'dk',keep:1,fn:()=>{const id=STUHIST.pop();const x=by(id);if(x){MODAL.cur=null;MODAL.q.unshift(stuPage(x));nextModal()}}});ch.push({t:'Close',cls:'gold',fn:()=>{STUHIST.length=0;selW=0}});
  return{title:esc(s.n),stu:s.id,body,choices:ch,onShow:()=>{$('#mbox .mb').onclick=e=>{const t=e.target.closest('[data-sid]');if(!t)return;const x=by(+t.dataset.sid);if(!x)return;STUHIST.push(s.id);MODAL.cur=null;MODAL.q.unshift(stuPage(x));nextModal();$('#mbox .mb').scrollTop=0}}}}
-function thoughts(s){const t=[],by=id=>S.stu.find(x=>x.id===id),fn=id=>{const x=by(id);return x?x.n.split(' ')[0]:'someone'};
+function thoughts(s){const t=[],by=id=>S.stu.find(x=>x.id===id),fn=id=>{const x=by(id);return x?callName(x):'someone'};
  if(s.hb>0)t.push(['Still getting over the breakup.','bad']);
  if(s.pt)t.push([`Can’t stop thinking about ${fn(s.pt)}.`,'good']);
  if(s.why&&!pgL(s.why))t.push([`I came here for ${pgName(s.why)}, and they cut it?!`,'bad']);
@@ -1124,7 +1161,7 @@ async function cloudSave(js){if(cloudBusy){cloudPending=true;return}cloudBusy=tr
 setInterval(()=>{if(dirty){dirty=false;save()}},2500);
 addEventListener('pagehide',()=>{if(founded)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}});
 function valid(o){return o&&o.v===1&&Array.isArray(o.objs)&&Array.isArray(o.stu)&&Array.isArray(o.tiles)}
-function loadState(o){S=o;if(!S.res)S.res={done:{},p:{},cur:null};if(!S.cq)S.cq={};{let fresh=false;for(const s of S.stu){if(!s.tr)fresh=true;ensureSoc(s)}if(fresh&&S.stu.length){for(let i=0;i<10;i++)socialTick(true)}}if(!S.fame)S.fame=[];if(!S.fut)S.fut=[];for(const s of S.stu)if(!s.pot){s.pot=rollPot(s.sm,s.why);s.dv=0;s.sw=0}if(!S.pg){S.pg={};for(const k in S.teams){const t=S.teams[k].tr||1;if(t>1)S.pg[k]=t-1}}for(const k in SPR)delete SPR[k];for(const k in THUMB)delete THUMB[k];PCACHE.clear();WK.length=0;OCC=null;mapDirty=true;C=stats();applyIdentity();founded=true}
+function loadState(o){S=o;if(!S.res)S.res={done:{},p:{},cur:null};if(!S.nmV){for(const s of S.stu){if(!s.ht||!NAMES[s.ht]&&TOWNS.indexOf(s.ht)<0)s.ht=rollTown();Object.assign(s,genName(s.ht));delete s.nick}S.nmV=1}if(!S.cq)S.cq={};{let fresh=false;for(const s of S.stu){if(!s.tr)fresh=true;ensureSoc(s)}if(fresh&&S.stu.length){for(let i=0;i<10;i++)socialTick(true)}}if(!S.fame)S.fame=[];if(!S.fut)S.fut=[];for(const s of S.stu)if(!s.pot){s.pot=rollPot(s.sm,s.why);s.dv=0;s.sw=0}if(!S.pg){S.pg={};for(const k in S.teams){const t=S.teams[k].tr||1;if(t>1)S.pg[k]=t-1}}for(const k in SPR)delete SPR[k];for(const k in THUMB)delete THUMB[k];PCACHE.clear();WK.length=0;OCC=null;mapDirty=true;C=stats();applyIdentity();founded=true}
 async function cloud(){try{if(!window.claude?.use)return;db=await claude.use('db');const user=await claude.use('user');if(!db||!user)return;const id=await user.id();if(!id)return;docRef=db.doc(`data/users/${id}/game`);
  const snap=await Promise.race([docRef.get(),new Promise((_,r)=>setTimeout(()=>r('timeout'),10000))]);if(snap.metadata?.fromCache)return;
  if(snap.exists){const d=snap.data();if(d.at>((founded&&S.savedAt)||0)){const o=JSON.parse(d.state);if(valid(o)){const wasFounding=!founded;loadState(o);if(wasFounding&&MODAL.cur){MODAL.q.length=0;MODAL.cur=null;$('#modal').hidden=true}toast('Cloud save loaded.','check')}}}
