@@ -526,13 +526,13 @@ function stats(){
   if(d.rp)R.rp+=d.rp*m;if(d.park)R.park+=d.park;if(d.cat==='decor')R.decor+=d.pres||0;else R.pres+=(d.pres||0)*m}
  if(R.has.halloffame)R.pres+=Math.min(12,(S.fame||[]).length*.6);R.pres+=Math.min(18,R.decor);R.park=Math.min(40,R.park);
  for(const s of S.stu)R.inDept[s.m]=(R.inDept[s.m]||0)+1;
- R.rp+=R.study*2+(R.has.lab?2:0);R.pm={};for(const p of S.prof){const pm=R.pm[p.dept]||(R.pm[p.dept]={h:0,dv:0,q:0});if(p.pers==='star'){R.rp+=2;R.pres+=1.5}else if(p.pers==='grump'){pm.q+=.03;pm.h-=2}else if(p.pers==='beloved')pm.h+=3;else if(p.pers==='mentor')pm.dv+=.05;R.rp+=.8+.5*p.lv;R.cap[p.dept]+=12+4*p.lv;R.plv[p.dept]+=p.lv;R.pn[p.dept]++}
+ R.rp+=R.study*2+(R.has.lab?2:0);R.pm={};for(const p of S.prof){const pm=R.pm[p.dept]||(R.pm[p.dept]={h:0,dv:0,q:0});if(p.sab&&p.sab>S.yr*42+S.wk)continue;if(p.rv){R.rp+=.6;pm.h-=1}if(p.pers==='star'){R.rp+=2;R.pres+=1.5}else if(p.pers==='grump'){pm.q+=.03;pm.h-=2}else if(p.pers==='beloved')pm.h+=3;else if(p.pers==='mentor')pm.dv+=.05;R.rp+=.8+.5*p.lv;R.cap[p.dept]+=12+4*p.lv;R.plv[p.dept]+=p.lv;R.pn[p.dept]++}
  for(const k in DEPTS){const n=Math.max(1,R.inDept[k]);const staff=Math.min(1,(R.cap[k]+4)/n),crowd=Math.min(1,R.seats[k]/n),lv=R.pn[k]?R.plv[k]/R.pn[k]:0;
   R.q[k]=R.seats[k]?clamp(.3+.55*staff*crowd+.03*lv+.05*Math.min(R.study,3)+(done('tutor')?.05:0)+.04*pgL(k)+Math.min(.06,R.park*.002)+Math.min(.06,(R.pm[k]?R.pm[k].q:0)),0,1.2):.2;R.staff=R.staff||{};R.staff[k]=staff;R.crowd=R.crowd||{};R.crowd[k]=crowd}
  R.sal=S.prof.reduce((a,p)=>a+p.sal,0);R.prog=Object.keys(S.clubs).length*30+Object.keys(S.teams).length*40+Object.values(S.pg||{}).reduce((a,L)=>a+pgUp(L),0);R.week=R.upkeep+R.sal+R.prog;
  return R}
-function happyTarget(s,R){let h=48;h+=s.hd?10:-14;h+=s.fd?8:-16;h+=Math.min(14,R.fun*.6+R.pres*.22);h+=Math.min(6,(R.park||0)*.15);if(s.club)h+=7;if(s.team)h+=6;if(s.why)h+=pgL(s.why)?6:-8;if(s.fr){const f=s.fr.length;h+=f?Math.min(6,1.5*f):-5;if(s.bf)h+=2;if(s.pt)h+=3;if(s.rv)h-=2;if(s.hb>0)h-=8;if(s.cq)h+=2}h+=((R.q[s.m]??.2)-.7)*30;h+=Math.min(8,S.glory*.05);h+=buffH();if(R.pm&&R.pm[s.m])h+=clamp(R.pm[s.m].h,-4,6);if(s.sch)h+=s.need?4:2;h+=S.wx==='heat'&&coolSpots()?-1:(WXH[S.wx]||0);return clamp(h,0,100)}
-function setNeeds(R){const ord=[...S.stu].sort((a,b)=>a.yr-b.yr||a.id-b.id),n=Math.max(1,ord.length);ord.forEach((s,i)=>{s.hd=i<R.beds?1:0;s.fd=frac(s.id*.6180339)<R.meals/n?1:0;s.rm=0});const hs=ord.filter(s=>s.hd);for(let i=0;i+1<hs.length;i+=2){hs[i].rm=hs[i+1].id;hs[i+1].rm=hs[i].id}}
+function happyTarget(s,R){let h=48;h+=s.hd?10:-14;h+=s.fd?8:-16;h+=Math.min(14,R.fun*.6+R.pres*.22);h+=Math.min(6,(R.park||0)*.15);if(s.club)h+=7;if(s.team)h+=6;if(s.why)h+=pgL(s.why)?6:-8;if(s.fr){const f=s.fr.length;h+=f?Math.min(6,1.5*f):-5;if(s.bf)h+=2;if(s.pt)h+=3;if(s.rv)h-=2;if(s.hb>0)h-=8;if(s.cq)h+=2}h+=((R.q[s.m]??.2)-.7)*30;h+=Math.min(8,S.glory*.05);h+=buffH();if(R.pm&&R.pm[s.m])h+=clamp(R.pm[s.m].h,-4,6);if(s.sch)h+=s.need?4:2;h+=S.wx==='heat'&&coolSpots()?-1:(WXH[S.wx]||0);if(typeof xHappy==='function')h+=xHappy(s);return clamp(h,0,100)}
+function setNeeds(R){const ord=[...S.stu].sort((a,b)=>a.yr-b.yr||a.id-b.id),n=Math.max(1,ord.length);ord.forEach((s,i)=>{s.hd=i<R.beds?1:0;s.fd=frac(s.id*.6180339)<R.meals/n?1:0;s.rm=0});const hs=ord.filter(s=>s.hd);for(let i=0;i+1<hs.length;i+=2){hs[i].rm=hs[i+1].id;hs[i+1].rm=hs[i].id}if(typeof assignDorms==='function')assignDorms(hs)}
 function money(v,cat){S.money+=v;S.led[cat]=(S.led[cat]||0)+v}
 function news(t,i){S.news.unshift({t,i,d:dateStr()});if(S.news.length>40)S.news.length=40;toast(t,i)}
 function removeStu(list){const ids=new Set(list.map(s=>s.id));S.stu=S.stu.filter(s=>!ids.has(s.id))}
@@ -686,7 +686,7 @@ function endowTick(){if(!S.end)return;S.end=Math.max(0,S.end*(1+.065/42+(rnd()-.
 function endowPayout(){if(S.end<1000)return;const p=Math.round(S.end*.04/100)*100;S.end-=p;money(p,'endowment');news(`The endowment paid out ${fmt(p)} for the year.`,'coin')}
 const ACH=[
  ['grad','First commencement',()=>S.alumni>0],['s100','100 students',()=>S.stu.length>=100],['s250','250 students',()=>S.stu.length>=250],['s500','500 students',()=>S.stu.length>=500],
- ['r3','Three-star school',()=>S.rep>=3],['fdr','The Founding Class',()=>!!S.fdrG],['cap','Letters from the past',()=>!!(S.cap&&S.cap.open)],['trad5','Steeped in tradition',()=>(S.trad||[]).filter(t=>t.st==='enc').length>=5],['dec10','A decade of learning',()=>S.yr>=11],['dec25','A quarter-century',()=>S.yr>=26],['r4','Four-star school',()=>S.rep>=4],['r5','Five-star school',()=>S.rep>=4.9],
+ ['r3','Three-star school',()=>S.rep>=3],['fdr','The Founding Class',()=>!!S.fdrG],['cap','Letters from the past',()=>!!(S.cap&&S.cap.open)],['trad5','Steeped in tradition',()=>(S.trad||[]).filter(t=>t.st==='enc').length>=5],['ten','Job for life',()=>S.prof.some(p=>p.ten)],['cat','Campus cat',()=>!!S.cat],['cup','Dorm pride',()=>S.objs.some(o=>(o.cups||0)>=3)],['lumen','Lumen laureate',()=>!!S.lumen],['dec10','A decade of learning',()=>S.yr>=11],['dec25','A quarter-century',()=>S.yr>=26],['r4','Four-star school',()=>S.rep>=4],['r5','Five-star school',()=>S.rep>=4.9],
  ['champ','Conference champions',()=>S.trophies.some(t=>/ Champions$/.test(t.n)&&!/National/.test(t.n))],['nat','National champions',()=>S.trophies.some(t=>t.k==='sport'&&/National/.test(t.n))],['cnat','Club national title',()=>S.trophies.some(t=>t.k==='club'&&/National/.test(t.n))],
  ['fame','A notable alum',()=>S.fame.length>=1],['fame10','Ten legends',()=>S.fame.length>=10],['hof','Hall of Fame',()=>S.objs.some(o=>o.t==='halloffame'&&!o.bt)],['statue','Cast in bronze',()=>S.objs.some(o=>o.t==='legend')],
  ['water','Waterfront campus',()=>S.tiles.includes(9)],['row','Row, row, row',()=>!!S.teams.row],['land','Every acre',()=>(S.land||[]).length>=Object.keys(PLOTS).length],
@@ -844,7 +844,7 @@ const DIL=[
   {t:'Run ghost tours · +$1,500',cls:'gold',fn:()=>{money(1500,'tickets');buff(2,2,'Ghost tours');S.pr-=.01}},
   {t:`Hire a “ghost expert” · ${fmt(500)}`,fn:()=>{pay(500);buff(4,2,'Spooky investigation')}},
   {t:'Debunk it',cls:'dk',fn:()=>{S.pr+=.02}}]}}},
- {id:'poach',req:()=>S.prof.some(p=>p.lv>=3),make(){const p=pick(S.prof.filter(p=>p.lv>=3)),r=S.riv&&rnd()<.7?rivN():RIVALS[ri(0,5)],raise=Math.round(p.sal*.3);return{title:'Faculty Poaching',body:`<p>${esc(p.n)} (${DEPTS[p.dept].n}, level ${p.lv}) has an offer from ${r}.</p>`,choices:[
+ {id:'poach',req:()=>S.prof.some(p=>p.lv>=3&&!p.ten),make(){const p=pick(S.prof.filter(p=>p.lv>=3&&!p.ten)),r=S.riv&&rnd()<.7?rivN():RIVALS[ri(0,5)],raise=Math.round(p.sal*.3);return{title:'Faculty Poaching',body:`<p>${esc(p.n)} (${DEPTS[p.dept].n}, level ${p.lv}) has an offer from ${r}.</p>`,choices:[
   {t:`Match it · +${fmt(raise)}/wk salary`,cls:'gold',fn:()=>{p.sal+=raise}},
   {t:`Create a named chair · ${fmt(4000)}`,fn:()=>{pay(4000);p.chair=1}},
   {t:'Let them go',cls:'dk',fn:()=>{S.prof=S.prof.filter(q=>q!==p);news(`${p.n} left for ${r}.`,'x');C=stats()}}]}}},
@@ -1641,6 +1641,7 @@ function tap(cx,cy){if(PHOTO.on)return;const tl=toTile(cx,cy);
  if(mode&&mode.k==='doze'){mode.hx=tl.x;mode.hy=tl.y;dozeAt(tl.x,tl.y);return}
  if(mode)return;
  for(const k in PLOTS){if(!plotOpen(k))continue;const P=PLOTS[k],cx=P.x+(P.w>>1),cy=P.y+(P.h>>1);if(tl.x===cx&&(tl.y===cy||tl.y===cy-1)){buildCat='land';openSheet('build');return}}
+ if(typeof tapCat==='function'&&tapCat(tl))return;
  {let bw=null,bd=7*7;for(const a of WK){if(!a.sid||a.age<.3||a.left<.2)continue;const dx=a.x-tl.wx,dy=a.y-4-tl.wy,d=dx*dx+dy*dy;if(d<bd){bd=d;bw=a}}if(bw){const st=S.stu.find(x=>x.id===bw.sid);if(st){selW=bw.id;stuModal(st);return}}}
  let hit=null,best=-1;for(const o of S.objs){const d=dimOf(o);if(d.cat==='decor'){if(tl.x>=o.x&&tl.x<o.x+d.w&&tl.y>=o.y&&tl.y<o.y+d.h&&o.y>best){hit=o;best=o.y+.5}continue}
   const r=bSprite(o,season(S.wk)),sx=o.x*T,sy=(o.y+d.h)*T-r.oy+4;if(tl.wx>=sx&&tl.wx<sx+d.w*T&&tl.wy>=sy&&tl.wy<(o.y+d.h)*T&&o.y+d.h>best){hit=o;best=o.y+d.h}}
@@ -1706,7 +1707,7 @@ function calEvents(){const E=[],add=(w,d,n,ic,k,td)=>E.push({w,d,n,ic,k,td});
  const tms=Object.keys(S.teams||{});for(const k of ['fall','spring']){if(tms.some(id=>SPORTS[id].sem===k)){const b=semStart(k);add(b+13,5,'Conference finals','trophy','sport');add(b+14,5,'National championships','trophy','sport')}}
  for(const id of tms){const tm=S.teams[id];for(const g of tm.games||[]){const rv=S.riv&&g.o===S.riv.i;add(g.w,5,`${SPORTS[id].n} ${g.h?'vs':'at'} ${RIVALS[g.o]}${g.r?` · ${g.r[0]}–${g.r[1]}`:''}`,'ball',rv?'rival':'game',g.h&&!g.r?1:0)}}
  for(const x of S.trad||[]){if(x.st==='ban')continue;const t=TRADS.find(q=>q.id===x.id);if(t)for(const w of t.w)add(w,2,t.n,'heart','trad')}
- if(S.cap&&!S.cap.open&&S.yr>=S.cap.yr+S.cap.len)add(2,0,'Time capsule opening','book','big',1);if([11,26,51,101].includes(S.yr))add(3,5,`${S.yr-1}th anniversary celebration`,'trophy','big',1);if(S.stu.some(s=>s.yr===4))add(29,0,'Senior prank season','cap','trad');
+ if(S.cap&&!S.cap.open&&S.yr>=S.cap.yr+S.cap.len)add(2,0,'Time capsule opening','book','big',1);if([11,26,51,101].includes(S.yr))add(3,5,`${S.yr-1}th anniversary celebration`,'trophy','big',1);if(S.stu.some(s=>s.yr===4))add(29,0,'Senior prank season','cap','trad');if(S.objs.filter(o=>o.t==='dorm'&&!o.bt).length>=2)add(31,4,'Best Dorm Cup','trophy','trad');if(S.prof.some(p=>!p.ten&&p.hy!=null&&S.yr-p.hy>=4))add(28,1,'Tenure reviews','book','trad');
  return E.sort((a,b)=>a.w*7+a.d-(b.w*7+b.d))}
 const daysTo=e=>e.w*7+e.d-(S.wk*7+(S.day||0));
 function whenStr(n){return n===0?'Today':n===1?'Tomorrow':n<0?'Done':n<7?`in ${n} days`:`in ${Math.round(n/7)} wk${Math.round(n/7)>1?'s':''}`}
@@ -1817,6 +1818,153 @@ function anniversary(n){S.anniv=S.anniv||{};S.anniv[S.yr]=1;const ord=n===1?'1st
   {t:`Grand gala & fireworks · ${fmt(cost)}`,cls:'gold',fn:()=>{pay(cost);money(d,'donations');S.glory+=Math.round(n/2)+5;buff(6,2,`${ord} anniversary`);fxNight(S.objs.find(o=>o.t==='oldhall'));news(`The ${ord} anniversary gala was unforgettable. Alumni gave ${fmt(d)}.`,'trophy')}},
   {t:'Alumni reunion weekend',fn:()=>{const d2=Math.round(d/2/50)*50;money(d2,'donations');buff(3,1,'Reunion');news(`Alumni returned for the ${ord} anniversary and gave ${fmt(d2)}.`,'heart')}},
   {t:'A quiet toast',cls:'dk',fn:()=>{buff(1,1,'Anniversary')}}]})}
+/* ===== Batch B: professor stories, dorm life, pets & wildlife ===== */
+let XM=null,XMk='';const stuBy=id=>{const k=aw()+':'+S.stu.length;if(XMk!==k){XM=new Map(S.stu.map(x=>[x.id,x]));XMk=k}return XM.get(id)};
+const profBy=id=>S.prof.find(p=>p.id===id);
+const onSab=p=>p.sab&&p.sab>aw();
+const PRIZES=['the Halvorsen Prize','the Ambrose Medal','a Lindqvist Fellowship','the Corvin Award','the Marchetti Lectureship','the Ostrander Book Prize'];
+const BOOKW=[['The Quiet','The Long','A Brief','The Hidden','Notes on the','The Uncertain','Toward a New'],['History of Rain','Mathematics of Bees','Theory of Everything Else','Life of Clocks','Grammar of Cities','Economy of Attention','Shape of Water Tables']];
+function profTick(w){const A=aw();
+ for(const p of S.prof){if(p.hy==null)p.hy=S.yr;
+  if(p.sab&&p.sab<=A){p.sab=0;if(rnd()<.55&&p.lv<5){p.lv++;news(`${p.n} is back from sabbatical, sharper than ever (now level ${p.lv}).`,'book')}else{const b=pick(BOOKW[0])+' '+pick(BOOKW[1]);p.book=b;S.pr+=.03;news(`${p.n} is back from sabbatical with a finished book: “${b}”.`,'book')}C=stats()}}
+ if(w===28){const c=S.prof.find(p=>!p.ten&&!p.tdeny&&S.yr-p.hy>=4);if(c)tenureModal(c)}
+ if(w===10){const c=S.prof.filter(p=>p.ten&&!p.sab&&(p.ls||0)<=S.yr-5);if(c.length&&rnd()<.5)sabModal(pick(c))}
+ if(w===24){for(const p of shuffle([...S.prof])){const ch=(p.lv>=4?.07:.01)+(p.pers==='star'?.08:0);if(rnd()<ch){prize(p);break}}}
+ if(phase(w).sem&&S.prof.length>=4&&rnd()<.035&&!MODAL.q.length&&!MODAL.cur)profRel();
+ for(const p of S.prof){const q=p.lo&&profBy(p.lo);if(!q){p.lo=0;continue}if(p.id<q.id&&!p.eng&&A-(p.loW||0)>30&&rnd()<.04){p.eng=q.eng=1;news(`${p.n} and ${q.n} are engaged! The faculty lounge is unbearable now, in a good way.`,'heart')}
+  if(p.id<q.id&&p.eng&&!p.wed&&w===36)profWed(p,q)}
+ for(const p of S.prof){if(p.rv&&!profBy(p.rv))p.rv=0}}
+function tenureModal(p){modal({title:'Tenure Review',body:`<p class="big"><img src="${portrait(p,1)}" alt=""><span><b class="hl">${esc(p.n)}</b> has taught ${DEPTS[p.dept].n} here since Year ${p.hy}. The committee sends the file to your desk.</span></p><p class="small">Tenure means a raise and a job for life. Tenured faculty can’t be poached, and they may take sabbaticals.</p>${mrow('Level',p.lv/5,'★'.repeat(p.lv))}${p.pers?`<p class="small">Known as: <b>${PERS[p.pers][0]}</b> · ${PERS[p.pers][1]}</p>`:''}`,choices:[
+ {t:`Grant tenure · +${fmt(Math.round(p.sal*.12))}/wk`,cls:'gold',fn:()=>{p.ten=1;p.sal=Math.round(p.sal*1.12);S.glory+=2;news(`${p.n} has been granted tenure. Cake in the ${DEPTS[p.dept].n} office.`,'cap');C=stats()}},
+ {t:'One more year',fn:()=>{p.hy++;news(`${p.n}’s tenure decision was deferred a year.`,'book')}},
+ {t:'Deny tenure',cls:'dk',fn:()=>{p.tdeny=1;S.prof=S.prof.filter(q=>q!==p);news(`${p.n} was denied tenure and is packing up their office.`,'x');buff(-2,2,'Tenure denied');C=stats()}}]})}
+function sabModal(p){modal({title:'Sabbatical Request',body:`<p class="big"><img src="${portrait(p,1)}" alt=""><span><b class="hl">${esc(p.n)}</b> asks for a semester away to ${pick(['finish a book','do fieldwork abroad','work in a famous lab','write in a cabin with no wifi','study archives in an old monastery'])}.</span></p><p class="small">They’ll be gone about 20 weeks on full pay. Most come back better at their job, or with a book that raises your prestige.</p>`,choices:[
+ {t:'Approve the sabbatical',cls:'gold',fn:()=>{p.sab=aw()+20;p.ls=S.yr;news(`${p.n} leaves on sabbatical.`,'book');C=stats()}},
+ {t:'Not this year',cls:'dk',fn:()=>{p.ls=S.yr-3;if(rnd()<.3&&p.lv>1){p.lv--;news(`${p.n} is visibly burned out (now level ${p.lv}).`,'x')}}}]})}
+function prize(p){const big=p.lv>=5&&p.pers==='star'&&!(S.lumen||0)&&rnd()<.5,nm=big?'the Lumen Prize':pick(PRIZES);(p.prz=p.prz||[]).push({n:nm,yr:S.yr});
+ if(big){S.lumen=1;S.glory+=30;S.pr+=.3;buff(6,6,'Lumen laureate');modal({title:'The Lumen Prize!',body:`<p class="big"><img src="${portrait(p,1)}" alt=""><span>At 5 a.m. the phone rings. <b class="hl">${esc(p.n)}</b> of your ${DEPTS[p.dept].n} department has won the Lumen Prize, the highest honour in academia.</span></p><p class="small">Reporters are camped on the Old Hall lawn. Applications will flood in.</p>`,choices:[{t:'Ring the bell',cls:'gold'}]});sfx('fanfare')}
+ else{S.glory+=6;S.pr+=.06;buff(2,3,'Faculty prize');news(`${p.n} (${DEPTS[p.dept].n}) has won ${nm}!`,'trophy')}C=stats()}
+function profRel(){const L=S.prof.filter(p=>!p.rv&&!p.lo&&!onSab(p));if(L.length<2)return;const a=pick(L),same=L.filter(q=>q!==a&&q.dept===a.dept),b=same.length&&rnd()<.6?pick(same):pick(L.filter(q=>q!==a));
+ const feud=(a.pers==='grump'||b.pers==='grump'||(a.pers==='star'&&b.pers==='star'))?rnd()<.75:rnd()<.45;
+ if(feud){const why=pick(['whose name goes first on a paper','the last parking spot','the office with the window','a footnote','the departmental coffee machine','who really discovered the result']);
+  modal({title:'Faculty Feud',body:`<p><b class="hl">${esc(a.n)}</b> and <b class="hl">${esc(b.n)}</b> are no longer speaking. The argument is about ${why}.</p><p class="small">A rivalry pushes them both to publish more, but their students feel the chill.</p><div class="row" style="gap:10px;justify-content:center"><img class="pt" src="${portrait(a,1)}" alt=""><b style="align-self:center">vs</b><img class="pt" src="${portrait(b,1)}" alt=""></div>`,choices:[
+   {t:`Send them on a retreat · ${fmt(1500)}`,cls:'gold',fn:()=>{pay(1500);news(`${a.n} and ${b.n} came back from the faculty retreat… holding hands? No, just a truce.`,'heart')}},
+   {t:'Let them compete',fn:()=>{a.rv=b.id;b.rv=a.id;news(`The ${a.n}–${b.n} feud is now campus legend. Research output is up.`,'flask');C=stats()}}]})}
+ else{a.lo=b.id;b.lo=a.id;a.loW=b.loW=aw();news(`Faculty gossip: ${a.n} and ${b.n} were seen sharing an umbrella after the department meeting.`,'heart')}}
+function profWed(p,q){p.wed=q.wed=1;modal({title:'A Faculty Wedding',body:`<p><b class="hl">${esc(p.n)}</b> and <b class="hl">${esc(q.n)}</b> are getting married this summer and would love to hold it on campus.</p><div class="row" style="gap:10px;justify-content:center"><img class="pt" src="${portrait(p,1)}" alt=""><img class="pt" src="${portrait(q,1)}" alt=""></div>`,choices:[
+ {t:`Host it on the Old Hall lawn · ${fmt(2000)}`,cls:'gold',fn:()=>{pay(2000);S.glory+=5;buff(3,2,'Faculty wedding');(S.pwed=S.pwed||[]).push({a:p.n,b:q.n,yr:S.yr});news(`${p.n} and ${q.n} married under the Old Hall oaks. Half the faculty cried.`,'heart')}},
+ {t:'Send a card and a toaster',fn:()=>{news(`${p.n} and ${q.n} tied the knot.`,'heart')}}]})}
+function profTags(p){let h='';if(p.ten)h+=' <span class="pers">Tenured</span>';if(onSab(p))h+=' <span class="pers" style="background:rgba(120,170,255,.18);color:#9cc0ff">On sabbatical</span>';if(p.prz&&p.prz.length)h+=` <span title="${esc(p.prz.map(z=>z.n+' (Y'+z.yr+')').join(', '))}">${ic('trophy','sm')}${p.prz.length>1?'×'+p.prz.length:''}</span>`;return h}
+function profSub(p){const r=[];const v=p.rv&&profBy(p.rv),l=p.lo&&profBy(p.lo);if(v)r.push(`Feuding with ${esc(v.n)}`);if(l)r.push(`${p.wed?'Married to':p.eng?'Engaged to':'Dating'} ${esc(l.n)}`);if(p.book)r.push(`Author of “${esc(p.book)}”`);if(!p.ten&&p.hy!=null)r.push(`Tenure review ${Math.max(S.yr,p.hy+4)===S.yr&&S.wk<=28?'this spring':'in Year '+Math.max(S.yr+(S.wk>28?1:0),p.hy+4)}`);return r.length?`<br><span style="opacity:.8">${r.join(' · ')}</span>`:''}
+
+/* --- Residence life --- */
+const DORMN=['Birch','Willow','Hawthorne','Alder','Linden','Rowan','Maple','Juniper','Cedar','Larkspur','Fenwick','Ashby','Holloway','Marlow','Kestrel','Thistle','Bramble','Wren'];
+const dormName=o=>o?(o.nm||o.dn||'Residence Hall'):'a dorm';
+function assignDorms(hs){const ds=S.objs.filter(o=>o.t==='dorm'&&!o.bt).sort((a,b)=>a.id-b.id);const used=new Set(ds.map(o=>o.dn).filter(Boolean));
+ for(const o of ds)if(!o.dn){const n=DORMN.find(x=>![...used].some(u=>u.startsWith(x)))||'North';o.dn=n+(o.id%3?' Hall':' House');used.add(o.dn)}
+ let i=0;for(const o of ds){const cap=Math.round(DEF.dorm.beds*(1+.6*((o.l||1)-1)));for(let k=0;k<cap&&i<hs.length;k++)hs[i++].dm=o.id}for(;i<hs.length;i++)hs[i].dm=ds.length?ds[ds.length-1].id:0;for(const s of S.stu)if(!s.hd)s.dm=0}
+const rmKey=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
+function xHappy(s){let h=0;if(S.ra&&Object.values(S.ra).includes(s.id))h+=2;if(s.hd&&s.dm){if(S.ra&&S.ra[s.dm])h+=2;if(S.cup&&S.cup.id===s.dm&&S.yr-S.cup.yr<=1)h+=2}
+ if(s.rm){const r=stuBy(s.rm);if(r&&r.tr&&s.tr){const c=compat(s,r);if(c<-.6&&!(S.rmOk&&S.rmOk[rmKey(s.id,r.id)]))h-=3;else if(c>1.3)h+=2}}
+ if(S.cat&&!S.cat.ret)h+=1;return h}
+function raTick(w){if(!S.ra)S.ra={};const ds=bldOf(['dorm']);const out=[];
+ for(const o of ds){const cur=stuBy(S.ra[o.id]);if(cur&&(cur.yr>=2||!S.stu.some(s=>s.yr>=2)))continue;const c=raPool(o.id)[0];if(!c){delete S.ra[o.id];continue}S.ra[o.id]=c.id;out.push(`${callName(c)} (${dormName(o)})`);(c.log=c.log||[]).push({t:`Became the RA of ${dormName(o)}.`,d:`${phase(S.wk).n} · Y${S.yr}`})}
+ for(const k in S.ra)if(!ds.some(o=>o.id===+k))delete S.ra[k];
+ if(out.length)news(`New RA${out.length>1?'s':''}: ${out.slice(0,3).join(', ')}${out.length>3?` and ${out.length-3} more`:''}.`,'heart')}
+function raPool(id){const taken=new Set(Object.entries(S.ra||{}).filter(([k])=>+k!==id).map(([,v])=>v));const ok=s=>!taken.has(s.id)&&!s.pr;let P=S.stu.filter(s=>ok(s)&&s.hd&&s.dm===id&&s.yr>=2);if(!P.length)P=S.stu.filter(s=>ok(s)&&s.yr>=2);if(!P.length)P=S.stu.filter(s=>ok(s)&&s.hd&&s.dm===id);return P.sort((a,b)=>raScore(b)-raScore(a))}
+const raScore=s=>s.yr*18+s.so*.5+(s.tr&&s.tr.includes('kind')?15:0)+(s.pr?-40:0)+s.h*.2;
+const FLOOR=[
+ d=>`The third floor of ${d} filled the lounge with 4,000 balloons.`,
+ (d,a)=>`${a} burned popcorn at 3 a.m. and ${d} spent an hour on the lawn in pajamas.`,
+ d=>`${d} held hallway bowling with water bottles and a cabbage.`,
+ (d,a,b)=>`${a} and ${b} covered a ${d} door in 800 sticky notes. It spells a pun.`,
+ d=>`${d}’s floor dinner had 14 kinds of instant noodles.`,
+ (d,a)=>`${a} started a “quiet hours” petition in ${d}. It was very loud.`,
+ d=>`Someone in ${d} built a ball pit in the laundry room.`,
+ (d,a)=>`${a} taught half of ${d} to crochet. Everyone has a scarf now.`,
+ d=>`A rubber chicken appeared in every ${d} shower. Nobody is talking.`,
+ (d,a,b)=>`${a} and ${b} of ${d} held a midnight cook-off. Judges are still recovering.`,
+ d=>`${d} won the inter-floor trivia night by one point (on a question about ducks).`];
+function dormTick(w){const ds=bldOf(['dorm']).filter(o=>S.stu.some(s=>s.hd&&s.dm===o.id));if(!ds.length)return;const ph=phase(w);
+ if(ph.sem&&rnd()<.16){const o=pick(ds),R=S.stu.filter(s=>s.hd&&s.dm===o.id);const a=pick(R),b=pick(R),lg0=((S.dlog||{})[o.id]||[]).map(x=>x.k);let fi=ri(0,FLOOR.length-1);for(let g=0;g<6&&lg0.includes(fi);g++)fi=ri(0,FLOOR.length-1);const t=FLOOR[fi](dormName(o),callName(a),callName(b===a?pick(S.stu):b));(S.dlog=S.dlog||{});(S.dlog[o.id]=S.dlog[o.id]||[]).unshift({t,d:dateStr(),k:fi});S.dlog[o.id].length=Math.min(4,S.dlog[o.id].length);news(t,'heart')}
+ if(ph.sem&&rnd()<.05&&!MODAL.q.length&&!MODAL.cur){const pairs=S.stu.filter(s=>s.hd&&s.rm&&s.id<s.rm).map(s=>[s,stuBy(s.rm)]).filter(([a,b])=>b&&compat(a,b)<-.6&&!(S.rmOk&&S.rmOk[rmKey(a.id,b.id)]));if(pairs.length)rmModal(...pick(pairs))}
+ if(w===31&&ds.length>=2)dormCup(ds)}
+function rmModal(a,b){const o=S.objs.find(q=>q.id===a.dm),why=pick(['one of them practises trumpet at 6 a.m.','the mini-fridge “borrowing” has gone too far','a dispute over the thermostat','one of them never, ever does the dishes','a pet fish nobody agreed to']);
+ modal({title:'Roommate Trouble',body:`<p><b class="hl">${esc(callName(a))}</b> and <b class="hl">${esc(callName(b))}</b> share a room in ${esc(dormName(o))}, and it isn’t working: ${why}</p><div class="row" style="gap:10px;justify-content:center"><img class="pt" src="${portrait(a)}" alt=""><img class="pt" src="${portrait(b)}" alt=""></div>`,choices:[
+  {t:'Have the RA mediate',cls:'gold',fn:()=>{(S.rmOk=S.rmOk||{})[rmKey(a.id,b.id)]=1;news(`The RA brokered a roommate treaty between ${callName(a)} and ${callName(b)}. There is now a chore wheel.`,'heart')}},
+  {t:'Let them work it out',fn:()=>{if(rnd()<.45){(S.rmOk=S.rmOk||{})[rmKey(a.id,b.id)]=1;if(!a.fr.includes(b.id))a.fr.push(b.id);if(!b.fr.includes(a.id))b.fr.push(a.id);news(`${callName(a)} and ${callName(b)} fought it out and became friends.`,'heart')}else{a.rv=b.id;b.rv=a.id;news(`${callName(a)} and ${callName(b)} have taped a line down the middle of their room.`,'x')}}}]})}
+function dormCup(ds){const rows=ds.map(o=>{const R=S.stu.filter(s=>s.hd&&s.dm===o.id),ra=stuBy(S.ra&&S.ra[o.id]);const sp=R.filter(s=>s.club||s.team).length/Math.max(1,R.length);const sc=Math.round(R.reduce((a,s)=>a+s.h,0)/Math.max(1,R.length)*.7+sp*20+(ra?ra.so/10:0)+rnd()*10);return{o,R,ra,sc}}).sort((a,b)=>b.sc-a.sc);
+ const W=rows[0];W.o.cups=(W.o.cups||0)+1;S.cup={id:W.o.id,yr:S.yr};S.glory+=2;buff(1,2,'Dorm Cup');
+ modal({title:'The Best Dorm Cup',body:`<p>After a week of trivia, chili cook-offs, hallway decorating and one disputed tug-of-war, the judges have counted the points.</p><div class="list">${rows.map((r,i)=>`<div class="li" style="cursor:default"><b style="width:22px;text-align:center">${i+1}</b><div class="t">${esc(dormName(r.o))}${i===0?' '+ic('trophy','sm'):''}<small>${r.R.length} residents${r.ra?` · RA ${esc(callName(r.ra))}`:''}${r.o.cups>1&&i===0?` · ${r.o.cups} cups all-time`:''}</small></div><div class="v">${r.sc} pts</div></div>`).join('')}</div><p class="small">${esc(dormName(W.o))} will fly the champions’ banner for a year.</p>`,choices:[{t:'Congratulations!',cls:'gold'}]})}
+function dormInfo(o){const R=S.stu.filter(s=>s.hd&&s.dm===o.id),ra=stuBy(S.ra&&S.ra[o.id]),av=R.length?Math.round(R.reduce((a,s)=>a+s.h,0)/R.length):0,lg=(S.dlog&&S.dlog[o.id])||[];
+ return `<h3>${esc(dormName(o))}</h3>${mrow('Residents',Math.min(1,R.length/Math.max(1,Math.round(DEF.dorm.beds*(1+.6*((o.l||1)-1))))),R.length+'','w')}${mrow('Happiness',av/100,av+'%')}
+ <div class="li" style="cursor:default;margin:6px 0">${ra?`<img class="pt" src="${portrait(ra)}" alt="" data-x="stu" data-sid="${ra.id}" style="cursor:pointer">`:''}<div class="t">${ra?esc(dispName(ra)):'No RA yet'}<small>Resident Advisor${ra?` · ${yrName(ra.yr)}${ra.dm!==o.id?' · moved in to mentor':''}`:''}</small></div>${S.stu.some(s=>s.yr>=2)?`<div class="v"><button class="btn sm dk" data-x="ra" data-id="${o.id}">Appoint another</button></div>`:''}</div>
+ ${o.cups?`<p class="note">${ic('trophy','sm')} Best Dorm Cup: ${o.cups} win${o.cups>1?'s':''}${S.cup&&S.cup.id===o.id?' · reigning champions':''}</p>`:''}
+ ${lg.length?`<h3>Floor news</h3>${lg.map(x=>`<p class="small" style="margin:3px 0">${esc(x.t)} <span style="opacity:.6">· ${esc(x.d)}</span></p>`).join('')}`:''}
+ ${R.length?`<h3>Who lives here</h3><div class="ports" style="display:flex;flex-wrap:wrap;gap:4px">${R.slice(0,40).map(x=>`<img class="pt" src="${portrait(x)}" alt="" title="${esc(dispName(x))}" data-x="stu" data-sid="${x.id}" style="cursor:pointer;width:34px;height:34px">`).join('')}</div>${R.length>40?`<p class="note">and ${R.length-40} more</p>`:''}`:''}`}
+$('#shB').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const k=b.dataset.x;
+ if(k==='stu'){const s=stuBy(+b.dataset.sid);if(s)stuModal(s)}
+ else if(k==='ra'){const id=+b.dataset.id,R=raPool(id).slice(0,8);if((S.ra||{})[id]&&stuBy(S.ra[id]))R.push(stuBy(S.ra[id]));if(!R.length){toast('No eligible residents yet.','x');return}const i=R.findIndex(s=>s.id===(S.ra||{})[id]);const n=R[(i+1)%R.length];(S.ra=S.ra||{})[id]=n.id;toast(`${callName(n)} is the new RA.`,'heart');renderSheet()}});
+XDRAW.push((L,ox,oy)=>{if(!S.cup||S.yr-S.cup.yr>1||(S.yr-S.cup.yr===1&&S.wk>=31))return;const o=S.objs.find(q=>q.id===S.cup.id);if(!o)return;const d=dimOf(o),r=bSprite(o,season(S.wk)),x=Math.round((o.x+d.w)*T-ox)-7,y=Math.round((o.y+d.h)*T-r.oy-oy)+2,t=rtime/1000,f=Math.round(Math.sin(t*3)*1);
+ L.fillStyle='#5a4a3a';L.fillRect(x,y-10,1,12);L.fillStyle=OUT;L.fillRect(x+1,y-10,8,6);L.fillStyle=pc();L.fillRect(x+1,y-10+(f>0?0:0),7,5);L.fillStyle=scc();L.fillRect(x+2,y-9,2,3);L.fillStyle='#f0c850';L.fillRect(x,y-11,1,1)});
+
+/* --- Pets & wildlife --- */
+const CATN=['Professor Whiskers','Dean Mittens','Biscuit','Socrates','Pancake','Captain Fluff','Ada Lovepaws','Mochi','Tuition','Sir Pounce','Ramen','Euclid','Marmalade','Midterm','Pixel','Footnote','Chairman Meow','Thesis'];
+const CATC=[['#e8923a','#b8601e','Orange tabby'],['#2a2630','#141218','Black'],['#9aa0aa','#6a7078','Grey'],['#f0ece4','#c8bca8','White'],['#e8e0d4','#2a2420','Calico']];
+const CATI={};function catImg(c){if(CATI[c])return CATI[c];const p=new PB(16,12),[a,b]=CATC[c];p.r(3,5,9,4,a);p.r(10,2,4,4,a);p.s(10,1,a);p.s(13,1,a);p.r(3,9,1,2,a);p.r(5,9,1,2,a);p.r(9,9,1,2,a);p.r(11,9,1,2,a);p.r(1,3,1,3,a);p.s(2,5,a);p.s(11,3,'#3a6a2a');p.s(13,3,'#3a6a2a');p.s(12,4,'#e89aa0');if(c===4){p.r(5,5,3,2,'#e8923a');p.r(8,7,2,2,'#2a2420')}else{p.s(5,6,b);p.s(7,6,b);p.s(9,6,b)}p.outline(OUT);return CATI[c]=p.cv().toDataURL()}
+function catOffer(){const n=shuffle([...CATN]).slice(0,3),c=ri(0,4);modal({title:'A Cat on Campus',body:`<p class="big"><img src="${catImg(c)}" alt="" style="image-rendering:pixelated;width:64px;height:48px"><span>A ${CATC[c][2].toLowerCase()} stray has been sleeping in the library stacks, and students are bringing it tuna. The student paper ran a poll to name it.</span></p><p class="small">A campus cat makes everyone a little happier, and it will wander the grounds.</p>`,choices:[
+ ...n.map((x,i)=>({t:`“${x}”${i===0?' (poll winner)':''}`,cls:i===0?'gold':'',fn:()=>{S.cat={n:x,c,yr:S.yr,fans:[]};S.glory+=3;news(`Meet ${x}, the official campus cat.`,'heart');catMeow()}})),
+ {t:'Find it a home in town',cls:'dk',fn:()=>{S.catNo=S.yr}}]})}
+const CATR={x:0,y:0,tx:0,ty:0,m:'sit',t:3,f:1};let WT=0;
+function catTarget(){const h=hourOf();if(h<6.5||h>=22){const o=S.objs.find(q=>q.t==='oldhall')||S.objs[0];const i=door(o);return[(i%MW)*T+12,((i/MW)|0)*T+4,'sleep']}
+ const L=S.objs.filter(o=>!o.bt&&(DEF[o.t].park>=.5||o.t==='library'||o.t==='dining'||o.t==='oldhall'||o.t==='bench'||TREEISH[o.t]));const o=pick(L.length?L:S.objs);if(TREEISH[o.t]||DEF[o.t].cat==='decor')return[o.x*T+8+ri(-6,6),(o.y+1)*T+ri(0,6),'sit'];const i=door(o);return[(i%MW)*T+8+ri(-8,8),((i/MW)|0)*T+ri(2,8),'sit']}
+function catUpd(dt){if(!S.cat||S.cat.ret)return;if(!CATR.init){const[a,b]=catTarget();CATR.x=a;CATR.y=b;CATR.tx=a;CATR.ty=b;CATR.init=1}
+ const k=dt*Math.min(4,S.speed||0);if(!k)return;const dx=CATR.tx-CATR.x,dy=CATR.ty-CATR.y,d=Math.hypot(dx,dy);
+ if(d>1){const v=Math.min(d,(CATR.m==='run'?28:11)*k);CATR.x+=dx/d*v;CATR.y+=dy/d*v;if(Math.abs(dx)>.5)CATR.f=dx>0?1:-1;CATR.mv=1}else{CATR.mv=0;CATR.t-=k;if(CATR.t<=0){const[a,b,m]=catTarget();CATR.tx=a;CATR.ty=b;CATR.m=rnd()<.12?'run':'walk';CATR.nm=m;CATR.t=m==='sleep'?20:ri(4,14)}}}
+function drawCat(L,ox,oy){if(!S.cat||S.cat.ret||!CATR.init)return;const[a,b]=CATC[S.cat.c],x=Math.round(CATR.x-ox),y=Math.round(CATR.y-oy),f=CATR.f,st=Math.floor(WT*8)%2;
+ L.fillStyle='rgba(0,0,0,.25)';L.fillRect(x-4,y+1,9,1);
+ if(!CATR.mv&&CATR.nm==='sleep'){L.fillStyle=OUT;L.fillRect(x-4,y-4,9,5);L.fillStyle=a;L.fillRect(x-3,y-3,7,3);L.fillStyle=b;L.fillRect(x-1,y-3,1,1);L.fillRect(x+1,y-3,1,1);L.fillStyle=a;L.fillRect(x+(f>0?2:-4),y-4,3,1);if(Math.floor(WT)%3===0){L.fillStyle='rgba(240,240,255,.85)';L.fillRect(x+5,y-8-Math.floor(WT*2%3),2,1)}return}
+ const sit=!CATR.mv;L.fillStyle=OUT;L.fillRect(x-4,y-5,9,5);L.fillRect(x+(f>0?3:-6),y-8,4,5);
+ L.fillStyle=a;L.fillRect(x-3,y-4,7,3);L.fillRect(x+(f>0?3:-5),y-7,3,3);L.fillRect(x+(f>0?3:-5),y-8,1,1);L.fillRect(x+(f>0?5:-3),y-8,1,1);
+ if(S.cat.c===4){L.fillStyle='#e8923a';L.fillRect(x-2,y-4,2,2);L.fillStyle='#2a2420';L.fillRect(x+1,y-3,2,1)}else{L.fillStyle=b;L.fillRect(x-1,y-4,1,1);L.fillRect(x+1,y-4,1,1)}
+ L.fillStyle=a;if(sit){L.fillRect(x+(f>0?-5:5),y-6,1,4)}else{L.fillRect(x+(f>0?-5:5),y-6+st,1,2);L.fillRect(x+(f>0?-6:6),y-7+st,1,1)}
+ L.fillRect(x-3,y-1,1,sit?1:1+st);L.fillRect(x+2,y-1,1,sit?1:2-st);L.fillStyle='#3a6a2a';L.fillRect(x+(f>0?4:-4),y-6,1,1)}
+function tapCat(tl){if(!S.cat||S.cat.ret||!CATR.init)return false;const dx=CATR.x-tl.wx,dy=CATR.y-3-tl.wy;if(dx*dx+dy*dy>64)return false;catModal();catMeow();return true}
+function catModal(){const c=S.cat,yrs=S.yr-c.yr;if(!c.fans||!c.fans.length)c.fans=shuffle(S.stu.map(s=>s.id)).slice(0,3);const fans=c.fans.map(stuBy).filter(Boolean);
+ modal({title:c.n,body:`<p class="big"><img src="${catImg(c.c)}" alt="" style="image-rendering:pixelated;width:64px;height:48px"><span>${CATC[c.c][2]} · campus cat since Year ${c.yr}${yrs?` (${yrs} year${yrs>1?'s':''})`:''}<br><span class="small">${CATR.nm==='sleep'?'Fast asleep on the Old Hall steps.':pick(['Supervising the students.','Judging you, gently.','Waiting for someone to drop a sandwich.','Inspecting the flowerbeds.'])}</span></span></p>
+ ${fans.length?`<p class="small">Biggest fans: ${fans.map(s=>`<b class="hl">${esc(callName(s))}</b>`).join(', ')}</p>`:''}${c.st?`<p class="small">${ic('star','sm')} There is a little bronze statue of ${esc(c.n)} by the library door.</p>`:''}<p class="small">${esc(c.n)} makes every student a little happier.</p>`,choices:[
+  {t:'Give treats',cls:'gold',fn:()=>{buff(1,1,'Cat treats');toast(`${c.n} purrs loudly.`,'heart')}},
+  ...(c.st?[]:[{t:`Commission a statue · ${fmt(1500)}`,fn:()=>{pay(1500);c.st=1;S.glory+=4;news(`A bronze statue of ${c.n} now guards the library door.`,'star')}}]),
+  {t:'Close',cls:'dk'}]})}
+function catMeow(){const c=AU.ctx;if(!c||AU.mode===2)return;const t=c.currentTime+.01;tone2(760,t,.28,'triangle',.05,AU.sg,520);tone2(900,t+.02,.18,'sine',.03,AU.sg,640)}
+function honk(){const c=AU.ctx;if(!c||AU.mode===2)return;const t=c.currentTime+.01;for(let i=0;i<3;i++)tone2(300+i*12,t+i*.22,.11,'sawtooth',.035,AU.sg,250)}
+function petTick(w){if(!S.cat&&S.catNo!==S.yr&&S.stu.length>=25&&(w===7||w===24)&&!MODAL.cur)catOffer();
+ if(S.cat&&!S.cat.ret&&S.yr-S.cat.yr>=14&&w===34){const c=S.cat;c.ret=1;(S.catPast=S.catPast||[]).push({n:c.n,from:c.yr,to:S.yr});modal({title:`${c.n} Retires`,body:`<p class="big"><img src="${catImg(c.c)}" alt="" style="image-rendering:pixelated;width:64px;height:48px"><span>After ${S.yr-c.yr} years of supervising students, ${esc(c.n)} has moved into the groundskeeper’s cottage to nap in a sunny window full-time.</span></p><p class="small">Every class since Year ${c.yr} remembers them. Next year, maybe a new stray will wander in.</p>`,choices:[{t:'Thank you for everything',cls:'gold',fn:()=>{S.cat=null;S.glory+=4}}]})}}
+/* squirrels, ducks, geese */
+const GEESE={on:0,x:0,y:0,n:7};
+DIL.push({id:'geese',req:()=>hasLake()&&S.yr>=2&&!S.geese,make(){return{title:'The Geese Have Taken the Quad',body:`<p>A flock of geese has moved in by the water and decided the lawn is theirs. A sophomore was chased into a fountain. There are videos.</p>`,choices:[
+ {t:`Hire a border collie · ${fmt(800)}`,cls:'gold',fn:()=>{pay(800);S.geese='dog';news('Meet Pepper, the border collie on goose patrol. Students adore her.','heart');buff(2,2,'Goose patrol')}},
+ {t:'Learn to live with them',fn:()=>{S.geese='stay';news('The geese stay. Students now walk the long way round the pond.','x')}},
+ {t:'Make the goose an honorary mascot',fn:()=>{S.geese='mascot';S.glory+=8;news('The Goose is now an honorary mascot. Merch sold out in an hour.','star');honk()}}]}}});
+function pondSpot(){const pd=S.objs.find(q=>q.t==='pond'&&!q.bt);if(pd)return[pd.x*T+16,pd.y*T+18,9];const w=waterTiles();if(!w.length)return null;const i=w[Math.floor(w.length/2)];return[(i%MW)*T+8,((i/MW)|0)*T+8,Math.min(18,6+w.length/3)]}
+XDRAW.push((L,ox,oy,dt)=>{dt=dt||.016;WT+=dt*Math.min(3,S.speed||0);catUpd(dt);const h=hourOf(),day=h>=6.5&&h<20,se=season(S.wk),lw=L.canvas.width,lh=L.canvas.height;
+ /* squirrels */
+ if(day&&se!=='winter'){let n=0;for(const o of S.objs){if(!TREEISH[o.t]||o.id%3)continue;if(++n>10)break;const bx=o.x*T+8-ox,by=(o.y+1)*T-oy;if(bx<-30||by<-30||bx>lw+30||by>lh+30)continue;const ph=(WT*.25+o.id*.37)%4;let x,y;
+   if(ph<3){const a=WT*1.3+o.id;x=bx+Math.sin(a*.7)*9+Math.cos(a*.31)*5;y=by+3+Math.abs(Math.sin(a*2.2))*-2+Math.sin(a*.5)*3}else{x=bx;y=by-(ph-3)*14}
+   x=Math.round(x);y=Math.round(y);L.fillStyle='#8a5a32';L.fillRect(x,y-2,3,2);L.fillStyle='#a8703e';L.fillRect(x-2,y-4,2,3);L.fillStyle='#6a4022';L.fillRect(x+2,y-3,1,1)}}
+ /* ducks */
+ const P=pondSpot();if(P&&se!=='winter'){const[px,py,r]=P,sp=se==='spring';for(let i=0;i<(sp?5:2);i++){const a=WT*.25-(i?(sp?.35+i*.22:2.6):0),x=Math.round(px+Math.cos(a)*r-ox),y=Math.round(py+Math.sin(a)*r*.55-oy),f=-Math.sin(a)>0?1:-1;
+   if(sp&&i){L.fillStyle='#f0d850';L.fillRect(x-1,y-1,2,2);L.fillStyle='#e8a030';L.fillRect(x+(f>0?1:-2),y-1,1,1)}else{L.fillStyle='rgba(255,255,255,.35)';L.fillRect(x-3,y+1,6,1);L.fillStyle=i?'#8a6a4a':'#7a5a3a';L.fillRect(x-2,y-2,5,3);L.fillStyle=i?'#8a6a4a':'#2a7a4a';L.fillRect(x+(f>0?2:-3),y-4,2,2);L.fillStyle='#e8a030';L.fillRect(x+(f>0?4:-4),y-3,1,1)}}}
+ /* geese on the ground, and the dog */
+ if(P&&S.geese&&day&&se!=='winter'){const[px,py,r]=P;const g=S.geese==='dog'?2:5;for(let i=0;i<g;i++){const a=WT*.12+i*1.3,x=Math.round(px+r+8+Math.cos(a)*(14+i*3)-ox),y=Math.round(py+r*.6+6+Math.sin(a*1.3)*6-oy),f=Math.cos(a*1.3)>0?1:-1;
+   L.fillStyle='#d8d0c0';L.fillRect(x-3,y-3,6,3);L.fillStyle='#5a5048';L.fillRect(x-3,y-3,3,1);L.fillStyle='#1a1a1e';L.fillRect(x+(f>0?2:-3),y-7,1,4);L.fillRect(x+(f>0?3:-4),y-7,1,1);L.fillStyle='#f0ece4';L.fillRect(x+(f>0?2:-3),y-6,1,1);L.fillStyle='#e8a030';L.fillRect(x-1,y,1,1);L.fillRect(x+1,y,1,1)}
+  if(S.geese==='dog'){const a=WT*.6,x=Math.round(px+Math.cos(a)*(r+14)-ox),y=Math.round(py+Math.sin(a)*(r*.55+10)-oy),f=-Math.sin(a)>0?1:-1,st=Math.floor(WT*10)%2;L.fillStyle=OUT;L.fillRect(x-4,y-5,9,4);L.fillStyle='#1e1c22';L.fillRect(x-3,y-4,7,2);L.fillStyle='#f0ece4';L.fillRect(x+(f>0?1:-2),y-4,2,2);L.fillStyle='#1e1c22';L.fillRect(x+(f>0?3:-5),y-6,3,3);L.fillStyle='#f0ece4';L.fillRect(x+(f>0?4:-4),y-4,2,1);L.fillStyle='#1e1c22';L.fillRect(x-3,y-2,1,1+st);L.fillRect(x+2,y-2,1,2-st);L.fillRect(x+(f>0?-5:5),y-5+st,1,1)}}
+ /* migrating geese */
+ const mig=(S.wk>=6&&S.wk<=12)||(S.wk>=19&&S.wk<=23);if(mig&&day&&!GEESE.on&&rnd()<dt*Math.min(3,S.speed||0)*.012){GEESE.on=1;GEESE.x=-40;GEESE.y=20+rnd()*lh*.4;GEESE.d=S.wk<=12?1:-1;if(GEESE.d<0)GEESE.x=lw+40;GEESE.n=5+ri(0,4);honk()}
+ if(GEESE.on){GEESE.x+=GEESE.d*dt*22;const fl=Math.floor(rtime/220)%2;for(let i=0;i<GEESE.n;i++){const k=Math.ceil(i/2),s=i%2?1:-1,x=Math.round(GEESE.x-GEESE.d*k*6),y=Math.round(GEESE.y+s*k*4);L.fillStyle='rgba(30,30,36,.85)';L.fillRect(x-1,y,3,1);L.fillRect(x-2,y-(fl?1:-1),1,1);L.fillRect(x+2,y-(fl?1:-1),1,1)}if(GEESE.x<-80||GEESE.x>lw+80)GEESE.on=0}
+ drawCat(L,ox,oy)});
+XWEEK.push(w=>{profTick(w);raTick(w);dormTick(w);petTick(w)});
+
 function uiWeek(){if(sheetTab)renderSheet()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;if(sheetTab===t)closeSheet();else{endMode();openSheet(t)}});
 $('#shX').onclick=()=>closeSheet();
@@ -1957,7 +2105,7 @@ const TABS={
   return['Build',`<div class="cats">${CATS.map(([k,n])=>`<button class="btn sm ${k===buildCat?'gold':'dk'}" data-a="cat" data-c="${k}">${n}</button>`).join('')}<button class="btn sm dk" data-a="doze">${ic('doze','sm')}Demolish</button></div><div class="grid">${cards}${tools}</div><p class="note">${buildCat==='park'?'Benches, picnic tables, gazebos and ponds are park spots: students walk over to read and study there, which lifts grades and happiness. Trees add greenery.':buildCat==='decor'?'Paving can be laid over grass or swapped for another material. Hedges and fences line up into walls.':'Tap a card, drag the outline into place, then press Build. Rotate buildings with ⟳. Your reputation unlocks more buildings.'}</p>`]},
  obj(){const o=S.objs.find(o=>o.id===sel);if(!o){return['Campus','<p class="note">Nothing selected.</p>']}const d=DEF[o.t],m=1+.6*(o.l-1),up=Math.round(d.cost*.6*o.l),canUp=!d.fixed&&d.cat!=='decor'&&o.t!=='tower'&&o.l<3;
   let info='';if(o.bt)info+=`<p class="note">Under construction: ${o.bt} more week${o.bt>1?'s':''}.</p>`;
-  if(d.beds)info+=mrow('Beds',Math.min(1,S.stu.length/Math.max(1,C.beds)),`${S.stu.length}/${C.beds}`,'w')+`<p class="note">This hall sleeps ${Math.round(d.beds*m)}. Campus total shown.</p>`;
+  if(d.beds)info+=mrow('Beds',Math.min(1,S.stu.length/Math.max(1,C.beds)),`${S.stu.length}/${C.beds}`,'w')+`<p class="note">This hall sleeps ${Math.round(d.beds*m)}. Campus total shown.</p>`+(typeof dormInfo==='function'&&o.t==='dorm'&&!o.bt?dormInfo(o):'');
   if(d.meals)info+=mrow('Meals',Math.min(1,S.stu.length/Math.max(1,C.meals)),`${S.stu.length}/${C.meals}`,'w')+`<p class="note">This hall serves ${Math.round(d.meals*m)}.</p>`;
   if(d.seats)info+=mrow('Seats',Math.min(1,(C.inDept[d.dept]||0)/Math.max(1,C.seats[d.dept])),`${C.inDept[d.dept]||0}/${C.seats[d.dept]}`,'w')+`<p class="note">${DEPTS[d.dept].n} students across campus / seats. This building seats ${Math.round(d.seats*m)}.</p>`;
   if(d.sport)info+=`<p class="note">Home of ${SPORTS[d.sport].n}. ${S.teams[d.sport]?'Team founded.':'Found the team in Athletics.'}</p>`;
@@ -1999,7 +2147,7 @@ const TABS={
   <h3>Academic programs</h3><div class="grid">${ad.map(pc).join('')||'<p class="note">Build a lecture hall to open a major.</p>'}</div>
   <h3>Athletic programs</h3><div class="grid">${as.map(pc).join('')||'<p class="note">Found a team in Sports to fund it here.</p>'}</div>
   <h3>Faculty staffing</h3>${ds.map(k=>{const need=C.inDept[k]||0,cap=C.cap[k]+4;return mrow(DEPTS[k].n,need?Math.min(1,cap/need):1,`${cap}/${need}`)}).join('')}<p class="note">Each professor can teach 12 students plus 4 per skill star. Short-staffed departments teach worse.</p>
-  <h3>Professors (${S.prof.length})</h3><div class="list">${S.prof.map(p=>`<div class="li" style="cursor:default"><img class="pt" src="${portrait(p,1)}" alt=""><div class="t">${esc(p.n)}${p.pers?`<span class="pers" title="${PERS[p.pers][1]}">${PERS[p.pers][0]}</span>`:''}${p.chair?' <span class="pers">Chair</span>':''}<small>${DEPTS[p.dept].n} · ${'★'.repeat(p.lv)}${'☆'.repeat(5-p.lv)}</small></div><div class="v">${fmt(p.sal)}/wk<br><button class="btn sm dk" data-a="fire" data-id="${p.id}">Release</button></div></div>`).join('')||'<p class="note">No professors on staff.</p>'}</div>
+  <h3>Professors (${S.prof.length})</h3><div class="list">${S.prof.map(p=>`<div class="li" style="cursor:default"><img class="pt" src="${portrait(p,1)}" alt=""><div class="t">${esc(p.n)}${p.pers?`<span class="pers" title="${PERS[p.pers][1]}">${PERS[p.pers][0]}</span>`:''}${p.chair?' <span class="pers">Chair</span>':''}${profTags(p)}<small>${DEPTS[p.dept].n} · ${'★'.repeat(p.lv)}${'☆'.repeat(5-p.lv)}${profSub(p)}</small></div><div class="v">${fmt(p.sal)}/wk<br><button class="btn sm dk" data-a="fire" data-id="${p.id}">Release</button></div></div>`).join('')||'<p class="note">No professors on staff.</p>'}</div>
   <h3>Candidates</h3><div class="list">${S.cand.map(p=>`<div class="li" style="cursor:default"><img class="pt" src="${portrait(p,1)}" alt=""><div class="t">${esc(p.n)}${p.pers?`<span class="pers" title="${PERS[p.pers][1]}">${PERS[p.pers][0]}</span>`:''}<small>${DEPTS[p.dept].n} · ${'★'.repeat(p.lv)}${'☆'.repeat(5-p.lv)}${p.pers?' · '+PERS[p.pers][1]:''}</small></div><div class="v">${fmt(p.sal)}/wk<br><button class="btn sm gold" data-a="hire" data-id="${p.id}">Hire</button></div></div>`).join('')}</div>
   <div class="row" style="margin-top:8px"><button class="btn dk sm" data-a="adv" ${S.money<300?'disabled':''}>Advertise for new candidates · $300</button></div><p class="note">Candidates are only for departments that have a building. Better reputation attracts better scholars, and funded programs attract more of them.</p>`]},
  sports(){const cab=S.trophies.length?S.trophies.map(t=>`<div class="tr"><img src="${IC.trophy}" alt=""><span>${esc(t.n)}<br>Y${t.yr}</span></div>`).join(''):'<span class="note" style="color:#c9a87a">The cabinet is empty. For now.</span>';
@@ -2096,7 +2244,7 @@ function stuPage(s){ensureSoc(s);const by=id=>S.stu.find(x=>x.id===id),fn=x=>x?c
  <h4>Profile</h4>${mrow('Smarts',s.sm/100,s.sm,'w')}${mrow('Athletics',s.at/100,s.at,'w')}${mrow('Social',s.so/100,s.so,'w')}${mrow('Happiness',s.h/100,Math.round(s.h)+'%')}${mrow('Thriving',nurt(s),s.sw?Math.round(nurt(s)*100)+'%':'new')}
  <div class="row" style="margin-top:6px"><span class="small sp">Potential</span>${potStars(s.pot)}</div>
  <h4>Academics</h4><p class="small" style="margin:2px 0">${s.ns?`GPA <b>${s.gpa.toFixed(2)}</b>${s.lg!=null?` · last term ${s.lg.toFixed(2)}`:''}`:'First semester'} · ${s.cr}/120 credits${s.lg>=3.5?' · Dean’s list':''}${s.pr?' · <span class="bad">On academic probation</span>':''}</p>${mrow('Degree',s.cr/120,s.cr+' cr','w')}${mrow('Teaching',Math.min(1,C.q[s.m]??.2),Math.round((C.q[s.m]??.2)*100)+'%')}
- ${ttHTML(s)}<h4>Campus life</h4><p class="small" style="margin:2px 0">${s.hd?'Lives in a dorm':'Commutes from town'} · ${s.fd?'On a dining plan':'No dining plan'}${s.team?` · Plays ${SPORTS[s.team].n}`:''}${s.club?` · ${CLUBS[s.club].n}`:''}${s.why?` · Came for the ${pgName(s.why)} program${pgL(s.why)?'':' (since cut)'}`:''}</p>
+ ${ttHTML(s)}<h4>Campus life</h4><p class="small" style="margin:2px 0">${s.hd?`Lives in ${esc(dormName(S.objs.find(o=>o.id===s.dm)))}${S.ra&&S.ra[s.dm]===s.id?' (RA)':''}`:'Commutes from town'} · ${s.fd?'On a dining plan':'No dining plan'}${s.team?` · Plays ${SPORTS[s.team].n}`:''}${s.club?` · ${CLUBS[s.club].n}`:''}${s.why?` · Came for the ${pgName(s.why)} program${pgL(s.why)?'':' (since cut)'}`:''}</p>
  <h4>Clique</h4>${cq?`<div class="cqb"><b>${esc(cq.n)}</b><small>${esc(cqDesc(cq))} · ${cm.length} members</small><div class="ports">${cm.filter(x=>x!==s).slice(0,12).map(x=>`<img src="${portrait(x)}" alt="${esc(x.n)}" title="${esc(dispName(x))}" data-sid="${x.id}">`).join('')}</div></div>`:`<p class="small" style="margin:2px 0">${s.fr.length?'Not part of a clique yet.':'Keeps to themself for now.'}</p>`}
  <h4>Relationships (${rels.length})</h4>${rels.length?`<div class="rel">${rels.map(rrow).join('')}</div>`:'<p class="small" style="margin:2px 0">No close friends yet. Clubs, teams and dorms help students connect.</p>'}
  <h4>Story so far</h4><ul class="log">${(s.log||[]).slice().reverse().slice(0,14).map(l=>`<li>${esc(l.t)}<small>${esc(l.d)}</small></li>`).join('')}</ul>`;
