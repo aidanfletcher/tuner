@@ -180,6 +180,7 @@ body.photo #hud,body.photo #tabs,body.photo #sheet,body.photo #toasts,body.photo
 .ttd{width:8px;height:28px;border-radius:3px;flex:none}.ttr.on{border-color:var(--gold)}
 @media (min-width:700px){#sheet,#bbar{left:50%;right:auto;width:600px;transform:translateX(-50%)}#sheet{animation:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.gz{font-family:Fraunces,Georgia,serif;background:#f3ecd8;color:#2a2418;border-radius:8px;padding:10px 12px;box-shadow:inset 0 0 0 1px #c8b890}.gzd{display:flex;justify-content:space-between;gap:6px;font:600 10px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;border-top:2px solid #2a2418;border-bottom:1px solid #2a2418;padding:3px 0;margin-bottom:8px;color:#5a4a30}.gzk{font:700 10px Inter,sans-serif;letter-spacing:.12em;color:#a8302a}.gzh{font-size:21px;font-weight:700;line-height:1.15;margin:2px 0 8px}.gzc{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;font-size:13px;line-height:1.35}.gzc p{margin:0 0 6px}.gzc>div+div{border-left:1px solid #c8b890;padding-left:10px}.gzb{font:700 9px Inter,sans-serif!important;letter-spacing:.1em;text-transform:uppercase;color:#7a6a48;margin-top:4px!important}
 </style>
 </head>
 <body>
@@ -686,7 +687,7 @@ function endowTick(){if(!S.end)return;S.end=Math.max(0,S.end*(1+.065/42+(rnd()-.
 function endowPayout(){if(S.end<1000)return;const p=Math.round(S.end*.04/100)*100;S.end-=p;money(p,'endowment');news(`The endowment paid out ${fmt(p)} for the year.`,'coin')}
 const ACH=[
  ['grad','First commencement',()=>S.alumni>0],['s100','100 students',()=>S.stu.length>=100],['s250','250 students',()=>S.stu.length>=250],['s500','500 students',()=>S.stu.length>=500],
- ['r3','Three-star school',()=>S.rep>=3],['fdr','The Founding Class',()=>!!S.fdrG],['cap','Letters from the past',()=>!!(S.cap&&S.cap.open)],['trad5','Steeped in tradition',()=>(S.trad||[]).filter(t=>t.st==='enc').length>=5],['ten','Job for life',()=>S.prof.some(p=>p.ten)],['cat','Campus cat',()=>!!S.cat],['cup','Dorm pride',()=>S.objs.some(o=>(o.cups||0)>=3)],['lumen','Lumen laureate',()=>!!S.lumen],['dec10','A decade of learning',()=>S.yr>=11],['dec25','A quarter-century',()=>S.yr>=26],['r4','Four-star school',()=>S.rep>=4],['r5','Five-star school',()=>S.rep>=4.9],
+ ['r3','Three-star school',()=>S.rep>=3],['fdr','The Founding Class',()=>!!S.fdrG],['cap','Letters from the past',()=>!!(S.cap&&S.cap.open)],['trad5','Steeped in tradition',()=>(S.trad||[]).filter(t=>t.st==='enc').length>=5],['ten','Job for life',()=>S.prof.some(p=>p.ten)],['cat','Campus cat',()=>!!S.cat],['cup','Dorm pride',()=>S.objs.some(o=>(o.cups||0)>=3)],['lumen','Lumen laureate',()=>!!S.lumen],['fest','Headliner',()=>!!(S.fest&&S.fest.l===3)],['gz','Stop the presses',()=>!!(S.gz&&S.gz.n>=20)],['dec10','A decade of learning',()=>S.yr>=11],['dec25','A quarter-century',()=>S.yr>=26],['r4','Four-star school',()=>S.rep>=4],['r5','Five-star school',()=>S.rep>=4.9],
  ['champ','Conference champions',()=>S.trophies.some(t=>/ Champions$/.test(t.n)&&!/National/.test(t.n))],['nat','National champions',()=>S.trophies.some(t=>t.k==='sport'&&/National/.test(t.n))],['cnat','Club national title',()=>S.trophies.some(t=>t.k==='club'&&/National/.test(t.n))],
  ['fame','A notable alum',()=>S.fame.length>=1],['fame10','Ten legends',()=>S.fame.length>=10],['hof','Hall of Fame',()=>S.objs.some(o=>o.t==='halloffame'&&!o.bt)],['statue','Cast in bronze',()=>S.objs.some(o=>o.t==='legend')],
  ['water','Waterfront campus',()=>S.tiles.includes(9)],['row','Row, row, row',()=>!!S.teams.row],['land','Every acre',()=>(S.land||[]).length>=Object.keys(PLOTS).length],
@@ -849,7 +850,7 @@ const DIL=[
   {t:`Create a named chair · ${fmt(4000)}`,fn:()=>{pay(4000);p.chair=1}},
   {t:'Let them go',cls:'dk',fn:()=>{S.prof=S.prof.filter(q=>q!==p);news(`${p.n} left for ${r}.`,'x');C=stats()}}]}}},
  {id:'trucks',req:()=>S.stu.length>=40,make(){return{title:'Food Truck Rally',body:`<p>A food truck collective wants to park on the quad every Friday.</p>`,choices:[
-  {t:'Welcome them · +$400 fees',cls:'gold',fn:()=>{money(400,'tickets');buff(3,4,'Food trucks')}},
+  {t:'Welcome them · +$400 fees',cls:'gold',fn:()=>{money(400,'tickets');S.trucks=1;buff(3,4,'Food trucks')}},
   {t:'Protect the dining hall',cls:'dk'}]}}}];
 function dilemma(){if(!S.dl)S.dl={last:0,seen:{}};const ph=phase(S.wk);if(!ph.sem||evNow()||MODAL.q.length||aw()-S.dl.last<5||rnd()>.3)return;
  const ok=DIL.filter(d=>(S.dl.seen[d.id]||-9)<S.yr-1&&d.req());if(!ok.length)return;const d=pick(ok);S.dl.last=aw();S.dl.seen[d.id]=S.yr;modal(d.make())}
@@ -1596,7 +1597,7 @@ function draw(dt){
   for(const[o,r,bx,by]of winL){r.win.forEach((w,i)=>{if(!winLit(o,i,h))return;const x=bx+w[0]-ox,y=by+w[1]-oy;if(x<-10||y<-10||x>lw+10||y>lh+10)return;L.globalAlpha=Math.min(1,dk*1.2);L.fillStyle=w[4]?'#ffd890':(i%5===0?'#ffe8b0':'#ffcf78');L.fillRect(x,y,w[2],w[3]);L.globalCompositeOperation='lighter';L.globalAlpha=dk*.22;const R=Math.max(w[2],w[3])+5;L.drawImage(GW,x+w[2]/2-R,y+w[3]/2-R,R*2,R*2);L.globalCompositeOperation='source-over'})}
   L.globalCompositeOperation='lighter';
   for(const[x,y,R,k]of lightsL){if(k===0)continue;L.globalAlpha=dk*(k===2?.7:.55);const g=k===2?GL:GW,RR=R;L.drawImage(g,x-ox-RR,y-oy-RR,RR*2,RR*2)}
-  for(const p of PT)if(p.k==='fly'){const b=.5+.5*Math.sin(perf/200+p.ph*5);L.globalAlpha=dk*b*.8;L.drawImage(GF,p.x-ox-4,p.y-oy-4,8,8);L.fillStyle='#f0ffb0';L.fillRect(Math.round(p.x-ox),Math.round(p.y-oy),1,1)}
+  for(const f of XGLOW)f(L,ox,oy,dk);L.globalCompositeOperation='lighter';L.globalAlpha=1;for(const p of PT)if(p.k==='fly'){const b=.5+.5*Math.sin(perf/200+p.ph*5);L.globalAlpha=dk*b*.8;L.drawImage(GF,p.x-ox-4,p.y-oy-4,8,8);L.fillStyle='#f0ffb0';L.fillRect(Math.round(p.x-ox),Math.round(p.y-oy),1,1)}
   L.globalCompositeOperation='source-over';L.globalAlpha=1}
  if(flash>0){L.globalCompositeOperation='lighter';L.globalAlpha=flash*.4;L.fillStyle='#c8d4ff';L.fillRect(0,0,lw,lh);L.globalCompositeOperation='source-over';L.globalAlpha=1}
  for(const p of PT)if(p.k==='f'&&!(p.dl>0)){L.globalCompositeOperation='lighter';L.globalAlpha=Math.min(1,p.l)*.5;L.drawImage(GW,p.x-ox-3,p.y-oy-3,6,6);L.globalCompositeOperation='source-over';L.globalAlpha=Math.min(1,p.l*1.5);L.fillStyle=p.c;L.fillRect(Math.round(p.x-ox),Math.round(p.y-oy),1,1)}L.globalCompositeOperation='source-over';L.globalAlpha=1;
@@ -1707,7 +1708,7 @@ function calEvents(){const E=[],add=(w,d,n,ic,k,td)=>E.push({w,d,n,ic,k,td});
  const tms=Object.keys(S.teams||{});for(const k of ['fall','spring']){if(tms.some(id=>SPORTS[id].sem===k)){const b=semStart(k);add(b+13,5,'Conference finals','trophy','sport');add(b+14,5,'National championships','trophy','sport')}}
  for(const id of tms){const tm=S.teams[id];for(const g of tm.games||[]){const rv=S.riv&&g.o===S.riv.i;add(g.w,5,`${SPORTS[id].n} ${g.h?'vs':'at'} ${RIVALS[g.o]}${g.r?` · ${g.r[0]}–${g.r[1]}`:''}`,'ball',rv?'rival':'game',g.h&&!g.r?1:0)}}
  for(const x of S.trad||[]){if(x.st==='ban')continue;const t=TRADS.find(q=>q.id===x.id);if(t)for(const w of t.w)add(w,2,t.n,'heart','trad')}
- if(S.cap&&!S.cap.open&&S.yr>=S.cap.yr+S.cap.len)add(2,0,'Time capsule opening','book','big',1);if([11,26,51,101].includes(S.yr))add(3,5,`${S.yr-1}th anniversary celebration`,'trophy','big',1);if(S.stu.some(s=>s.yr===4))add(29,0,'Senior prank season','cap','trad');if(S.objs.filter(o=>o.t==='dorm'&&!o.bt).length>=2)add(31,4,'Best Dorm Cup','trophy','trad');if(S.prof.some(p=>!p.ten&&p.hy!=null&&S.yr-p.hy>=4))add(28,1,'Tenure reviews','book','trad');
+ if(S.cap&&!S.cap.open&&S.yr>=S.cap.yr+S.cap.len)add(2,0,'Time capsule opening','book','big',1);if([11,26,51,101].includes(S.yr))add(3,5,`${S.yr-1}th anniversary celebration`,'trophy','big',1);if(S.stu.some(s=>s.yr===4))add(29,0,'Senior prank season','cap','trad');add(3,4,'Founders’ Day','star','trad');add(8,2,'Pumpkin carving','star','trad');add(9,4,'Halloween','star','trad');add(21,0,'Lunar New Year lanterns','star','trad');add(27,5,'Blossom picnics','heart','trad');if(S.objs.some(o=>o.t==='stage'&&!o.bt))add(30,4,'Spring Music Festival','star','big',1);if(S.objs.filter(o=>o.t==='dorm'&&!o.bt).length>=2)add(31,4,'Best Dorm Cup','trophy','trad');if(S.prof.some(p=>!p.ten&&p.hy!=null&&S.yr-p.hy>=4))add(28,1,'Tenure reviews','book','trad');
  return E.sort((a,b)=>a.w*7+a.d-(b.w*7+b.d))}
 const daysTo=e=>e.w*7+e.d-(S.wk*7+(S.day||0));
 function whenStr(n){return n===0?'Today':n===1?'Tomorrow':n<0?'Done':n<7?`in ${n} days`:`in ${Math.round(n/7)} wk${Math.round(n/7)>1?'s':''}`}
@@ -1866,7 +1867,7 @@ function assignDorms(hs){const ds=S.objs.filter(o=>o.t==='dorm'&&!o.bt).sort((a,
 const rmKey=(a,b)=>Math.min(a,b)+'-'+Math.max(a,b);
 function xHappy(s){let h=0;if(S.ra&&Object.values(S.ra).includes(s.id))h+=2;if(s.hd&&s.dm){if(S.ra&&S.ra[s.dm])h+=2;if(S.cup&&S.cup.id===s.dm&&S.yr-S.cup.yr<=1)h+=2}
  if(s.rm){const r=stuBy(s.rm);if(r&&r.tr&&s.tr){const c=compat(s,r);if(c<-.6&&!(S.rmOk&&S.rmOk[rmKey(s.id,r.id)]))h-=3;else if(c>1.3)h+=2}}
- if(S.cat&&!S.cat.ret)h+=1;return h}
+ if(S.cat&&!S.cat.ret)h+=1;if(s.fd)h+=MENUS[menuK()].h;if(S.gz&&S.gz.ed)h+=S.gz.st==='booster'?2:S.gz.st==='satire'?1:0;return h}
 function raTick(w){if(!S.ra)S.ra={};const ds=bldOf(['dorm']);const out=[];
  for(const o of ds){const cur=stuBy(S.ra[o.id]);if(cur&&(cur.yr>=2||!S.stu.some(s=>s.yr>=2)))continue;const c=raPool(o.id)[0];if(!c){delete S.ra[o.id];continue}S.ra[o.id]=c.id;out.push(`${callName(c)} (${dormName(o)})`);(c.log=c.log||[]).push({t:`Became the RA of ${dormName(o)}.`,d:`${phase(S.wk).n} · Y${S.yr}`})}
  for(const k in S.ra)if(!ds.some(o=>o.id===+k))delete S.ra[k];
@@ -1904,6 +1905,8 @@ function dormInfo(o){const R=S.stu.filter(s=>s.hd&&s.dm===o.id),ra=stuBy(S.ra&&S
  ${R.length?`<h3>Who lives here</h3><div class="ports" style="display:flex;flex-wrap:wrap;gap:4px">${R.slice(0,40).map(x=>`<img class="pt" src="${portrait(x)}" alt="" title="${esc(dispName(x))}" data-x="stu" data-sid="${x.id}" style="cursor:pointer;width:34px;height:34px">`).join('')}</div>${R.length>40?`<p class="note">and ${R.length-40} more</p>`:''}`:''}`}
 $('#shB').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const k=b.dataset.x;
  if(k==='stu'){const s=stuBy(+b.dataset.sid);if(s)stuModal(s)}
+ else if(k==='menu'){S.menu=b.dataset.k;toast(`The dining hall now serves ${MENUS[S.menu].n}.`,'heart');renderSheet()}
+ else if(k==='gz'){gzModal(0)}
  else if(k==='ra'){const id=+b.dataset.id,R=raPool(id).slice(0,8);if((S.ra||{})[id]&&stuBy(S.ra[id]))R.push(stuBy(S.ra[id]));if(!R.length){toast('No eligible residents yet.','x');return}const i=R.findIndex(s=>s.id===(S.ra||{})[id]);const n=R[(i+1)%R.length];(S.ra=S.ra||{})[id]=n.id;toast(`${callName(n)} is the new RA.`,'heart');renderSheet()}});
 XDRAW.push((L,ox,oy)=>{if(!S.cup||S.yr-S.cup.yr>1||(S.yr-S.cup.yr===1&&S.wk>=31))return;const o=S.objs.find(q=>q.id===S.cup.id);if(!o)return;const d=dimOf(o),r=bSprite(o,season(S.wk)),x=Math.round((o.x+d.w)*T-ox)-7,y=Math.round((o.y+d.h)*T-r.oy-oy)+2,t=rtime/1000,f=Math.round(Math.sin(t*3)*1);
  L.fillStyle='#5a4a3a';L.fillRect(x,y-10,1,12);L.fillStyle=OUT;L.fillRect(x+1,y-10,8,6);L.fillStyle=pc();L.fillRect(x+1,y-10+(f>0?0:0),7,5);L.fillStyle=scc();L.fillRect(x+2,y-9,2,3);L.fillStyle='#f0c850';L.fillRect(x,y-11,1,1)});
@@ -1964,6 +1967,97 @@ XDRAW.push((L,ox,oy,dt)=>{dt=dt||.016;WT+=dt*Math.min(3,S.speed||0);catUpd(dt);c
  if(GEESE.on){GEESE.x+=GEESE.d*dt*22;const fl=Math.floor(rtime/220)%2;for(let i=0;i<GEESE.n;i++){const k=Math.ceil(i/2),s=i%2?1:-1,x=Math.round(GEESE.x-GEESE.d*k*6),y=Math.round(GEESE.y+s*k*4);L.fillStyle='rgba(30,30,36,.85)';L.fillRect(x-1,y,3,1);L.fillRect(x-2,y-(fl?1:-1),1,1);L.fillRect(x+2,y-(fl?1:-1),1,1)}if(GEESE.x<-80||GEESE.x>lw+80)GEESE.on=0}
  drawCat(L,ox,oy)});
 XWEEK.push(w=>{profTick(w);raTick(w);dormTick(w);petTick(w)});
+
+/* ===== Batch C: newspaper, food, holidays, concerts & festivals ===== */
+const XGLOW=[];
+const masc1=()=>{const m=(idnOf().ms||'Owls');return m.endsWith('ies')?m.slice(0,-3)+'y':m.endsWith('ves')?m.slice(0,-3)+'f':m.endsWith('s')?m.slice(0,-1):m};
+/* --- The campus newspaper --- */
+const GZS={booster:['The Booster','Sunny, school-spirited coverage. Students are a little happier.'],muck:['The Muckraker','Hard-hitting investigations. Wins journalism awards (prestige), but stings sometimes.'],satire:['The Satirist','Jokes, parody and fake headlines. Great for campus culture.']};
+const SATIRE=['Area freshman discovers library has a second floor','Local senior still “figuring it out”','Study finds 100% of students would rather be napping','Campus squirrel elected to student senate in landslide','Professor’s “quick question” enters its third hour','Dining hall unveils bold new flavour: “beige”','Man who peaked at orientation still talking about orientation','Group project member last seen in Week 2','Campus cat reportedly “not impressed” with new building','Student who said “I’ll start early” has not started'];
+const MUCK=['Where does the dining hall’s “mystery casserole” come from?','Investigation: who really controls the thermostat in Old Hall?','The great parking-permit mystery, explained','Follow the money: what does the activity fee actually pay for?','Why are there 14 broken printers in the library?','We counted every bench on campus. Here’s what we found.'];
+const FILMS=['The Last Lighthouse','Midnight at the Observatory','Seven Summers','A Very Long Lunch','Captain Comet Returns','Paper Moons','The Quiet Detective','Love in the Stacks','Ten Thousand Ducks','The Haunting of Room 204','Robots Don’t Cry','Rain on Maple Street','Space Pirates III','The Grand Bake-Off Heist','Night Train to Nowhere','Penguins of the Deep'];
+const gzName=()=>{if(!S.gz)S.gz={iss:[]};if(!S.gz.nm)S.gz.nm=`The ${S.name.split(' ')[0]} ${pick(['Gazette','Herald','Clarion','Courier','Chronicle','Bugle'])}`;return S.gz.nm};
+function gzEditor(){gzName();const C3=shuffle(S.stu.filter(s=>s.yr>=2||S.yr===1)).sort((a,b)=>(b.sm+b.so)-(a.sm+a.so)).slice(0,6);const st=['booster','muck','satire'];const pickd=shuffle(C3).slice(0,3);if(pickd.length<3)return;
+ modal({title:`Editor of ${S.gz.nm}`,body:`<p>The student paper needs an editor-in-chief for the year. Three students applied, and each would run it very differently.</p><div class="list">${pickd.map((s,i)=>`<div class="li" data-x2="${i}"><img class="pt" src="${portrait(s)}" alt=""><div class="t">${esc(dispName(s))}<small>${yrName(s.yr)} · ${DEPTS[s.m].n}<br><b class="hl">${GZS[st[i]][0]}</b> · ${GZS[st[i]][1]}</small></div></div>`).join('')}</div>`,
+ choices:pickd.map((s,i)=>({t:`Hire ${callName(s)}`,cls:i===0?'gold':'',fn:()=>{S.gz.ed=s.id;S.gz.st=st[i];S.gz.y=S.yr;(s.log=s.log||[]).push({t:`Became editor-in-chief of ${S.gz.nm}.`,d:`${phase(S.wk).n} · Y${S.yr}`});news(`${callName(s)} is the new editor of ${S.gz.nm}.`,'book')}}))})}
+function gzIssue(w){const g=S.gz;if(!g||!g.ed)return;const ed=stuBy(g.ed);if(!ed){g.ed=0;return}
+ const fresh=[];for(const n of S.news){if(n.t===g.last)break;fresh.push(n);if(fresh.length>8)break}g.last=S.news[0]&&S.news[0].t;
+ const top=fresh.find(n=>/won|champion|prize|record|legend|ranked|#\d|tradition|cat|wedding|married|festival|snow/i.test(n.t))||fresh[0];
+ const kick={booster:pick(['GREAT NEWS','GO '+(idnOf().ms||'TEAM').toUpperCase()+'!','CAMPUS CHEERS']),muck:pick(['EXCLUSIVE','ON THE RECORD','INVESTIGATION']),satire:pick(['BREAKING (SORT OF)','DEVELOPING','SOURCES SAY'])}[g.st];
+ const h=top?top.t:(g.st==='satire'?pick(SATIRE):`Quiet week on campus as ${S.stu.length} students hit the books`);
+ const side=g.st==='satire'?pick(SATIRE):g.st==='muck'?pick(MUCK):(()=>{const s=[...S.stu].sort((a,b)=>b.h-a.h)[ri(0,Math.min(20,S.stu.length-1))];return s?`Student of the week: ${callName(s)}, ${yrName(s.yr).toLowerCase()} in ${DEPTS[s.m].n}`:'Campus is looking lovely this week'})();
+ const qs=pick(S.stu),th=qs&&thoughts(qs);const q=th&&th.length?[pick(th)[0],callName(qs)]:null;
+ const film=hasB('stage')&&season(w)!=='winter'?FILMS[(S.yr*7+w)%FILMS.length]:null;
+ const iss={wk:w,yr:S.yr,dt:dateStr(),kick,h,sub:fresh.filter(n=>n!==top).slice(0,3).map(n=>n.t),side,q,film,ed:callName(ed),wx:WXN[S.wx]||'Clear',cat:S.cat&&!S.cat.ret?`${S.cat.n} was spotted ${pick(['asleep in the library returns bin','supervising a lecture','chasing a leaf for 40 minutes','accepting tribute outside the dining hall','sitting on a professor’s keyboard'])}.`:null};
+ g.iss.unshift(iss);g.n=(g.n||0)+1;g.iss.length=Math.min(12,g.iss.length);
+ if(g.st==='muck'){S.pr+=.01;if(rnd()<.06){buff(-2,1,'Gazette exposé');news(`${g.nm} ran an exposé that has the administration squirming.`,'x')}}
+ if(g.st==='satire'&&w%4===0)S.glory+=1}
+function gzModal(i){const g=S.gz;i=i||0;const x=g&&g.iss[i];if(!x){toast('No issues yet. Hire an editor first.','book');return}
+ const body=`<div class="gz"><div class="gzd"><span>${esc(x.dt)}</span><span>Ed. ${esc(x.ed)} · ${GZS[g.st][0]}</span><span>${esc(x.wx)}</span></div>
+ <div class="gzk">${esc(x.kick)}</div><div class="gzh">${esc(x.h)}</div>
+ <div class="gzc"><div>${x.sub.length?x.sub.map(t=>`<p>${esc(t)}</p>`).join(''):'<p>Not much else happened. The editors took a nap.</p>'}</div><div>${`<p class="gzb">${g.st==='satire'?'Satire':g.st==='muck'?'Investigation':'Campus spirit'}</p><p>${esc(x.side)}</p>`}${x.q?`<p class="gzb">Overheard</p><p>“${esc(x.q[0])}” <i>— ${esc(x.q[1])}</i></p>`:''}${x.cat?`<p class="gzb">Cat corner</p><p>${esc(x.cat)}</p>`:''}${x.film?`<p class="gzb">Friday movie night</p><p><i>${esc(x.film)}</i>, on the outdoor stage at dusk.</p>`:''}</div></div></div>`;
+ modal({title:g.nm,body,choices:[...(i<g.iss.length-1?[{t:'‹ Older',cls:'dk',fn:()=>gzModal(i+1)}]:[]),...(i>0?[{t:'Newer ›',cls:'dk',fn:()=>gzModal(i-1)}]:[]),{t:'Close',cls:'gold'}]})}
+/* --- Food --- */
+const MENUS={classic:{n:'Classic Cafeteria',c:0,h:0,d:'Pizza Fridays and a reliable salad bar.'},healthy:{n:'Farm to Table',c:3,h:1,d:'Local produce. Athletes train harder.'},comfort:{n:'Comfort Food',c:2,h:3,d:'Mac and cheese, waffles and soup. Pure happiness.'},global:{n:'World Kitchen',c:3,h:2,d:'A different cuisine every day. Great for culture.'},gourmet:{n:'Chef’s Table',c:7,h:5,d:'A real chef. Prospective students hear about it.'}};
+const DISH={classic:['Pepperoni pizza','Chicken tenders','Spaghetti & meatballs','Grilled cheese & tomato soup','Taco bar','Burgers & fries','Fish sticks'],healthy:['Roasted veg grain bowl','Lentil soup & sourdough','Herb chicken & greens','Farmers’ market salad','Salmon with new potatoes','Squash risotto','Bean chili'],comfort:['Mac & cheese','Chicken pot pie','Waffle bar','Meatloaf & mash','Biscuits & gravy','Chili cheese fries','Pancakes for dinner'],global:['Bibimbap','Pad thai','Jollof rice','Pierogi','Chana masala','Tacos al pastor','Ramen bar'],gourmet:['Duck confit','Wild mushroom tart','Seared scallops','Braised short rib','Saffron risotto','Lemon sole','Truffle gnocchi']};
+const DESS=['Brownies','Apple crumble','Soft-serve','Cookies','Rice pudding','Cheesecake','Lemon bars'];
+const menuK=()=>S.menu&&MENUS[S.menu]?S.menu:'classic';
+function todayMenu(d){const k=menuK(),L=DISH[k],i=(S.yr*13+S.wk*7+(d==null?S.day||0:d))%L.length;return[L[i],L[(i+3)%L.length],DESS[(i+S.wk)%DESS.length]]}
+function menuInfo(){const k=menuK(),m=MENUS[k],t=todayMenu();return`<h3>Today’s menu</h3><div class="card" style="padding:8px 10px"><p class="small" style="margin:0"><b class="hl">${esc(t[0])}</b> · ${esc(t[1])} · <i>${esc(t[2])}</i> for dessert</p></div><h3>Menu style</h3><div class="list">${Object.entries(MENUS).map(([key,v])=>`<div class="li" data-x="menu" data-k="${key}" style="${key===k?'outline:1px solid var(--gold);':''}"><div class="t">${v.n}${key===k?' <span class="pers">Serving</span>':''}<small>${v.d}</small></div><div class="v">${v.c?`+${fmt(v.c)}/student/wk`:'Included'}<br><small>+${v.h} happiness</small></div></div>`).join('')}</div>${S.trucks?`<p class="note">${ic('coin','sm')} Food trucks park on the quad every Friday.</p>`:''}`}
+function menuTick(){const k=menuK(),m=MENUS[k];if(k==='healthy')for(const s of S.stu)if(s.team&&s.fd&&rnd()<.04)s.at=Math.min(99,s.at+1);if(k==='global'&&S.wk%4===0)S.glory+=1;if(m.c){const n=S.stu.filter(s=>s.fd).length;money(-m.c*n,'upkeep')}if(k==='gourmet')S.pr+=.005}
+/* --- Stage building --- */
+DEF.stage={n:'Outdoor Stage',cat:'decor',sub:'park',w:3,h:2,cost:8000,pres:3,park:2,fun:1.5,req:1.5,d:'Concerts, the spring music festival and Friday movie nights.'};
+DECO2.stage=(sn)=>{const pb=new PB(48,46),P=pc(),Q=scc(),wd=['#8a5a32','#a06a3a','#6a4224'];
+ for(let y=28;y<44;y++)for(let x=1;x<47;x++)pb.s(x,y,y>=41?wd[2]:(y-28)%3===0?wd[2]:hash(x,y,91)<.08?wd[2]:wd[(x>>3)%2]);
+ for(let x=1;x<47;x++){pb.s(x,28,sn?'#f4f8fc':'#c48a4a');pb.s(x,41,'#4a2e18')}
+ for(let y=4;y<29;y++){const t=(y-4)/24;for(let x=3;x<45;x++){const nx=(x-24)/21,top=4+Math.round(Math.pow(Math.abs(nx),2.2)*14);if(y<top)continue;const k=(x-3)/42;let c=sh(P,(y<top+2?.25:0)-k*.18+Math.sin(nx*9)*.05);if(y>=top+4&&x>6&&x<42&&y>8)c=sh('#2a2030',-t*.2+(Math.abs(nx)<.6?.05:0));pb.s(x,y,c)}}
+ for(let i=0;i<9;i++){const x=7+i*4;pb.s(x,7+Math.round(Math.pow(Math.abs((x-24)/21),2.2)*14)-1,i%2?'#ffe08a':'#fff6d0')}
+ for(const sx of[3,41]){pb.r(sx,30,5,10,'#2a2a30');pb.r(sx+1,32,3,3,'#4a4a54');pb.r(sx+1,36,3,3,'#4a4a54');pb.s(sx+2,33,'#1a1a1e');pb.s(sx+2,37,'#1a1a1e')}
+ pb.r(22,31,1,8,'#3a3a44');pb.r(21,30,3,1,'#5a5a64');pb.r(14,36,6,3,Q);pb.r(28,35,5,4,'#4a3a5a');
+ for(let x=5;x<43;x+=4)pb.s(x,26+(x%8?0:1),sn?'#ffffff':['#ff6a6a','#ffd84a','#6ad0ff','#8aff8a'][(x>>2)%4]);
+ pb.outline(OUT);return{c:pb.cv(),ox:0,oy:46,lights:[[10,26,10],[24,25,12],[38,26,10]]}};
+/* --- Holidays & festivals (weekly) --- */
+const BANDS=['The Midnight Cardigans','Velvet Thunder','Satellite Hearts','Lo-Fi Lighthouse','The Paper Kites Club','Neon Orchard','Static & Honey','Glass Animals Anonymous','The Rooftop Choir','Moth & Lantern'];
+function holTick(w){const ph=phase(w),se=season(w);
+ if(w===3)news(`Founders’ Day! The dining hall unveiled a giant ${masc1().toLowerCase()}-shaped cake. It lasted eleven minutes.`,'star');
+ if(w===8){buff(2,1,'Pumpkin carving');news('Pumpkin carving on the quad. Every doorstep has a jack-o’-lantern now.','star')}
+ if(w===9&&S.stu.length>=10)modal({title:'Halloween',body:`<p class="big"><img src="${IC.star}" alt=""><span>Costumes are appearing all over campus: ${pick(['three people dressed as the campus cat','a very convincing Old Hall','a group costume of the periodic table'])}, and someone is a ${masc1().toLowerCase()}.</span></p>`,choices:[
+  {t:`Throw a costume party in the Union · ${fmt(1200)}`,cls:'gold',fn:()=>{pay(1200);buff(4,2,'Halloween party');S.glory+=2;const s=pick(S.stu);news(`${callName(s)} won the costume contest as ${pick(['a sentient vending machine','the dean','a giant rubber duck','a thesis deadline','Old Hall’s ghost'])}.`,'star')}},
+  {t:'Just hand out candy',fn:()=>{buff(1,1,'Candy')}}]});
+ if(se==='winter'&&S.wx==='snow'&&S.snowY!==S.yr&&S.stu.length){S.snowY=S.yr;S.sbf=aw();buff(3,1,'Snowball fight');news('First snow! A snowball fight broke out on the quad and somehow every dorm joined in.','star')}
+ if(w===21){buff(2,1,'Lunar New Year');news('Lunar New Year: red lanterns line the paths, and the international students’ dumpling night drew a record crowd.','star')}
+ if(w===27){buff(2,1,'Blossom picnics');news('The blossoms are out. Blankets and picnics cover every lawn this weekend.','heart')}
+ if(w===30&&hasB('stage'))festModal()}
+function festModal(){const b=shuffle([...BANDS]);modal({title:'Spring Music Festival',body:`<p class="big"><img src="${IC.star}" alt=""><span>The outdoor stage is ready for the spring festival. Who headlines this year?</span></p>`,choices:[
+ {t:`A chart-topping star · ${fmt(15000)}`,cls:'gold',fn:()=>{pay(15000);S.fest={yr:S.yr,l:3,n:'superstar '+pick(['Juno Vale','Kit Marlowe','Sunny Okafor','Remy Ash'])};buff(7,2,'Festival headliner');S.glory+=15;S.pr+=.15;news(`${S.fest.n} headlined the Spring Music Festival. You could hear it three towns away.`,'trophy')}},
+ {t:`Indie darlings ${b[0]} · ${fmt(4000)}`,fn:()=>{pay(4000);S.fest={yr:S.yr,l:2,n:b[0]};buff(4,2,'Spring festival');S.glory+=5;news(`${b[0]} played the Spring Music Festival to a packed lawn.`,'star')}},
+ {t:'Student bands only',cls:'dk',fn:()=>{S.fest={yr:S.yr,l:1,n:pick(S.stu)?`${callName(pick(S.stu))}’s band, ${b[1]}`:b[1]};buff(2,1,'Battle of the bands');news(`Battle of the bands: ${S.fest.n} took the crown.`,'star')}}]})}
+XWEEK.push(w=>{if(!S.gz||!S.gz.ed||(w===2&&S.gz.y!==S.yr)){if(S.stu.length>=15&&(w===2||!S.gz||!S.gz.ed)&&!MODAL.cur&&phase(w).sem)gzEditor()}gzIssue(w);menuTick();holTick(w)});
+/* --- visuals --- */
+const stageO=()=>S.objs.find(o=>o.t==='stage'&&!o.bt);
+const doorsFor=ts=>S.objs.filter(o=>ts.includes(o.t)&&!o.bt).map(o=>{const i=door(o);return[(i%MW)*T+8,((i/MW)|0)*T]});
+let LANT=null,LANTk='';
+function lanterns(){const k=S.objs.length+':'+S.yr;if(LANTk===k)return LANT;LANTk=k;LANT=[];const oh=S.objs.find(o=>o.t==='oldhall');const cx=oh?oh.x*T+40:0,cy=oh?oh.y*T+60:0;for(let i=0;i<MW*MH;i++){const t=S.tiles[i];if(!isPave(t))continue;const x=(i%MW)*T+8,y=((i/MW)|0)*T+4;if(Math.hypot(x-cx,y-cy)>260)continue;if(hash(i%MW,(i/MW)|0,77)<.22)LANT.push([x,y])}LANT=LANT.slice(0,80);return LANT}
+function picFree(tx,ty){for(let dx=0;dx<2;dx++)for(let dy=0;dy<4;dy++){const x=tx+dx,y=ty+dy;if(y>=MH||x>=MW)return false;const t=S.tiles[y*MW+x];if(t===9||isPave(t))return dy>0;const o=objAt(x,y);if(o&&(dy===0||DEF[o.t].cat!=='decor'))return false}return true}
+function festOn(){return S.fest&&S.fest.yr===S.yr&&S.wk===30&&(S.day||0)>=4}
+function movieOn(){const h=hourOf();return stageO()&&(S.day||0)===4&&season(S.wk)!=='winter'&&(h>=20||h<0.5)}
+XDRAW.push((L,ox,oy)=>{const w=S.wk,h=hourOf(),t=rtime/1000,lw=L.canvas.width,lh=L.canvas.height,vis=(x,y)=>x>-20&&y>-20&&x<lw+20&&y<lh+20;
+ if(w>=7&&w<=9)for(const[dx,dy]of doorsFor(['dorm','oldhall','union','dining'])){const x=Math.round(dx-ox)+9,y=Math.round(dy-oy)+5;if(!vis(x,y))continue;L.fillStyle=OUT;L.fillRect(x-1,y-4,7,6);L.fillStyle='#e8822a';L.fillRect(x,y-3,5,4);L.fillStyle='#c8601a';L.fillRect(x+2,y-3,1,4);L.fillStyle='#4a7a2a';L.fillRect(x+2,y-5,1,2);L.fillStyle='#ffd84a';L.fillRect(x+1,y-2,1,1);L.fillRect(x+3,y-2,1,1);L.fillRect(x+1,y,3,1)}
+ if(w===9&&h>=16)for(const a of WK){if(!a.sid||a.sid%3||a.swim)continue;const x=Math.round(a.x-ox),y=Math.round(a.y-oy);if(!vis(x,y))continue;const k=a.sid%9;
+   if(k===0){L.fillStyle='#1a1420';L.fillRect(x-3,y-10,7,1);L.fillRect(x-1,y-12,3,2);L.fillRect(x,y-14,1,2)}else if(k===3){L.fillStyle='rgba(244,244,250,.95)';L.fillRect(x-3,y-10,7,9);L.fillStyle='#1a1a22';L.fillRect(x-1,y-8,1,1);L.fillRect(x+1,y-8,1,1)}else{L.fillStyle='#2a2228';L.fillRect(x-3,y-11,1,2);L.fillRect(x+3,y-11,1,2)}}
+ if(S.sbf===aw()&&h>=9&&h<17&&S.speed){const cand=WK.filter(a=>a.sid&&!a.swim&&!a.sitting);if(cand.length>1&&rnd()<.25){const a=pick(cand),b=pick(cand);const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>8&&d<90){const tt=d/50;addP({x:a.x,y:a.y-6,vx:dx/tt,vy:dy/tt-40*tt/2,g:40,l:tt,c:'#ffffff',k:'sb'})}}}
+ if(w>=21&&w<=22)for(const[lx,ly]of lanterns()){const x=Math.round(lx-ox),y=Math.round(ly-oy)-12;if(!vis(x,y))continue;const s=Math.round(Math.sin(t*1.5+lx)*.6);L.fillStyle='rgba(60,40,30,.6)';L.fillRect(x-6,y-2,12,1);L.fillStyle=OUT;L.fillRect(x-2+s,y-1,5,6);L.fillStyle='#d8302a';L.fillRect(x-1+s,y,3,4);L.fillStyle='#ff6a4a';L.fillRect(x-1+s,y,1,3);L.fillStyle='#f0c040';L.fillRect(x+s,y-1,1,1);L.fillRect(x+s,y+5,1,2)}
+ if(w>=26&&w<=28&&(S.day||0)>=5&&h>=10&&h<18){let n=0;for(const o of S.objs){if(!(TREEISH[o.t]||o.t==='blossom')||o.id%4||!picFree(o.x+1,o.y+1))continue;if(++n>8)break;const x=Math.round(o.x*T+18-ox),y=Math.round((o.y+1)*T+4-oy);if(!vis(x,y))continue;for(let yy=0;yy<6;yy++)for(let xx=0;xx<11;xx++){L.fillStyle=((xx>>1)+(yy>>1))%2?'#f4f0e6':'#d8463a';L.fillRect(x+xx,y+yy,1,1)}L.fillStyle='#a87a3a';L.fillRect(x+8,y-2,3,3);const c=['#4a8ad0','#e85a7a','#5aa83a','#f0c040'];for(let k=0;k<2;k++){const px=x+2+k*4,py=y-1;L.fillStyle=SKIN[(o.id+k)%SKIN.length];L.fillRect(px,py-3,2,2);L.fillStyle=c[(o.id+k)%4];L.fillRect(px-1,py-1,4,3)}}}
+ if(S.trucks&&(S.day||0)===4&&h>=11&&h<20){const oh=S.objs.find(o=>o.t==='oldhall');if(oh){const i=door(oh),bx=(i%MW)*T-ox+24,by=((i/MW)|0)*T-oy+40;[['#e85a4a','TACOS'],['#4a8ad0','BAO'],['#f0b030','CREPE']].forEach(([c],k)=>{const x=Math.round(bx+k*22),y=Math.round(by);if(!vis(x,y))return;L.fillStyle=OUT;L.fillRect(x-1,y-11,20,12);L.fillStyle=c;L.fillRect(x,y-10,18,8);L.fillStyle='#f4f0e6';L.fillRect(x+2,y-8,9,3);L.fillStyle=sh(c,.3);for(let j=0;j<18;j+=3)L.fillRect(x+j,y-12,2,2);L.fillStyle='#1a1a22';L.fillRect(x+2,y-2,3,2);L.fillRect(x+13,y-2,3,2);L.fillStyle='#ffd84a';L.fillRect(x+14,y-8,2,2)})}}
+ const so=stageO();if(so){const sx=so.x*T-ox,sy=(so.y+2)*T-oy;
+  if(festOn()){for(let i=0;i<60;i++){const x=Math.round(sx+4+hash(i,1,55)*40),y=Math.round(sy+3+hash(i,2,55)*22),b=Math.round(Math.abs(Math.sin(t*6+i))*1.2);if(!vis(x,y))continue;L.fillStyle=SKIN[i%SKIN.length];L.fillRect(x,y-4-b,2,2);L.fillStyle=SHIRT[i%SHIRT.length];L.fillRect(x-1,y-2-b,3,3)}if(rnd()<.15)addP({x:so.x*T+10+rnd()*28,y:so.y*T+10,vx:(rnd()-.5)*6,vy:-10,g:0,l:2,c:['#ffd84a','#ff8ac8','#8ad0ff'][ri(0,2)],k:'sp'})}
+  if(movieOn()){L.fillStyle=OUT;L.fillRect(Math.round(sx+11),Math.round(sy-30),26,16);const f=Math.floor(t*2)%4;L.fillStyle=['#5a8ad0','#d0a05a','#6ab06a','#c05a6a'][f];L.fillRect(Math.round(sx+12),Math.round(sy-29),24,14);L.fillStyle='rgba(255,255,255,.4)';L.fillRect(Math.round(sx+14+f*3),Math.round(sy-26),5,6);
+   for(let i=0;i<24;i++){const x=Math.round(sx+6+hash(i,3,56)*36),y=Math.round(sy+4+hash(i,4,56)*18);if(!vis(x,y))continue;L.fillStyle=SKIN[i%SKIN.length];L.fillRect(x,y-3,2,2);L.fillStyle=SHIRT[(i+3)%SHIRT.length];L.fillRect(x-1,y-1,4,2)}}}});
+XGLOW.push((L,ox,oy,dk)=>{const w=S.wk;
+ if(w>=7&&w<=9){L.globalAlpha=dk*.5;for(const[dx,dy]of doorsFor(['dorm','oldhall','union','dining']))L.drawImage(GW,dx-ox+11-7,dy-oy+3-7,14,14)}
+ if(w>=21&&w<=22){L.globalAlpha=dk*.6;for(const[lx,ly]of lanterns())L.drawImage(GL,lx-ox-8,ly-oy-10-8,16,16)}
+ const so=stageO();if(so&&(festOn()||movieOn())){const t=rtime/1000;L.globalAlpha=dk*.7;for(let i=0;i<3;i++){const x=so.x*T-ox+10+i*14+Math.sin(t*2+i)*4;L.drawImage(i===1?GW:GL,x-14,so.y*T-oy+8,28,28)}}
+ L.globalAlpha=1});
 
 function uiWeek(){if(sheetTab)renderSheet()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;if(sheetTab===t)closeSheet();else{endMode();openSheet(t)}});
@@ -2106,7 +2200,7 @@ const TABS={
  obj(){const o=S.objs.find(o=>o.id===sel);if(!o){return['Campus','<p class="note">Nothing selected.</p>']}const d=DEF[o.t],m=1+.6*(o.l-1),up=Math.round(d.cost*.6*o.l),canUp=!d.fixed&&d.cat!=='decor'&&o.t!=='tower'&&o.l<3;
   let info='';if(o.bt)info+=`<p class="note">Under construction: ${o.bt} more week${o.bt>1?'s':''}.</p>`;
   if(d.beds)info+=mrow('Beds',Math.min(1,S.stu.length/Math.max(1,C.beds)),`${S.stu.length}/${C.beds}`,'w')+`<p class="note">This hall sleeps ${Math.round(d.beds*m)}. Campus total shown.</p>`+(typeof dormInfo==='function'&&o.t==='dorm'&&!o.bt?dormInfo(o):'');
-  if(d.meals)info+=mrow('Meals',Math.min(1,S.stu.length/Math.max(1,C.meals)),`${S.stu.length}/${C.meals}`,'w')+`<p class="note">This hall serves ${Math.round(d.meals*m)}.</p>`;
+  if(d.meals)info+=mrow('Meals',Math.min(1,S.stu.length/Math.max(1,C.meals)),`${S.stu.length}/${C.meals}`,'w')+`<p class="note">This hall serves ${Math.round(d.meals*m)}.</p>`+(o.t==='dining'&&!o.bt?menuInfo():'');
   if(d.seats)info+=mrow('Seats',Math.min(1,(C.inDept[d.dept]||0)/Math.max(1,C.seats[d.dept])),`${C.inDept[d.dept]||0}/${C.seats[d.dept]}`,'w')+`<p class="note">${DEPTS[d.dept].n} students across campus / seats. This building seats ${Math.round(d.seats*m)}.</p>`;
   if(d.sport)info+=`<p class="note">Home of ${SPORTS[d.sport].n}. ${S.teams[d.sport]?'Team founded.':'Found the team in Athletics.'}</p>`;
   if(d.fun)info+=`<p class="note">Adds fun for every student${o.t==='union'?' and sets club size':''}.</p>`;
@@ -2186,6 +2280,7 @@ const TABS={
   <h3>This year’s books</h3><div class="list">${rows.map(([k,l])=>`<div class="li" style="cursor:default"><div class="t">${l}</div><div class="v ${(led[k]||0)<0?'bad':(led[k]||0)>0?'good':''}">${fmt(led[k]||0)}</div></div>`).join('')}</div>
   <h3>Reputation ${S.rep.toFixed(2)} → ${rt.v.toFixed(2)}</h3>${Object.entries(rt.parts).map(([k,v])=>mrow(k,Math.abs(v)/({Academics:1.2,Faculty:.7,Campus:1,Glory:1.2,Culture:.3,Alumni:.8,Size:.3,Programs:.5,Honors:.15,Fame:.4,Press:.4,Endowment:.35}[k]),(v<0?'−':'+')+Math.abs(v).toFixed(2),v<0?'b':'w')).join('')}<p class="note">Reputation drifts toward its target each week. It unlocks buildings and brings applicants.</p>
   ${(S.trad||[]).length?`<h3>Traditions</h3><div class="list">${S.trad.map(x=>{const t=TRADS.find(q=>q.id===x.id);return t?`<div class="li" style="cursor:default"><div class="t">${t.n}<small>${t.d} Since Year ${x.yr}.</small></div><div class="v ${x.st==='enc'?'good':x.st==='ban'?'bad':''}">${x.st==='enc'?'Encouraged':x.st==='ban'?'Banned':'Tolerated'}</div></div>`:''}).join('')}</div>`:''}${S.cap?`<p class="note">${S.cap.open?`Time capsule opened in Year ${S.cap.open}.`:`Time capsule sealed in Year ${S.cap.yr} · opens in Year ${S.cap.yr+S.cap.len}.`}</p>`:''}
+  <h3>Student newspaper</h3><div class="row" style="gap:8px;align-items:center"><button class="btn sm gold" data-x="gz">${ic('book','sm')}Read ${esc(gzName())}</button><span class="small">${S.gz&&S.gz.ed&&stuBy(S.gz.ed)?`Editor ${esc(callName(stuBy(S.gz.ed)))} · ${GZS[S.gz.st][0]}`:'No editor yet'}</span></div>
   <h3>Alumni archive</h3><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm gold" data-a="ybs">${ic('book','sm')}Yearbooks (${(S.yb||[]).length})</button><button class="btn sm gold" data-a="ach">${ic('trophy','sm')}Achievements ${Object.keys(S.ach||{}).length}/${ACH.length}</button><button class="btn sm gold" data-a="ranks">${ic('star','sm')}Rankings</button><button class="btn sm dk" data-a="photo">${ic('camera','sm')}Photo mode</button></div>${(S.wed||[]).length?`<p class="note">${S.wed.length} alumni couple${S.wed.length>1?'s have':' has'} married on the Old Hall steps.</p>`:''}
   <h3>Bulletin</h3><div class="list">${S.news.slice(0,14).map(n=>`<div class="li" style="cursor:default">${n.i&&IC[n.i]?ic(n.i):''}<div class="t">${esc(n.t)}<small>${esc(n.d)}</small></div></div>`).join('')||'<p class="note">No news yet.</p>'}</div>
   <div class="row" style="margin-top:14px"><button class="btn dk sm" data-a="reset">Found a new university</button></div>`]}};
