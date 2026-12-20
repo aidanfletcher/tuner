@@ -46,9 +46,9 @@ img.ic.sm{width:15px;height:15px}
 @keyframes tin{from{transform:translateY(-10px);opacity:0}}
 #tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 8px);background:rgba(11,22,16,.95);border-top:1px solid var(--line);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #tabs button{border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 5px;font:500 min(11.5px,2.8vw) var(--sans);letter-spacing:.01em;white-space:nowrap;overflow:hidden;cursor:pointer;min-height:54px;border-radius:12px;transition:background .15s,color .15s}
-#tabs button img{width:24px;height:24px;image-rendering:pixelated;opacity:.8;transition:opacity .15s,transform .15s}
+#tabs button img{width:24px;height:24px;image-rendering:pixelated;opacity:.72;filter:saturate(.75);transition:opacity .15s,transform .15s}
 #tabs button.on{background:rgba(232,194,106,.13);color:var(--gold3);font-weight:600}
-#tabs button.on img{opacity:1;transform:translateY(-1px)}
+#tabs button.on img{opacity:1;filter:none;transform:translateY(-1px) scale(1.06)}
 #sheet{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 82px);max-height:min(62%,640px);z-index:4;display:flex;flex-direction:column;max-width:600px;margin:0 auto;animation:sup .22s cubic-bezier(.2,.8,.2,1);overflow:hidden}
 @keyframes sup{from{transform:translateY(24px);opacity:0}}
 #sheet[hidden],#modal[hidden],#bbar[hidden],#photo[hidden]{display:none}
@@ -165,6 +165,19 @@ body.photo #hud,body.photo #tabs,body.photo #sheet,body.photo #toasts,body.photo
 .pal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}.pal button{aspect-ratio:1;border:0;border-radius:8px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}.pal button.on{box-shadow:0 0 0 2px #0f1d15,0 0 0 4px var(--gold)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{border:1px solid var(--line2);background:var(--surf);color:var(--parch);border-radius:999px;padding:6px 12px;font:500 12.5px var(--sans);cursor:pointer;text-align:left}.chips button small{display:block;color:var(--mut);font-size:10.5px;font-weight:400}.chips button.on{border-color:var(--gold);color:var(--gold3)}
 .idcard{display:flex;gap:14px;align-items:center}.idcard img{width:58px;height:68px;image-rendering:pixelated;flex:none}
+.ttl{cursor:pointer}#date{overflow:hidden;text-overflow:ellipsis}#date b{color:var(--parch);font-weight:600}
+.calnav{display:flex;align-items:center;gap:8px;margin:2px 0 10px}.calnav>div{flex:1;text-align:center;line-height:1.2}.calnav b{font:600 17px var(--serif);color:var(--gold3)}.calnav small{display:block;font-size:11.5px;color:var(--mut)}
+.cal{display:grid;grid-template-columns:28px repeat(7,minmax(0,1fr));gap:3px}.cal .ch{font-size:11px;font-weight:600;color:var(--mut);text-align:center}.cal .cw{font-size:10px;color:var(--mut);align-self:center;font-variant-numeric:tabular-nums}
+.cd{position:relative;height:26px;border-radius:6px;background:var(--surf);display:grid;place-items:center}.cd.we{background:#16291f}.cd.past{opacity:.45}.cd.today{box-shadow:0 0 0 2px var(--gold);opacity:1}
+.cd img{width:14px;height:14px;image-rendering:pixelated}.cd u{position:absolute;left:3px;right:3px;bottom:2px;height:2px;border-radius:2px}.cd i{position:absolute;top:0;right:2px;font:700 8.5px var(--sans);font-style:normal;color:var(--gold3)}
+.calk{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:8px;font-size:11px;color:var(--mut)}.calk span{display:flex;align-items:center;gap:4px}.calk u{width:10px;height:4px;border-radius:2px}
+.calli u{width:4px;align-self:stretch;border-radius:2px;flex:none}.calli.past{opacity:.5}.calli.today{border-color:var(--gold)}
+.wkg{display:grid;grid-template-columns:24px repeat(5,minmax(0,1fr));grid-template-rows:auto 150px;gap:2px 3px;position:relative}.wkg>span{font-size:10.5px;font-weight:600;color:var(--mut);text-align:center}.wkg>span.td{color:var(--gold3)}
+.wkg .hrs{position:relative;grid-row:2;grid-column:1}.wkg .hrs i{position:absolute;right:2px;font:500 9px var(--sans);font-style:normal;color:var(--mut);transform:translateY(-50%)}
+.wkg .col{position:relative;grid-row:2;background:var(--surf);border-radius:6px;overflow:hidden}.wkg .col.td{box-shadow:inset 0 0 0 1px var(--line)}
+.wkg .col b{position:absolute;left:2px;right:2px;border-radius:4px;font:700 8.5px var(--sans);color:#14201a;display:grid;place-items:center;overflow:hidden}.wkg .col b.on{box-shadow:0 0 0 2px #fff}
+.wkg .col em{position:absolute;left:0;right:0;height:2px;background:#ff6a5a;box-shadow:0 0 4px #ff6a5a}
+.ttd{width:8px;height:28px;border-radius:3px;flex:none}.ttr.on{border-color:var(--gold)}
 @media (min-width:700px){#sheet,#bbar{left:50%;right:auto;width:600px;transform:translateX(-50%)}#sheet{animation:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -199,13 +212,13 @@ body.photo #hud,body.photo #tabs,body.photo #sheet,body.photo #toasts,body.photo
  <div class="shb" id="shB"></div>
 </section>
 <nav id="tabs">
- <button data-tab="build"><img data-ic="hammer" alt="">Build</button>
- <button data-tab="students"><img data-ic="cap" alt="">Students</button>
- <button data-tab="programs"><img data-ic="star" alt="">Programs</button>
- <button data-tab="sports"><img data-ic="ball" alt="">Sports</button>
- <button data-tab="clubs"><img data-ic="flag" alt="">Clubs</button>
- <button data-tab="research"><img data-ic="flask" alt="">Research</button>
- <button data-tab="office"><img data-ic="ledger" alt="">Office</button>
+ <button data-tab="build"><img alt="">Build</button>
+ <button data-tab="students"><img alt="">Students</button>
+ <button data-tab="programs"><img alt="">Programs</button>
+ <button data-tab="sports"><img alt="">Sports</button>
+ <button data-tab="clubs"><img alt="">Clubs</button>
+ <button data-tab="research"><img alt="">Research</button>
+ <button data-tab="office"><img alt="">Office</button>
 </nav>
 <div id="modal" hidden><div class="mbox felt" id="mbox"></div></div>
 </div>
@@ -535,7 +548,7 @@ function weekTick(){
   if(ph.sem)s.lp+=(C.q[s.m]??.2)*(.55+s.sm/110)*(.75+rnd()*.5)*(.75+.25*s.h/100)*(s.team?.96:1)*(s.rv?1.04:1)*(s.pt?.98:1)*lpm;
   if(s.h<22&&rnd()<.04)gone.push(s)}
  if(gone.length){for(const s of gone)if(s.fav)toast(`★ ${callName(s)} dropped out.`,'heart');removeStu(gone);news(gone.length===1?`${gone[0].n} dropped out, unhappy with campus life.`:`${gone.length} unhappy students dropped out.`,'heart')}
- if(ph.sem)playGames(ph);
+
  if(ph.sem&&ph.wk===12)clubComps(ph);
  if(ph.sem&&ph.wk===14)clubNationals(ph);
  if(S.res.cur){const id=S.res.cur,r=RES[id];S.res.p[id]=(S.res.p[id]||0)+C.rp;if(S.res.p[id]>=r.cost){S.res.done[id]=1;S.res.cur=null;delete S.res.p[id];C=stats();news(`Research complete: ${r.n}!`,'flask');
@@ -1412,7 +1425,7 @@ function door(o){const d=dimOf(o);let x=o.x+Math.floor(d.w/2),y=o.y+d.h;if(y>=MH
 function bldOf(types){return S.objs.filter(o=>types.includes(o.t)&&!o.bt)}
 function spawnWalker(){const h=hourOf();if(!S.stu.length)return;
  const dorms=bldOf(['dorm']),acad=S.objs.filter(o=>DEF[o.t].cat==='acad'&&!o.bt),parks=S.objs.filter(o=>DEF[o.t].park>=.5||(TREEISH[o.t]&&o.id%4===0)),food=bldOf(['dining']),fun=bldOf(['library','union','gym','pool','field','stadium','fountain','oldhall']),gate=(MH-4)*MW+(rnd()<.5?OX+11:OX+12);
- const D=a=>a.length?door(pick(a)):gate;let A,B;
+ const D=a=>a.length?door(pick(a)):gate;let A,B;if(((S.day||0)>=5||!phase(S.wk).sem)&&fun.length)acad.splice(0,acad.length,...fun);
  if(h<6||h>=23){if(rnd()<.7)return;A=D(fun);B=D(dorms)}
  else if(h<11){A=rnd()<.6?D(dorms):gate;B=D(acad)}
  else if(h<13.5){A=D(acad);B=food.length?D(food):D(fun)}
@@ -1426,7 +1439,8 @@ function spawnWalker(){const h=hourOf();if(!S.stu.length)return;
  else if(S.prot&&S.prot.wk===S.wk&&S.prot.yr===S.yr&&h>=9&&h<19&&rnd()<.45){const oh=S.objs.find(o=>o.t==='oldhall');if(oh){B=door(oh);sign=1}}
  const pk=S.wx==='heat'?S.objs.filter(o=>(o.t==='pond'||o.t==='fountain')&&!o.bt):[],parks2=pk.length?pk:parks;
  let sit=0;if(!wet()&&S.wx!=='snow'&&h>=8&&h<19&&parks2.length&&rnd()<(pk.length?.45:.28)){const po=pick(parks2),dd=DEF[po.t];A=rnd()<.5?D(acad):D(dorms.length?dorms:acad);B=dd.walk?po.y*MW+po.x:door(po);sit=5+rnd()*9}
- if(A===B)return;const p=findPath(A,B);if(!p||p.length<2)return;const s=pick(S.stu);
+ let ps=null;{const dd=S.day||0;if(phase(S.wk).sem&&dd<5&&h>=8&&h<17&&!hgm&&rnd()<.6)for(let k=0;k<30;k++){const c=pick(S.stu),n=nextCls(c,h,dd);if(n&&n.h-h<.6&&n.h-h>-.1){const bo=S.objs.find(o=>o.id===n.b);if(bo){ps=c;B=door(bo);if(A===B)A=D(dorms);sit=0;sign=0}break}}}
+ if(A===B)return;const p=findPath(A,B);if(!p||p.length<2)return;const s=ps||pick(S.stu);
  WK.push({id:++wkId,sid:s.id,p,i:0,f:0,x:-99,y:-99,sp:14+rnd()*6,lx:Math.round((rnd()-.5)*8),ly:Math.round((rnd()-.5)*4),px:0,py:0,dist:rnd()*14,age:0,left:9,dir:0,slow:0,ds:A!==gate,de:B!==gate&&!sit,sit,bk:rnd()<.7,sign,
   spr:walkSheet(SKIN[s.sk],HAIR[s.hc],s.team?pc():SHIRT[s.sc],pick(PANTS),s.hs===1||s.hs===2)})}
 let wkId=0;
@@ -1509,11 +1523,11 @@ function winLit(o,i,h){if(o.bt)return false;const hi=S.wk*24+Math.floor(h);const
  const ev=h>=17&&h<24,late=h<2,deep=h>=2&&h<6;
  if(t==='dorm')p=ev?.75:late?.45:deep?.12:.2;else if(t==='library')p=ev?.75:late?.35:.05;else if(t==='dining')p=h>=17&&h<21?.9:.08;else if(t==='union')p=ev?.8:.1;else if(t==='gym'||t==='pool')p=h>=17&&h<22?.85:.05;else if(t==='oldhall')p=h>=17&&h<20?.6:.12;else if(t==='tower')p=.9;else p=h>=17&&h<21?.55:h>=21&&h<23?.25:.05;
  return r<p}
-function homeGame(){const ph=phase(S.wk);if(!ph.sem)return null;const h=hourOf();if(h<13||h>21.5)return null;for(const id in S.teams){const tm=S.teams[id];if(SPORTS[id].sem!==ph.k)continue;const g=tm.games&&tm.games.find(g=>g.w===S.wk&&g.h);if(g)return id}return null}
+function homeGame(){const ph=phase(S.wk);if(!ph.sem||(S.day||0)!==5)return null;const h=hourOf();if(h<10||h>22)return null;for(const id in S.teams){const tm=S.teams[id];if(SPORTS[id].sem!==ph.k)continue;const g=tm.games&&tm.games.find(g=>g.w===S.wk&&g.h);if(g)return id}return null}
 function frame(ts){
  const dt0=Math.min(.05,(ts-last)/1000||0);last=ts;rtime=ts;const dt=S&&S.speed===0&&!PHOTO.on?0:dt0;perf+=dt*1000;
  if(S){
-  if(!MODAL.cur&&S.speed>0){S.t+=dt*S.speed/WEEK_SEC;if(S.t>=1){S.t-=1;weekTick()}}
+  if(!MODAL.cur&&S.speed>0){S.t+=dt*S.speed/DAY_SEC;if(S.t>=1){S.t-=1;S.day=(S.day||0)+1;if(S.day>=7){S.day=0;weekTick()}else dayTick()}}
   if(!mapDirty&&GROUND&&GSEA===season(S.wk)&&TDIRTY.size){if(!patchGround())mapDirty=true;else{occ();buildWalk()}TDIRTY.clear()}
   if(mapDirty||!GROUND||GSEA!==season(S.wk)){if(GSEA!==season(S.wk)){for(const k in THUMB)delete THUMB[k]}renderGround();occ();buildWalk();mapDirty=false;if(sheetTab==='build')renderSheet()}
   try{draw(dt)}catch(e){console.error(e)}
@@ -1541,7 +1555,7 @@ function draw(dt){
   if(it.w){drawWalker(L,it.w,ox,oy);continue}
   if(it.dog){drawDog(it.dog,ox,oy);continue}
   const sx=it.sx-ox,sy=it.sy-oy,r=it.r;
-  if(it.o&&it.o.bt>0){const o=it.o,tot=o.bt0||1,p=clamp((tot-o.bt+S.t)/tot,.05,1),hh=Math.round(r.c.height*p);
+  if(it.o&&it.o.bt>0){const o=it.o,tot=o.bt0||1,p=clamp((tot-o.bt+((S.day||0)+S.t)/7)/tot,.05,1),hh=Math.round(r.c.height*p);
    L.drawImage(r.c,0,r.c.height-hh,r.c.width,hh,sx,sy+r.c.height-hh,r.c.width,hh);
    L.fillStyle='#8a6a3a';for(let x=sx+3;x<sx+r.c.width-2;x+=7)L.fillRect(x,sy+r.c.height-hh-4,1,hh+2);for(let y=sy+r.c.height-3;y>sy+r.c.height-hh-4;y-=7)L.fillRect(sx+2,y,r.c.width-4,1);
    L.fillStyle='#e8b830';const cx=sx+r.c.width-8;L.fillRect(cx,sy+r.c.height-hh-26,2,hh+24);L.fillRect(cx-20,sy+r.c.height-hh-26,28,2);L.fillRect(cx-18,sy+r.c.height-hh-24,1,6+Math.sin(perf/600)*2);
@@ -1582,7 +1596,7 @@ function wxOverlay(dt,lw,lh,ox,oy){const w=S.wx;
  if(w==='rain'||w==='storm'||w==='heat'){L.globalCompositeOperation='multiply';L.fillStyle=w==='heat'?'#fff0d6':w==='storm'?'#a0a8bc':'#bcc4d4';L.fillRect(0,0,lw,lh);L.globalCompositeOperation='source-over'}
  if(w==='fog'){for(let i=0;i<7;i++){const fx=((perf*.006+i*230)%(MW*T+320))-160-ox,fy=(i*137+40)%(MH*T)-oy;L.drawImage(FOGS,fx,fy,320,160)}L.globalAlpha=.18;L.fillStyle='#e4e8ee';L.fillRect(0,0,lw,lh);L.globalAlpha=1}
  if(w==='storm'&&dt>0&&rnd()<dt*.07)flash=1;if(flash>0)flash=Math.max(0,flash-dt*3.5);
- const h=hourOf();if(dt>0&&(h>=19.8||h<.5))for(const f of S.fx)if(f.wk===S.wk&&f.yr===S.yr&&rnd()<dt*1.3){const o=S.objs.find(q=>q.id===f.id);if(o){const d=dimOf(o);fwBurst((o.x+d.w/2)*T+(rnd()-.5)*70,(o.y)*T-30-rnd()*50)}}}
+ const h=hourOf();if(dt>0&&(h>=19.8||h<.5)&&(S.day||0)>=4)for(const f of S.fx)if(f.wk===S.wk&&f.yr===S.yr&&rnd()<dt*1.3){const o=S.objs.find(q=>q.id===f.id);if(o){const d=dimOf(o);fwBurst((o.x+d.w/2)*T+(rnd()-.5)*70,(o.y)*T-30-rnd()*50)}}}
 function drawGame(r,sx,sy){const[a,b,c,d]=r.fld,w=c-a,h=d-b,t=perf/1000;const bx=a+w/2+Math.sin(t*.9)*w*.35,by=b+h/2+Math.sin(t*1.3)*h*.3;
  for(let i=0;i<10;i++){const team=i<5,px=a+w*(.15+.7*frac(hash(i,1,9)+Math.sin(t*.7+i)*.08))*.5+(team?0:w*.5)+(bx-(a+w/2))*.4,py=b+h*(.1+.8*hash(i,2,9))+Math.sin(t*1.1+i*2)*3;
   L.fillStyle='rgba(0,0,0,.3)';L.fillRect(sx+px-1,sy+py+2,3,1);L.fillStyle=team?pc():'#e8e8e8';L.fillRect(sx+px-1,sy+py-1,2,2);L.fillStyle=team?scc():'#3a5a9a';L.fillRect(sx+px-1,sy+py+1,2,1);L.fillStyle='#e8b894';L.fillRect(sx+px-1,sy+py-2,2,1)}
@@ -1630,11 +1644,89 @@ function nextModal(){const m=MODAL.q.shift();MODAL.cur=m||null;const el=$('#moda
 $('#mbox').addEventListener('click',e=>{const b=e.target.closest('[data-mi]');if(!b||!MODAL.cur)return;const m=MODAL.cur,c=(m.choices||[{}])[+b.dataset.mi];if(c&&c.keep){c.fn&&c.fn();return}MODAL.cur=null;c&&c.fn&&c.fn();dirty=true;if(!MODAL.cur)nextModal();uiWeek()});
 function toast(t,i){if(i==='trophy')sfx('fanfare');const el=document.createElement('div');el.className='toast';el.innerHTML=`${i&&IC[i]?ic(i):''}<span>${esc(t)}</span>`;numify(el);const box=$('#toasts');box.prepend(el);while(box.children.length>(sheetTab?1:3))box.lastChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),450)},3600)}
 let hudLast=0;
-function hudTick(ts){if(ts-hudLast<250)return;hudLast=ts;$('#hMoney').textContent=fmtK(S.money);$('#hMoney').style.color=S.money<0?'#ff8a6a':'';$('#hStu').textContent=S.stu.length;$('#hGlory').textContent=Math.round(S.glory);$('#date').textContent=dateStr()+(S.wx&&S.wx!=='clear'?' · '+WXN[S.wx]:'');
+function hudTick(ts){if(ts-hudLast<250)return;hudLast=ts;$('#hMoney').textContent=fmtK(S.money);$('#hMoney').style.color=S.money<0?'#ff8a6a':'';$('#hStu').textContent=S.stu.length;$('#hGlory').textContent=Math.round(S.glory);$('#date').innerHTML=`<b>${clockStr()}</b> · ${(p=>`${p.n} wk ${p.wk} · Year ${S.yr}`)(phase(S.wk))}`;
  const r=Math.round(S.rep*2)/2;let h='';for(let i=1;i<=5;i++)h+=`<img src="${r>=i?IC.star:r>=i-.5?IC.star:IC.staroff}" class="${r>=i||r>=i-.5?'':'off'}" style="${r>=i-.5&&r<i?'clip-path:inset(0 50% 0 0)':''}" alt="">`;const hr=$('#hRep');if(hr.dataset.v!==String(r)){hr.innerHTML=h+`<span class="num" style="margin-left:4px">${S.rep.toFixed(1)}</span>`;hr.dataset.v=r}
- for(const i of[0,1,2])$('#sp'+i).classList.toggle('on',(i===0&&S.speed===0)||(i===1&&S.speed===1)||(i===2&&S.speed>1));$('#sp2').innerHTML=S.speed===4?'4×':S.speed===2?'2×':`<img class="ic" src="${IC.fast}" alt="">`}
+ for(const i of[0,1,2])$('#sp'+i).classList.toggle('on',(i===0&&S.speed===0)||(i===1&&S.speed===1)||(i===2&&S.speed>1));$('#sp2').innerHTML=S.speed>1?S.speed+'×':`<img class="ic" src="${IC.fast}" alt="">`}
 $('#snd').onclick=()=>{const m=(AU.mode+1)%3;auMode(m);toast(m===0?'Music and sound on.':m===1?'Sound effects only.':'Sound off.',m===2?'mute':'snd')};
-$('#sp0').onclick=()=>{S.speed=0};$('#sp1').onclick=()=>{S.speed=1};$('#sp2').onclick=()=>{S.speed=S.speed===2?4:2};
+$('#sp0').onclick=()=>{S.speed=0};$('#sp1').onclick=()=>{S.speed=1};$('#sp2').onclick=()=>{S.speed=S.speed===2?4:S.speed===4?8:2};document.querySelector('.ttl').onclick=()=>{if(S&&!MODAL.cur)calModal()};
+/* ================= clock, timetables & calendar ================= */
+const DAY_SEC=6,DAYN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DAYF=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const fmtH=h=>{h=((h%24)+24)%24;let H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){H=(H+1)%24;M=0}const ap=H<12?'AM':'PM',h12=H%12||12;return`${h12}:${String(M).padStart(2,'0')} ${ap}`};
+function clockStr(){const h=hourOf(),r=Math.floor(h*6)/6;return`${DAYN[S.day||0]} ${fmtH(r)}`}
+const DCODE={hum:'HUM',sci:'SCI',art:'ART',eng:'ENG',his:'HIS',lit:'LIT',phi:'PHI',mus:'MUS',bus:'BUS',law:'LAW',cs:'CS',med:'MED'};
+const COURSES={hum:['Great Ideas','Ethics & Society','Rhetoric','World Cultures','Myth & Meaning','Humanities Seminar'],sci:['General Chemistry','Physics I','Cell Biology','Lab Methods','Astronomy','Ecology'],art:['Drawing Studio','Colour Theory','Sculpture','Art History','Printmaking','Digital Media'],eng:['Statics','Circuits','Thermodynamics','Materials','Design Studio','Fluid Mechanics'],his:['World History','Ancient Rome','Modern Europe','The Americas','Revolutions','Historiography'],lit:['Shakespeare','The Novel','Poetry Workshop','World Literature','Creative Writing','Literary Theory'],phi:['Logic','Ethics','Philosophy of Mind','Ancient Philosophy','Existentialism','Epistemology'],mus:['Music Theory','Ear Training','Orchestra','Composition','Music History','Conducting'],bus:['Accounting','Microeconomics','Marketing','Finance','Management','Entrepreneurship'],law:['Constitutional Law','Contracts','Torts','Criminal Law','Moot Court','Legal Writing'],cs:['Programming I','Data Structures','Algorithms','Databases','Machine Learning','Operating Systems'],med:['Anatomy','Physiology','Biochemistry','Pharmacology','Clinical Skills','Neuroscience']};
+const SLOTS=[[[0,2,4],9,50],[[0,2,4],10,50],[[0,2,4],11,50],[[0,2,4],13,50],[[0,2,4],14,50],[[1,3],9.5,75],[[1,3],11,75],[[1,3],14,75],[[1,3],15.5,75],[[0,2],15.5,75]];
+const TTC=new Map();
+function semIdx(){const ph=phase(S.wk);return ph.sem?S.yr*2+(ph.k==='spring'?1:0):-1}
+function deptBlds(){const m={};for(const o of S.objs){const d=DEF[o.t];if(d.seats&&d.dept&&!o.bt)(m[d.dept]=m[d.dept]||[]).push(o)}return m}
+function tt(s){const si=semIdx();if(si<0)return[];const key=s.id+':'+si+':'+S.objs.length;let r=TTC.get(key);if(r)return r;if(TTC.size>3000)TTC.clear();
+ const R=k=>hash(s.id*31+k*7919,si*131+k*17,k*977+31),DB=deptBlds(),avail=Object.keys(DB),oh=S.objs.find(o=>o.t==='oldhall'),acad=S.objs.filter(o=>DEF[o.t].cat==='acad'&&!o.bt);
+ const yr=clamp(Math.floor((s.cr||0)/30)+1,1,4),n=yr===4?3:4,slots=shuffle(SLOTS.map((x,i)=>i)).sort((a,b)=>R(40+a)-R(40+b)).slice(0,n);
+ const major=s.m&&COURSES[s.m]?s.m:'hum';r=[];const used={};
+ for(let k=0;k<n;k++){let dp=k<2?major:(avail.length?avail[Math.floor(R(10+k)*avail.length)]:'hum');if(!COURSES[dp])dp='hum';
+  let ti=Math.floor(R(20+k)*6);while(used[dp+ti])ti=(ti+1)%6;used[dp+ti]=1;
+  const bl=DB[dp]&&DB[dp].length?DB[dp][Math.floor(R(30+k)*DB[dp].length)]:(acad.length?acad[Math.floor(R(30+k)*acad.length)]:oh);
+  const [d,h,l]=SLOTS[slots[k]];r.push({code:`${DCODE[dp]} ${yr}${String(1+ti).padStart(2,'0')}`,n:COURSES[dp][ti],dp,d,h,l,b:bl?bl.id:0,days:d.length===3?'MWF':d.length===2?(d[0]===1?'TTh':'MW'):DAYN[d[0]]})}
+ r.sort((a,b)=>a.h-b.h);TTC.set(key,r);return r}
+function classNow(s,h=hourOf(),d=S.day||0){for(const c of tt(s))if(c.d.includes(d)&&h>=c.h&&h<c.h+c.l/60)return c;return null}
+function nextCls(s,h=hourOf(),d=S.day||0){let best=null;for(const c of tt(s))if(c.d.includes(d)&&c.h+c.l/60>h&&(!best||c.h<best.h))best=c;return best}
+function bName(id){const o=S.objs.find(q=>q.id===id);return o?(o.nm||DEF[o.t].n):'Old Hall'}
+function stuNow(s){const ph=phase(S.wk),h=hourOf(),d=S.day||0;if(!ph.sem)return`On ${ph.n.toLowerCase()}`;
+ if(h<7||h>=23.5)return'Asleep';const c=classNow(s);if(c)return`In ${c.code} at ${bName(c.b)}`;
+ if(d>=5)return h<10?'Sleeping in':s.team&&d===5&&h<18?'Game day':'Enjoying the weekend';
+ const nx=nextCls(s);if(h>=12&&h<13.5)return nx?`At lunch · ${nx.code} at ${fmtH(nx.h)}`:'At lunch';
+ return nx?`Free until ${nx.code} at ${fmtH(nx.h)}`:'Done with classes for today'}
+function ttHTML(s){const ph=phase(S.wk);if(!ph.sem)return`<h4>Classes</h4><p class="note" style="margin-top:0">No classes during ${esc(ph.n.toLowerCase())}. <b class="hl">${esc(stuNow(s))}</b>.</p>`;
+ const T=tt(s),now=classNow(s),CC=['#5aa0d8','#e8b84e','#8ed06a','#e07aa0'],d=S.day||0,h=hourOf();
+ const grid=`<div class="wkg"><span></span>${DAYN.slice(0,5).map((n,i)=>`<span class="${i===d?'td':''}">${n}</span>`).join('')}<div class="hrs">${[8,10,12,14,16].map(x=>`<i style="top:${(x-8)/10*100}%">${x>12?x-12:x}${x>=12?'p':'a'}</i>`).join('')}</div>${[0,1,2,3,4].map(i=>`<div class="col ${i===d?'td':''}">${T.map((c,k)=>c.d.includes(i)?`<b style="top:${(c.h-8)/10*100}%;height:${c.l/60/10*100}%;background:${CC[k%4]}" class="${now===c&&i===d?'on':''}">${c.code.split(' ')[0]}</b>`:'').join('')}${i===d&&h>=8&&h<18?`<em style="top:${(h-8)/10*100}%"></em>`:''}</div>`).join('')}</div>`;
+ return`<h4>This term’s classes</h4><p class="note" style="margin-top:0">Right now: <b class="hl">${esc(stuNow(s))}</b></p>${grid}<div class="list" style="margin-top:8px">${T.map((c,k)=>`<div class="li ttr ${now===c?'on':''}" style="cursor:default"><i class="ttd" style="background:${CC[k%4]}"></i><div class="t">${c.code} · ${esc(c.n)}<small>${c.days} ${fmtH(c.h)}–${fmtH(c.h+c.l/60)} · ${esc(bName(c.b))}</small></div>${now===c?'<div class="v hl">Now</div>':''}</div>`).join('')}</div>`}
+/* calendar events for the current academic year */
+const TERMS=[['Fall',0,15],['Winter Break',15,18],['Spring',18,33],['Summer',33,42]];
+const EVK={big:'#f2c95a',exam:'#ff8a7a',term:'#6aaee8',game:'#8ed06a',rival:'#e0544a',club:'#c08ae8',sport:'#f0a040'};
+function calEvents(){const E=[],add=(w,d,n,ic,k,td)=>E.push({w,d,n,ic,k,td});
+ add(0,0,`Year ${S.yr} begins · fall classes start`,'cap','term');add(5,5,'Homecoming','flag','big',1);add(11,5,'Club tournaments','flag','club',1);
+ add(13,0,'Fall finals begin','book','exam',1);add(14,4,'Last day of fall term','book','exam');add(15,0,'Winter break begins','star','term');add(16,4,'Winter Carnival','star','big',1);
+ add(18,0,'Spring classes start','cap','term');add(26,4,'Spring Formal','heart','big',1);add(29,5,'Club tournaments','flag','club',1);
+ add(31,0,'Spring finals begin','book','exam',1);add(32,4,'Last day of spring term','book','exam');add(32,6,'Commencement','cap','big',1);add(33,0,'Summer break · admissions','cap','term');
+ const tms=Object.keys(S.teams||{});for(const k of ['fall','spring']){if(tms.some(id=>SPORTS[id].sem===k)){const b=semStart(k);add(b+13,5,'Conference finals','trophy','sport');add(b+14,5,'National championships','trophy','sport')}}
+ for(const id of tms){const tm=S.teams[id];for(const g of tm.games||[]){const rv=S.riv&&g.o===S.riv.i;add(g.w,5,`${SPORTS[id].n} ${g.h?'vs':'at'} ${RIVALS[g.o]}${g.r?` · ${g.r[0]}–${g.r[1]}`:''}`,'ball',rv?'rival':'game',g.h&&!g.r?1:0)}}
+ return E.sort((a,b)=>a.w*7+a.d-(b.w*7+b.d))}
+const daysTo=e=>e.w*7+e.d-(S.wk*7+(S.day||0));
+function whenStr(n){return n===0?'Today':n===1?'Tomorrow':n<0?'Done':n<7?`in ${n} days`:`in ${Math.round(n/7)} wk${Math.round(n/7)>1?'s':''}`}
+function calHTML(ti){const[tn,w0,w1]=TERMS[ti],E=calEvents(),byDay={};for(const e of E)(byDay[e.w*7+e.d]=byDay[e.w*7+e.d]||[]).push(e);const now=S.wk*7+(S.day||0);
+ let g=`<div class="calnav"><button class="btn sm dk" data-cal="${(ti+3)%4}" aria-label="Previous term">‹</button><div><b>${tn}</b><small>Year ${S.yr} · ${w1-w0} weeks</small></div><button class="btn sm dk" data-cal="${(ti+1)%4}" aria-label="Next term">›</button></div><div class="cal"><span></span>${DAYN.map(d=>`<span class="ch">${d[0]}</span>`).join('')}`;
+ for(let w=w0;w<w1;w++){g+=`<span class="cw">W${w-w0+1}</span>`;for(let d=0;d<7;d++){const k=w*7+d,ev=byDay[k]||[],cls=['cd'];if(k<now)cls.push('past');if(k===now)cls.push('today');if(d>=5)cls.push('we');
+  g+=`<div class="${cls.join(' ')}" ${ev.length?`title="${esc(ev.map(e=>e.n).join(' · '))}"`:''}>${ev.length?`<img src="${IC[ev[0].ic]}" alt="">${ev.length>1?`<i>${ev.length}</i>`:''}<u style="background:${EVK[ev[0].k]}"></u>`:''}</div>`}}
+ g+=`</div><div class="calk">${[['big','Campus events'],['exam','Finals'],['term','Term dates'],['game','Games'],['rival','Rivalry'],['sport','Championships'],['club','Clubs']].map(([k,l])=>`<span><u style="background:${EVK[k]}"></u>${l}</span>`).join('')}</div>`;
+ const L=E.filter(e=>e.w>=w0&&e.w<w1);g+=`<div class="list" style="margin-top:10px">${L.map(e=>{const n=daysTo(e);return`<div class="li calli ${n<0?'past':''} ${n===0?'today':''}" style="cursor:default"><u style="background:${EVK[e.k]}"></u><img class="ic" src="${IC[e.ic]}" alt=""><div class="t">${esc(e.n)}<small>${DAYF[e.d]} · Week ${e.w-w0+1}</small></div><div class="v">${whenStr(n)}</div></div>`}).join('')||'<p class="note">Nothing scheduled.</p>'}</div>`;return g}
+function calModal(){if(!S)return;const ti=Math.max(0,TERMS.findIndex(t=>S.wk>=t[1]&&S.wk<t[2]));
+ modal({title:'Academic Calendar',body:`<p class="small" style="text-align:center;margin:0 0 6px">${DAYF[S.day||0]}, ${fmtH(Math.floor(hourOf()*6)/6)} · ${esc(dateStr())}${S.wx&&S.wx!=='clear'?' · '+WXN[S.wx]:''}</p><div id="calB">${calHTML(ti)}</div>`,onShow:()=>{$('#calB').onclick=e=>{const b=e.target.closest('[data-cal]');if(b){$('#calB').innerHTML=calHTML(+b.dataset.cal);numify($('#calB'))}}},choices:[{t:'Close',cls:'gold'}]})}
+function dayTick(){const ph=phase(S.wk);if((S.day||0)===6&&ph.sem)playGames(ph);
+ for(const e of calEvents())if(e.td&&e.w===S.wk&&e.d===(S.day||0))toast(`Today: ${e.n}`,e.ic);
+ if(ph.sem&&(S.day||0)===0)sfx&&sfx('bell');dirty=true;if(sheetTab==='office'||sheetTab==='sports')renderSheet()}
+/* ---- bottom-tab icons (24×24, drawn in code) ---- */
+function rrect(pb,cx,cy,w,h,a,fn){const ca=Math.cos(a),sa=Math.sin(a),R=Math.ceil(Math.hypot(w,h)/2)+1;for(let y=Math.floor(cy-R);y<=cy+R;y++)for(let x=Math.floor(cx-R);x<=cx+R;x++){const dx=x+.5-cx,dy=y+.5-cy,u=dx*ca+dy*sa,v=-dx*sa+dy*ca;if(Math.abs(u)<=w/2&&Math.abs(v)<=h/2){const c=fn(u/(w/2),v/(h/2),x,y);if(c)pb.s(x,y,c)}}}
+function tabIcons(){const O='#1a1220',mk=f=>{const pb=new PB(24,24);f(pb);pb.outline(O);return pb.cv().toDataURL()},I={};
+ I.build=mk(pb=>{rrect(pb,14.2,14.6,4,17,-Math.PI/4,(u,v)=>v>.62?(u<-.2?'#e0705a':'#b8402f'):u<-.35?'#dca066':u>.4?'#7a4e24':'#b07a3e');
+  rrect(pb,7.6,7.8,15,7,-Math.PI/4,(u,v)=>Math.abs(u)>.78?(v<0?'#9aa2ae':'#5a616e'):v<-.45?'#f2f5f8':v<0?'#c4cbd4':v<.5?'#9aa2ae':'#6a7280');pb.s(6,6,'#ffffff')});
+ I.students=mk(pb=>{pb.el(12,15,6,4.2,(nx,ny)=>ny<-.2?null:nx<-.4?'#3a4e80':nx>.45?'#1a2440':'#26355e');pb.r(6,11,12,4,'#26355e');pb.r(6,11,3,4,'#3a4e80');pb.r(15,11,3,4,'#1a2440');
+  for(let y=0;y<24;y++)for(let x=0;x<24;x++){const d=Math.abs(x+.5-12)/10.5+Math.abs(y+.5-9)/5;if(d<=1)pb.s(x,y,d>.82?(y<9?'#5a72b0':'#18213c'):y<8?'#3f5694':'#2c3e6c')}
+  pb.s(11,8,'#f4d27a');pb.s(12,8,'#f4d27a');for(let x=13;x<20;x++)pb.s(x,9,'#e8b840');for(let y=9;y<17;y++)pb.s(19,y,'#e8b840');pb.r(18,16,3,4,'#f2c95a');pb.s(20,17,'#b8862e');pb.s(20,18,'#b8862e');pb.s(18,16,'#fff0b0')});
+ I.programs=mk(pb=>{for(const [x0,dx] of [[9,-1],[15,1]])for(let y=14;y<23;y++){const xx=x0+dx*Math.round((y-14)*.45);for(let k=0;k<3;k++)if(!(y===22&&k===1))pb.s(xx+k-1,y,k===0?'#d8505a':k===2?'#7a1c24':'#a8303a')}
+  pb.el(12,10,8.6,8.6,(nx,ny,d,x,y)=>{const a=Math.atan2(ny,nx),r=Math.sqrt(d);if(r>.86+Math.sin(a*8)*.12)return null;return r>.62?(nx+ny<-.2?'#f8dc80':nx+ny>.4?'#b8862e':'#e8b840'):nx+ny<-.3?'#fff0b0':'#f2c95a'});
+  const st=['..k..','.kyk.','kyyyk','.kyk.','k.k.k'];for(let y=0;y<5;y++)for(let x=0;x<5;x++){const c=st[y][x];if(c!=='.')pb.s(10+x,8+y,c==='k'?'#a8303a':'#c8404a')}});
+ I.sports=mk(pb=>{pb.el(12,12,9.6,9.6,(nx,ny,d)=>{const l=-nx*.5-ny*.7+(1-d)*.4;return l>.45?'#ffffff':l>0?'#e6e9ee':l>-.35?'#c2c8d2':'#98a0ae'});
+  const pent=(cx,cy,r,rot)=>{for(let y=Math.floor(cy-r-1);y<=cy+r+1;y++)for(let x=Math.floor(cx-r-1);x<=cx+r+1;x++){const dx=x+.5-cx,dy=y+.5-cy,a=Math.atan2(dy,dx)-rot,seg=Math.PI*2/5,am=((a%seg)+seg)%seg-seg/2,rr=r*Math.cos(Math.PI/5)/Math.cos(am);if(Math.hypot(dx,dy)<=rr&&Math.hypot(x+.5-12,y+.5-12)<9.2)pb.s(x,y,dy<-1&&dx<0?'#3a3440':'#24202a')}};
+  pent(12,12,3.2,-Math.PI/2);for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5+Math.PI/5;pent(12+Math.cos(a)*8.4,12+Math.sin(a)*8.4,2.8,a+Math.PI)}pb.s(8,6,'#ffffff');pb.s(7,7,'#ffffff')});
+ I.clubs=mk(pb=>{const a=pc(),b=scc();for(let y=2;y<23;y++){pb.s(4,y,'#d8a060');pb.s(5,y,'#8a5a2a')}pb.r(3,1,4,2,'#f2c95a');pb.s(3,1,'#fff0b0');
+  for(let x=6;x<22;x++){const t=(x-6)/16,half=4.6*(1-t)+.4,wv=Math.sin(x*.55)*.9,cy=8+wv;for(let y=Math.floor(cy-half);y<=Math.ceil(cy+half);y++){if(Math.abs(y+.5-cy)>half)continue;let c=x<9?b:a;const sh2=Math.sin(x*.55+1.2);c=sh(c,(y<cy-half*.4?.12:0)+(sh2>.4?.08:sh2<-.4?-.12:0));pb.s(x,y,c)}}});
+ I.research=mk(pb=>{pb.el(12,15.5,7.4,7,(nx,ny,d,x,y)=>{if(ny>-.05){const s2=ny<.08;return s2?'#a8f0a0':nx<-.5?'#7ad870':nx>.45?'#2f8a3a':'#4cb64c'}return d>.75?'#8aa8b8':'#dcecf4'});pb.r(10,3,4,7,'#dcecf4');pb.s(10,3,'#8aa8b8');pb.s(13,3,'#8aa8b8');for(let y=4;y<10;y++){pb.s(10,y,'#b8d0dc');pb.s(13,y,'#8aa8b8')}pb.r(10,1,4,2,'#a0703a');pb.s(10,1,'#c89058');
+  for(let y=11;y<17;y++)pb.s(7,y,'#ffffff');pb.s(8,10,'#ffffff');pb.s(11,18,'#d8ffd0');pb.s(14,17,'#d8ffd0');pb.s(13,19,'#d8ffd0');pb.s(15,13,'#ffffff');pb.s(17,9,'#dcecf4');pb.s(18,6,'#dcecf4')});
+ I.office=mk(pb=>{for(let y=2;y<9;y++){const hw=(y-2)*1.55+.5;for(let x=Math.floor(12-hw);x<Math.ceil(12+hw);x++)pb.s(x,y,y===8?'#a8987a':x<12?'#f6ecd4':'#d8ccb0')}pb.el(12,6,1.6,1.4,()=>pb&&'#e8b840');
+  pb.r(2,9,20,2,'#e8dcc0');pb.r(2,10,20,1,'#a8987a');for(const cx of [4,8,14,18]){pb.r(cx,11,2,8,'#f2e8d0');pb.s(cx+1,11,'#c8bca0');for(let y=12;y<19;y++)pb.s(cx+1,y,'#bcae90')}
+  pb.r(10,13,4,6,'#5a3a22');pb.s(10,13,'#7a5232');pb.r(6,11,2,8,'#7a6a52');pb.r(16,11,2,8,'#7a6a52');pb.r(1,19,22,2,'#d8ccb0');pb.r(1,20,22,1,'#a8987a');pb.r(0,21,24,2,'#c4b89c');pb.r(0,22,24,1,'#948668')});
+ document.querySelectorAll('#tabs button').forEach(b=>{const im=b.querySelector('img');if(im&&I[b.dataset.tab])im.src=I[b.dataset.tab]})}
+tabIcons();
 function uiWeek(){if(sheetTab)renderSheet()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;if(sheetTab===t)closeSheet();else{endMode();openSheet(t)}});
 $('#shX').onclick=()=>closeSheet();
@@ -1650,9 +1742,9 @@ const starTxt=v=>`${v}★`;
 const stars=L=>`<span class="stars">${'★'.repeat(L)}<i>${'★'.repeat(5-L)}</i></span>`;
 
 function effTxt(t){const d=DEF[t];return d.park>=1?'Park spot · students study here':d.park?'Greenery for parks':d.rp?`+${d.rp} research a week`:d.seats?`${d.seats} seats · ${DEPTS[d.dept].n}`:d.beds?`${d.beds} beds`:d.meals?`${d.meals} meals a week`:d.sport?`Unlocks ${SPORTS[d.sport].n}`:d.study?'Better grades for all':d.fun?'Fun, unlocks clubs':d.pres?`+${d.pres} prestige`:d.d}
-function officeCal(){const up=[[5,'Homecoming'],[13,'Fall finals'],[16,'Winter Carnival'],[26,'Spring Formal'],[31,'Spring finals'],[32,'Commencement speaker'],[33,'Graduation & admissions']].map(([w,n])=>[(w-S.wk+42)%42||42,n,w]).sort((a,b)=>a[0]-b[0]).slice(0,4);
+function officeCal(){const up=calEvents().filter(e=>daysTo(e)>=0).slice(0,5);
  const bs=(S.buffs||[]).filter(b=>b.end>aw()&&(b.h||b.lp!==1));
- return`<h3>Campus calendar</h3><div class="list">${up.map(([d,n,w])=>`<div class="li" style="cursor:default"><div class="t">${n}<small>${phase(w).n} · Week ${phase(w).wk}</small></div><div class="v">${d===42?'now':`in ${d} wk${d>1?'s':''}`}</div></div>`).join('')}</div>
+ return`<h3>Campus calendar</h3><div class="list">${up.map(e=>`<div class="li calli" style="cursor:default"><u style="background:${EVK[e.k]}"></u><img class="ic" src="${IC[e.ic]}" alt=""><div class="t">${esc(e.n)}<small>${DAYF[e.d]} · ${phase(e.w).n} week ${phase(e.w).wk}</small></div><div class="v">${whenStr(daysTo(e))}</div></div>`).join('')||'<p class="note">Nothing coming up this year.</p>'}</div><div class="row" style="margin-top:8px"><button class="btn sm gold" data-a="cal">${ic('book','sm')}Open the full calendar</button></div>
  <p class="note">Weather: <b>${WXN[S.wx]||'Clear'}</b>${evNow()?` · Happening now: <b class="hl">${{homecoming:'Homecoming',finals:'Finals',carnival:'Winter Carnival',formal:'Spring Formal',speaker:'Commencement week'}[evNow().k]}</b>`:''}</p>
  ${bs.length?`<h3>Campus mood</h3><div class="list">${bs.map(b=>`<div class="li" style="cursor:default"><div class="t">${esc(b.n)}<small>${b.end-aw()} more week${b.end-aw()>1?'s':''}</small></div><div class="v ${b.h<0?'bad':'good'}">${b.h?(b.h>0?'+':'−')+Math.abs(b.h)+' happy':''}${b.lp!==1?` ${b.lp>1?'+':'−'}${Math.round(Math.abs(b.lp-1)*100)}% study`:''}</div></div>`).join('')}</div>`:''}`}
 /* ================= look inside ================= */
@@ -1875,7 +1967,7 @@ $('#shB').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
  else if(a==='alum'){const f=S.fame[id];if(f)modal(alumPage(f))}
  else if(a==='ybs'){modal(ybList())}
  else if(a==='inside'){const o=S.objs.find(o=>o.id===sel);if(o)modal(insideModal(o))}
- else if(a==='photo'){photoOn()}else if(a==='ident'){identModal(false)}
+ else if(a==='photo'){photoOn()}else if(a==='cal'){calModal()}else if(a==='ident'){identModal(false)}
  else if(a==='ach'){modal(achPage())}
  else if(a==='schn'){S.sch.n=clamp(S.sch.n+(+b.dataset.d),0,30);dirty=true;renderSheet()}
  else if(a==='schf'){S.sch.f=b.dataset.v;dirty=true;renderSheet()}
@@ -1913,7 +2005,7 @@ function stuPage(s){ensureSoc(s);const by=id=>S.stu.find(x=>x.id===id),fn=x=>x?c
  <h4>Profile</h4>${mrow('Smarts',s.sm/100,s.sm,'w')}${mrow('Athletics',s.at/100,s.at,'w')}${mrow('Social',s.so/100,s.so,'w')}${mrow('Happiness',s.h/100,Math.round(s.h)+'%')}${mrow('Thriving',nurt(s),s.sw?Math.round(nurt(s)*100)+'%':'new')}
  <div class="row" style="margin-top:6px"><span class="small sp">Potential</span>${potStars(s.pot)}</div>
  <h4>Academics</h4><p class="small" style="margin:2px 0">${s.ns?`GPA <b>${s.gpa.toFixed(2)}</b>${s.lg!=null?` · last term ${s.lg.toFixed(2)}`:''}`:'First semester'} · ${s.cr}/120 credits${s.lg>=3.5?' · Dean’s list':''}${s.pr?' · <span class="bad">On academic probation</span>':''}</p>${mrow('Degree',s.cr/120,s.cr+' cr','w')}${mrow('Teaching',Math.min(1,C.q[s.m]??.2),Math.round((C.q[s.m]??.2)*100)+'%')}
- <h4>Campus life</h4><p class="small" style="margin:2px 0">${s.hd?'Lives in a dorm':'Commutes from town'} · ${s.fd?'On a dining plan':'No dining plan'}${s.team?` · Plays ${SPORTS[s.team].n}`:''}${s.club?` · ${CLUBS[s.club].n}`:''}${s.why?` · Came for the ${pgName(s.why)} program${pgL(s.why)?'':' (since cut)'}`:''}</p>
+ ${ttHTML(s)}<h4>Campus life</h4><p class="small" style="margin:2px 0">${s.hd?'Lives in a dorm':'Commutes from town'} · ${s.fd?'On a dining plan':'No dining plan'}${s.team?` · Plays ${SPORTS[s.team].n}`:''}${s.club?` · ${CLUBS[s.club].n}`:''}${s.why?` · Came for the ${pgName(s.why)} program${pgL(s.why)?'':' (since cut)'}`:''}</p>
  <h4>Clique</h4>${cq?`<div class="cqb"><b>${esc(cq.n)}</b><small>${esc(cqDesc(cq))} · ${cm.length} members</small><div class="ports">${cm.filter(x=>x!==s).slice(0,12).map(x=>`<img src="${portrait(x)}" alt="${esc(x.n)}" title="${esc(dispName(x))}" data-sid="${x.id}">`).join('')}</div></div>`:`<p class="small" style="margin:2px 0">${s.fr.length?'Not part of a clique yet.':'Keeps to themself for now.'}</p>`}
  <h4>Relationships (${rels.length})</h4>${rels.length?`<div class="rel">${rels.map(rrow).join('')}</div>`:'<p class="small" style="margin:2px 0">No close friends yet. Clubs, teams and dorms help students connect.</p>'}
  <h4>Story so far</h4><ul class="log">${(s.log||[]).slice().reverse().slice(0,14).map(l=>`<li>${esc(l.t)}<small>${esc(l.d)}</small></li>`).join('')}</ul>`;
@@ -1952,7 +2044,7 @@ function confirmPlace(){if(!mode||mode.k!=='place')return;const t=mode.t,d=dimOf
  if(d.cat==='decor'){mode.v=t==='tree'?pick([0,0,1,2,3,4]):0;if(S.money<d.cost)endMode()}else{toast(`Construction of the ${d.n} has begun (${bt} week${bt>1?'s':''}).`,'hammer');endMode()}}
 
 /* ================= founding & boot ================= */
-function applyIdentity(){idnOf();$('#sname').textContent=S.name;drawCrest($('#crest'),S.ci);$('#crest').title=S.idn.mt||'';document.title=S.name+' · Alma Mater'}
+function applyIdentity(){tabIcons();idnOf();$('#sname').textContent=S.name;drawCrest($('#crest'),S.ci);$('#crest').title=S.idn.mt||'';document.title=S.name+' · Alma Mater'}
 function centerCam(){cam.x=(OX+12)*T-devW/Z/2;cam.y=(OY+11)*T-devH/Z/2;clampCam()}
 const KEY='alma-mater-save-1';let db=null,docRef=null,cloudReady=false,cloudBusy=false,cloudPending=false,founded=false;
 function save(){if(!founded||PHOTO.on)return;S.savedAt=Date.now();const js=JSON.stringify(S);try{localStorage.setItem(KEY,js)}catch(e){}if(cloudReady)cloudSave(js)}
