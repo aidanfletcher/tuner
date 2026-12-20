@@ -26,7 +26,7 @@ img.ic.sm{width:15px;height:15px}
 #hud{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-right,0px) + 10px) 0 calc(env(safe-area-inset-left,0px) + 10px);display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:5;max-width:620px;margin:0 auto}
 #hud>*{pointer-events:auto}
 .top{display:flex;align-items:center;gap:10px;padding:7px 8px 7px 10px}
-#crest{width:32px;height:38px;image-rendering:pixelated;flex:none}
+#crest{width:34px;height:40px;image-rendering:pixelated;flex:none}
 .ttl{flex:1;line-height:1.1}
 #sname{font:600 19px/1.15 var(--serif);color:var(--gold3);letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #date{font-size:12.5px;color:var(--mut);margin-top:2px;white-space:nowrap;font-weight:500}
@@ -154,6 +154,17 @@ body.photo #hud,body.photo #tabs,body.photo #sheet,body.photo #toasts,body.photo
 .big img{width:84px;height:84px;image-rendering:pixelated;border-radius:14px;box-shadow:0 0 0 2px var(--gold2),0 6px 16px rgba(0,0,0,.4)}
 .hl{color:var(--gold3)}
 .good{color:#9ed872}.bad{color:#ff8a6a}
+.idhd{display:flex;gap:14px;align-items:center;padding:8px 2px 4px}.idhd img{width:69px;height:81px;image-rendering:pixelated;flex:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
+.idc{display:flex;align-items:center;gap:6px;font-weight:600;font-size:14px}.idc i{width:16px;height:16px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.idm{font:italic 600 16px/1.25 var(--serif);color:var(--gold3);margin-top:5px}.idms{font-size:12.5px;color:var(--mut);margin-top:3px}
+.idtabs{display:flex;gap:4px;padding:3px;background:#0c1811;box-shadow:0 6px 10px rgba(12,24,17,.9);border-radius:11px;margin:8px 0 2px;position:sticky;top:0;z-index:1;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.idtabs button{flex:1;border:0;background:transparent;color:var(--mut);font:600 13px var(--sans);padding:8px 4px;border-radius:8px;cursor:pointer}.idtabs button.on{background:var(--gold);color:#2b1d06}
+.idg{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}.idg.sm{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ido{border:1px solid var(--line2);background:var(--surf);border-radius:10px;padding:6px 2px 5px;color:var(--parch);font:500 11px var(--sans);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.ido img{width:34px;height:40px;image-rendering:pixelated}.ido.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold);color:var(--gold3)}
+.pal{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}.pal button{aspect-ratio:1;border:0;border-radius:8px;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}.pal button.on{box-shadow:0 0 0 2px #0f1d15,0 0 0 4px var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{border:1px solid var(--line2);background:var(--surf);color:var(--parch);border-radius:999px;padding:6px 12px;font:500 12.5px var(--sans);cursor:pointer;text-align:left}.chips button small{display:block;color:var(--mut);font-size:10.5px;font-weight:400}.chips button.on{border-color:var(--gold);color:var(--gold3)}
+.idcard{display:flex;gap:14px;align-items:center}.idcard img{width:58px;height:68px;image-rendering:pixelated;flex:none}
 @media (min-width:700px){#sheet,#bbar{left:50%;right:auto;width:600px;transform:translateX(-50%)}#sheet{animation:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -426,7 +437,7 @@ function wpick(a,f){let t=0;const w=a.map(x=>{const v=f(x);t+=v;return v});let r
 const resDesc=id=>{const r=RES[id];return r.d||`Opens the ${DEPTS[DEF[r.b].dept].n} major and lets you build the ${DEF[r.b].n}.`};
 const RIVALS=['Pemberton College','St. Aldric’s','Northgate Tech','Ravenmoor University','Halloway State','Brightwater College'];
 const RSTR=[46,54,60,50,64,42];
-const COLS=[['#8e1f2a','#e8c050','Crimson & Gold'],['#1f5a3a','#f2efe4','Forest & Ivory'],['#24386b','#c9ccd6','Navy & Silver'],['#5a2a7a','#e8c050','Purple & Gold'],['#c25a1a','#2a2a2e','Orange & Black'],['#2f7fb8','#f4f4f4','Sky & White']];
+const COLS=[['#8e1f2a','#e8c050','Crimson & Gold'],['#1f5a3a','#f2efe4','Forest & Ivory'],['#24386b','#c9ccd6','Navy & Silver'],['#5a2a7a','#e8c050','Purple & Gold'],['#c25a1a','#2a2a2e','Orange & Black'],['#2f7fb8','#f4f4f4','Sky & White'],['#0f5a5a','#d9a441','Teal & Bronze'],['#6a1a2a','#d7d2c4','Maroon & Stone'],['#1a1a22','#e8c050','Black & Gold'],['#2a5a2a','#e8c050','Green & Gold'],['#a83a6a','#f2efe4','Rose & Ivory'],['#3a2a1e','#e6b24a','Brown & Gold'],['#7a1a1a','#1a1a22','Cardinal & Black'],['#2a5ab0','#f0c419','Royal & Maize'],['#4a2a6a','#9ad0c0','Plum & Mint'],['#24386b','#c25a1a','Navy & Orange']];
 const FN=['Ava','Liam','Noah','Mia','Zara','Kofi','Mei','Ravi','Lucia','Omar','Isla','Theo','Priya','Mateo','Hana','Felix','Amara','Jonah','Sofia','Kai','Nina','Elijah','Yuki','Tomas','Leila','Arjun','Chloe','Diego','Freya','Idris','June','Marcus','Nadia','Oscar','Rosa','Sami','Tess','Victor','Wren','Ximena','Yusuf','Zoe','Ada','Ben','Cleo','Dev','Elena','Finn','Grace','Hugo','Iris','Jasper','Kira','Leo','Maya','Nico','Olive','Pablo','Quinn','Ruby','Aiden','Bea','Caleb','Daria','Emeka','Fatima','Gus','Hiro','Ines','Jude'];
 const LN=['Abbott','Okafor','Chen','Patel','Garcia','Nakamura','Fischer','Rossi','Kowalski','Haddad','Mensah','Larsen','Silva','Ivanova','Murphy','Kim','Novak','Dubois','Santos','Byrne','Ahmed','Lindqvist','Moreau','Osei','Park','Quinn','Reyes','Sato','Tanaka','Varga','Walsh','Yilmaz','Zhou','Bell','Carter','Doyle','Ellis','Frost','Grant','Hale','Iqbal','Jensen','Khan','Lowe','Mbeki','Nash','Ortiz','Pryce','Rahman','Stone','Thorne','Upton','Vance','Webb','Young','Adeyemi','Bauer','Castillo','Duarte','Eriksen'];
 const yrName=y=>['','Freshman','Sophomore','Junior','Senior','5th-year'][Math.min(y,5)];
@@ -487,10 +498,10 @@ function buildMap(){
 function occ(){const g=new Int32Array(MW*MH);for(const o of S.objs){const d=dimOf(o);for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)g[(o.y+j)*MW+o.x+i]=o.id}OCC=g;return g}
 const objAt=(x,y)=>{if(!OCC)occ();const id=OCC[y*MW+x];return id?S.objs.find(o=>o.id===id):null};
 function canPlace(t,x,y,rot,self){const d=rot?dimOf({t,rot}):DEF[t];for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++){const X=x+i,Y=y+j;if(!interior(X,Y))return false;if(tileAt(X,Y)!==0)return false;const o=objAt(X,Y);if(o&&o!==self&&!(o.t==='tree'&&t!=='tree'))return false}if(DEF[t].shore){let w=false;for(let j=-1;j<=d.h;j++)for(let i=-1;i<=d.w;i++)if(tileAt(x+i,y+j)===9)w=true;if(!w)return false}return true}
-function mkStu(yr,q,o){o=o||{};const st={id:S.nid++,n:pick(FN)+' '+pick(LN),sk:ri(0,5),hs:ri(0,5),hc:ri(0,6),sc:ri(0,7),m:o.m||pickDept(),why:o.why||null,yr,sm:clamp(Math.round(q+(rnd()-.5)*44),5,99),at:o.at||clamp(Math.round(20+rnd()*60+(rnd()<.15?25:0)),5,99),so:ri(15,95),cr:(yr-1)*30,gq:0,ns:0,gpa:0,lg:null,lp:0,h:62,pr:0,team:null,club:null,hd:1,fd:1};st.ht=rollTown();Object.assign(st,genName(st.ht));st.pot=o.pot||rollPot(st.sm,st.why);if(o.sch){st.sch=1;if(o.need)st.need=1}st.dv=0;st.sw=0;ensureSoc(st);st.log=[{t:yr===1?`Arrived from ${st.ht} to study ${DEPTS[st.m].n}${st.why&&isSport(st.why)?` and play ${SPORTS[st.why].n.toLowerCase()}`:''}.`:`Already a ${yrName(yr).toLowerCase()} when you took office.`,d:`${phase(S.wk).n} · Y${S.yr}`}];return st}
+function mkStu(yr,q,o){o=o||{};const st={id:S.nid++,n:pick(FN)+' '+pick(LN),sk:ri(0,5),hs:ri(0,23),hc:ri(0,6),sc:ri(0,7),m:o.m||pickDept(),why:o.why||null,yr,sm:clamp(Math.round(q+(rnd()-.5)*44),5,99),at:o.at||clamp(Math.round(20+rnd()*60+(rnd()<.15?25:0)),5,99),so:ri(15,95),cr:(yr-1)*30,gq:0,ns:0,gpa:0,lg:null,lp:0,h:62,pr:0,team:null,club:null,hd:1,fd:1};st.ht=rollTown();Object.assign(st,genName(st.ht));st.pot=o.pot||rollPot(st.sm,st.why);if(o.sch){st.sch=1;if(o.need)st.need=1}st.dv=0;st.sw=0;ensureSoc(st);st.log=[{t:yr===1?`Arrived from ${st.ht} to study ${DEPTS[st.m].n}${st.why&&isSport(st.why)?` and play ${SPORTS[st.why].n.toLowerCase()}`:''}.`:`Already a ${yrName(yr).toLowerCase()} when you took office.`,d:`${phase(S.wk).n} · Y${S.yr}`}];return st}
 function pickDept(){const st=C||(S&&S.objs.length?stats():null);if(!st)return'hum';const ds=Object.keys(DEPTS).filter(k=>st.seats[k]>0);if(!ds.length)return'hum';let tot=0;const w=ds.map(k=>{const v=(Math.max(4,st.seats[k]-(st.inDept[k]||0)*.8)+st.seats[k]*.2)*(1+.35*pgL(k));tot+=v;return v});let r=rnd()*tot;for(let i=0;i<ds.length;i++){r-=w[i];if(r<=0)return ds[i]}return ds[0]}
 function mkProf(dept,lv){const pf=mkProf0(dept,lv);if(pf.pers==='star'){pf.sal=Math.round(pf.sal*1.35)}return pf}
-function mkProf0(dept,lv){lv=lv||clamp(Math.round(1+rnd()*2.2+S.rep*.45+pgL(dept)*.3+(rnd()<.12?1:0)),1,5);return{id:S.nid++,n:'Dr. '+pick(FN)+' '+pick(LN),dept,lv,sal:Math.round((48+36*lv)*(.9+rnd()*.2)),sk:ri(0,5),hs:ri(0,5),hc:rnd()<.45?5:ri(0,6),sc:ri(0,7),gl:rnd()<.6,pers:rollPers()}}
+function mkProf0(dept,lv){lv=lv||clamp(Math.round(1+rnd()*2.2+S.rep*.45+pgL(dept)*.3+(rnd()<.12?1:0)),1,5);return{id:S.nid++,n:'Dr. '+pick(FN)+' '+pick(LN),dept,lv,sal:Math.round((48+36*lv)*(.9+rnd()*.2)),sk:ri(0,5),hs:ri(0,23),hc:rnd()<.45?5:ri(0,6),sc:ri(0,7),gl:rnd()<.6,pers:rollPers()}}
 function refreshCand(){const st=C||stats();const ds=Object.keys(DEPTS).filter(k=>st.seats[k]>0);S.cand=[];for(let i=0;i<4;i++)S.cand.push(mkProf(ds.length?(i<2?ds[ri(0,ds.length-1)]:wpick(ds,k=>1+pgL(k))):'hum'))}
 
 /* ================= simulation ================= */
@@ -673,9 +684,9 @@ function achTick(){if(!S.ach)S.ach={};for(const[id,n,f]of ACH){if(S.ach[id])cont
 function achPage(){const got=ACH.filter(a=>S.ach&&S.ach[a[0]]).length;return{title:`Achievements ${got}/${ACH.length}`,body:`<div class="achg">${ACH.map(([id,n])=>{const y=S.ach&&S.ach[id];return`<div class="${y?'on':''}"><img src="${y?IC.trophy:IC.staroff}" alt=""><span>${n}${y?`<small>Year ${y}</small>`:''}</span></div>`}).join('')}</div><p class="small">Each achievement adds +2 glory.</p>`,choices:[{t:'Close',cls:'gold'}]}}
 /* ================= rival, rankings, nationals ================= */
 const NATS=['Atlantic State','Pacific Tech','Great Lakes University','Southern Institute','Mountain West College','Bayview University'];
-function ensureRival(){if(S.riv)return;const i=ri(0,5);let ci=ri(0,COLS.length-1);if(ci===S.ci)ci=(ci+1)%COLS.length;S.riv={i,ci,w:0,l:0,d:0,rep:1.8}}
+function ensureRival(){if(S.riv)return;const i=ri(0,5);let ci=ri(0,NPRE-1);if(ci===S.ci)ci=(ci+1)%NPRE;S.riv={i,ci,w:0,l:0,d:0,rep:1.8}}
 const rivN=()=>RIVALS[S.riv.i];
-const _rc={};function rivalCrest(){const k=S.riv.ci;if(_rc[k])return _rc[k];const c=document.createElement('canvas');drawCrest(c,k);return _rc[k]=c.toDataURL()}
+const _rc={};function rivalCrest(){const k=S.riv.ci+'_'+S.riv.i;if(_rc[k])return _rc[k];const c=document.createElement('canvas');drawCrest(c,S.riv.ci,rivIdn(S.riv.i));return _rc[k]=c.toDataURL()}
 function rivalGame(id,g,win,draw){const R=S.riv;if(draw)R.d++;else if(win)R.w++;else R.l++;const sp=SPORTS[id].n;
  if(win){S.glory+=4;buff(3,2,`Beat ${rivN()}`);if(g.h)fxNight(S.objs.find(o=>o.t===SPORTS[id].fac&&!o.bt));for(const x of S.stu)if(x.team===id)slog(x,`Beat archrival ${rivN()} ${g.r[0]}–${g.r[1]}.`);news(`RIVALRY WIN! ${sp} beat ${rivN()} ${g.r[0]}–${g.r[1]}. The quad is chanting.`,'trophy')}
  else if(!draw){buff(-2,1,`Lost to ${rivN()}`);news(`${sp} lost the rivalry game to ${rivN()} ${g.r[0]}–${g.r[1]}. Painful.`,'ball')}}
@@ -899,14 +910,82 @@ function mkTex(){const mk=(base,amt)=>{const pb=new PB(48,48);for(let y=0;y<48;y
  document.documentElement.style.setProperty('--noise',mk('#1d3829',.16));document.documentElement.style.setProperty('--pnoise',mk('#f1e6c8',.08))}
 
 /* ---- crest ---- */
-function drawCrest(cv,ci){const[a,b]=COLS[ci];const pb=new PB(16,19);
- for(let y=0;y<19;y++)for(let x=0;x<16;x++){const hw=y<10?7.5:7.5*Math.sqrt(Math.max(0,1-((y-9.5)/9)**2));if(Math.abs(x+.5-8)>hw)continue;const edge=Math.abs(x+.5-8)>hw-1.5||y<1;pb.s(x,y,edge?(x<8?'#f4d27a':'#b8862e'):sh(x<8?a:b,x<8?.06:-.04))}
- pb.r(4,6,8,6,'#fff6e0');pb.r(7,6,2,6,'#8a6a3a');pb.hl=0;pb.r(5,7,2,1,'#9a8a6a');pb.r(9,7,2,1,'#9a8a6a');pb.r(5,9,2,1,'#9a8a6a');pb.r(9,9,2,1,'#9a8a6a');pb.r(4,12,8,1,'#c9b890');
- pb.outline('#120c08');const c=pb.cv();const x=cv.getContext('2d');cv.width=18;cv.height=21;x.clearRect(0,0,18,21);x.drawImage(c,1,1)}
+/* ---- identity: colours, crest, motto, mascot ---- */
+const NPRE=COLS.length;Object.defineProperty(COLS,NPRE,{get:()=>(S&&S.cc)||COLS[0],enumerable:false,configurable:true});
+const PAL=[['#8e1f2a','Crimson'],['#b8262e','Scarlet'],['#6a1a2a','Maroon'],['#c25a1a','Orange'],['#e8c050','Gold'],['#f0c419','Maize'],['#2a5a2a','Green'],['#1f5a3a','Forest'],['#0f5a5a','Teal'],['#2f7fb8','Sky'],['#2a5ab0','Royal'],['#24386b','Navy'],['#5a2a7a','Purple'],['#a83a6a','Rose'],['#3a2a1e','Brown'],['#1a1a22','Black'],['#5a5e66','Slate'],['#c9ccd6','Silver'],['#f2efe4','Ivory'],['#9ad0c0','Mint']];
+const MOTTOS=[['Sapere Aude','Dare to know'],['Per Aspera ad Astra','Through hardship to the stars'],['Fiat Lux','Let there be light'],['Semper Discens','Always learning'],['Labor Omnia Vincit','Work conquers all'],['Ex Libris Lumen','From books, light'],['Ad Summa Nitamur','We strive for the highest'],['Lux in Tenebris','Light in the darkness'],['Nil Sine Labore','Nothing without effort'],['Ardua ad Alta','Through difficulty to the heights'],['Scientia et Amicitia','Knowledge and friendship'],['Disce ut Vivas','Learn so that you may live']];
+const MASCOTS=['Owls','Lions','Hawks','Stags','Bears','Wolves','Ravens','Foxes','Griffins','Knights','Mariners','Comets','Badgers','Herons','Thunder','Pioneers'];
+const SHAPES={heater:'Heater',round:'Round',french:'French',banner:'Banner',oval:'Oval'};
+const FIELDS={pale:'Split',fess:'Halved',quarter:'Quartered',bend:'Diagonal',chevron:'Chevron',saltire:'Saltire',bordure:'Border',paly:'Stripes',chequy:'Checks',plain:'Plain'};
+const TINCT={gold:['#f2c95a','Gold'],silver:['#f4f0e6','Silver'],sable:['#2c2428','Black'],pri:[null,'Primary'],sec:[null,'Secondary']};
+const CHG={
+ book:['...........','.ooos.sooo.','oooooso....'.replace(/\./g,'o'),'oddoosoddoo','ooooosooooo','oddoosoddoo','ooooosooooo','oddoosoddoo','ssssssossss','.sssssssss.'],
+ tower:['.o.o.o.o.o.','.ooooooooo.','..ooooooo..','..ooodooo..','..oodddoo..','..ooooooo..','..ooooooo..','..ooodooo..','..oodddoo..','..oodddoo..','.ooooooooo.','.sssssssss.'],
+ key:['....ooo....','...oo.oo...','...o...o...','...oo.oo...','....ooo....','.....o.....','.....o.....','.....ooo...','.....o.....','.....oo....','.....o.....'],
+ torch:['.....r.....','....rrr....','...rryrr...','...ryyyr...','....ryr....','...ooooo...','....ooo....','....sos....','.....o.....','.....o.....','.....s.....','.....s.....'],
+ star:['.....o.....','....ooo....','....ooo....','ooooooooooo','.ooooooooo.','..ooooooo..','...ooooo...','..ooo.ooo..','..oo...oo..','.oo.....oo.','.o.......o.'],
+ crown:['o....o....o','o...ooo...o','oo..ooo..oo','ooo.ooo.ooo','ooooooooooo','ooooooooooo','oroooroooro','sssssssssss'],
+ oak:['...ooooo...','.ooooooooo.','ooooooooooo','oooosoooooo','ooooooosooo','.ooooooooo.','..ooooooo..','....sos....','....sos....','.....s.....','...sssss...'],
+ owl:['.o.......o.','.oo.....oo.','.ooooooooo.','oodwooodwoo','ooddoooddoo','ooooodooooo','.oosososoo.','.ososososo.','..ooooooo..','...ooooo...','...d...d...'],
+ quill:['.........oo','........ooo','.......ooo.','......ooo..','.....ooo...','....ooo....','...ooo.....','..oso......','..so.......','.d.........','d..........'],
+ lamp:['.......r...','......ryr..','.......o...','....ooo....','o.ooooooo..','ooooooooooo','.oooooooo.o','..ssssss...','....oo.....','...oooo....'],
+ anchor:['....ooo....','....o.o....','....ooo....','..ooooooo..','.....o.....','.....o.....','.....o.....','o....o....o','oo...o...oo','.oo..o..oo.','..ooooooo..','....ooo....'],
+ sun:['.....o.....','.o...o...o.','..o.ooo.o..','...ooooo...','..ooooooo..','ooooooooooo','..ooooooo..','...ooooo...','..o.ooo.o..','.o...o...o.','.....o.....'],
+ lion:['...sosos...','.sosooosos.','sooooooooos','soodoooodos','sooooooooos','soooodoooos','.soodddoos.','.sooooooos.','..sososos..','....sos....'],
+ none:[]};
+const CHGN={book:'Book',tower:'Tower',key:'Key',torch:'Torch',star:'Star',crown:'Crown',oak:'Oak',owl:'Owl',quill:'Quill',lamp:'Lamp',anchor:'Anchor',sun:'Sun',lion:'Lion',none:'None'};
+function idnOf(){if(!S)return{shp:'heater',fd:'pale',ch:'book',tc:'gold'};if(!S.idn)S.idn={shp:'heater',fd:'pale',ch:'book',tc:'gold',mt:'Sapere Aude',ms:'Owls'};return S.idn}
+function rivIdn(i){const sk=Object.keys(SHAPES),fk=Object.keys(FIELDS),ck=Object.keys(CHG).filter(k=>k!=='none');return{shp:sk[i%sk.length],fd:fk[(i*3+1)%fk.length],ch:ck[(i*5+2)%ck.length],tc:i%2?'silver':'gold'}}
+function crestPB(ci,idn){const[a,b]=COLS[ci]||COLS[0];idn=idn||idnOf();const W=21,H=25,cx=10.5,pb=new PB(W,H);
+ const hwAt=y=>{const sp=idn.shp;if(sp==='round')return y<12?10.5:10.5*Math.sqrt(Math.max(0,1-((y-11.5)/13)**2));if(sp==='french')return y<18?10.5:Math.max(0,10.5*(1-((y-17.5)/7.5)**1.6));if(sp==='oval')return 10.5*Math.sqrt(Math.max(0,1-((y-12)/12.6)**2));if(sp==='banner')return 10.5;return y<10?10.5:10.5*Math.sqrt(Math.max(0,1-((y-9.5)/15.2)**2))};
+ const inS=(x,y)=>{if(x<0||y<0||x>=W||y>=H)return false;if(idn.shp==='banner'&&y>=19&&Math.abs(x+.5-cx)<(y-18)*1.6)return false;return Math.abs(x+.5-cx)<=hwAt(y+.5)};
+ const fA=sh(a,.04),fB=sh(b,-.02);
+ const fc=(x,y)=>{const dx=x+.5-cx,dy=y+.5-11.5;switch(idn.fd){case'plain':return fA;case'fess':return dy<0?fA:fB;case'quarter':return(dx<0)!==(dy<0)?fB:fA;case'bend':return dx-dy*.84<0?fB:fA;
+  case'chevron':{const t=y+Math.abs(dx)*.95;return t>14&&t<19.5?fB:fA}case'saltire':return Math.abs(dx-dy*.84)<1.9||Math.abs(dx+dy*.84)<1.9?fB:fA;
+  case'bordure':return(!inS(x-2,y)||!inS(x+2,y)||!inS(x,y+2)||y<2)?fB:fA;case'paly':return Math.floor((x+1)/3)%2?fB:fA;case'chequy':return((x/3|0)+(y/3|0))%2?fB:fA;default:return dx<0?fA:fB}};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inS(x,y))continue;const edge=!inS(x-1,y)||!inS(x+1,y)||!inS(x,y+1)||y<1;let c=edge?(x<cx?'#f4d27a':'#b8862e'):fc(x,y);if(!edge){if(x<4&&y<9)c=sh(c,.07);else if(x>W-4||y>H-6)c=sh(c,-.06)}pb.s(x,y,c)}
+ const map=CHG[idn.ch]||[];if(map.length){const t=TINCT[idn.tc]||TINCT.gold,m=t[0]||(idn.tc==='pri'?a:b),ch=new PB(W,H),cs=sh(m,-.25),h=map.length,y0=Math.round(11.5-h/2)+(idn.shp==='oval'?1:0);
+  const CM={o:m,s:cs,d:'#241812',w:'#ffffff',r:'#e8742a',y:'#ffe27a'};map.forEach((row,j)=>{for(let i=0;i<row.length;i++){const k=row[i];if(k!=='.')ch.s(5+i,y0+j,CM[k])}});ch.outline('#241812');
+  for(let i=0;i<ch.d.length;i++)if(ch.d[i]){const x=i%W,y=(i/W)|0;if(inS(x,y)&&!( !inS(x-1,y)||!inS(x+1,y)||!inS(x,y+1)||y<1))pb.d[i]=ch.d[i]}}
+ pb.outline('#120c08');return pb}
+function crestCanvas(ci,idn){const pb=crestPB(ci,idn),c=cnv(23,27),x=c.getContext('2d');x.drawImage(pb.cv(),1,1);return c}
+function drawCrest(cv,ci,idn){const c=crestCanvas(ci,idn);cv.width=23;cv.height=27;const x=cv.getContext('2d');x.clearRect(0,0,23,27);x.drawImage(c,0,0)}
+function crestURL(ci,idn){return crestCanvas(ci==null?S.ci:ci,idn).toDataURL()}
+function mottoTr(m){const f=MOTTOS.find(x=>x[0].toLowerCase()===String(m||'').toLowerCase());return f?f[1]:''}
+function colName(c){const f=PAL.find(p=>p[0]===c);return f?f[1]:'Custom'}
+function refreshIdentity(){for(const k in SPR)delete SPR[k];for(const k in THUMB)delete THUMB[k];PCACHE.clear();for(const k in _rc)delete _rc[k];mapDirty=true;dirty=true;applyIdentity();save()}
+function identModal(first){
+ const cur=S?idnOf():{};const st={nm:S?S.name:'Ashgrove University',ci:S?S.ci:0,cc:(S&&S.cc)?S.cc.slice(0,2):['#0f5a5a','#e8c050'],shp:cur.shp||'heater',fd:cur.fd||'pale',ch:cur.ch||'book',tc:cur.tc||'gold',mt:cur.mt!=null?cur.mt:'Sapere Aude',ms:cur.ms||'Owls',sec:'col'};
+ const cols=()=>st.ci===NPRE?[st.cc[0],st.cc[1],colName(st.cc[0])+' & '+colName(st.cc[1])]:COLS[st.ci];
+ const withC=f=>{const keep=S?S.cc:undefined,had=!!S;if(!had)S={};const o=S.cc;S.cc=cols();const r=f();S.cc=o;if(!had)S=null;return r};
+ const cURL=o=>withC(()=>crestURL(st.ci,Object.assign({shp:st.shp,fd:st.fd,ch:st.ch,tc:st.tc},o||{})));
+ const opt=(k,v,lab,img)=>`<button class="ido ${st[k]===v?'on':''}" data-k="${k}" data-v="${v}">${img?`<img src="${img}" alt="">`:''}<span>${lab}</span></button>`;
+ const render=()=>{const c=cols();$('#idPrev').src=cURL();$('#idCol').innerHTML=`<i style="background:${c[0]}"></i><i style="background:${c[1]}"></i>${esc(c[2])}`;$('#idMt').textContent=st.mt?`“${st.mt}”`:'';$('#idMs').textContent=st.ms?`Home of the ${st.ms}`:'';
+  const S2=st.sec;let h=`<div class="idtabs">${[['col','Colours'],['crest','Crest'],['words','Motto & mascot']].map(([k,l])=>`<button data-sec="${k}" class="${S2===k?'on':''}">${l}</button>`).join('')}</div>`;
+  if(S2==='col'){h+=`<h4>Presets</h4><div class="sw">${COLS.slice(0,NPRE).map((c,i)=>`<button data-ci="${i}" class="${i===st.ci?'on':''}"><i><b style="background:${c[0]}"></b><b style="background:${c[1]}"></b></i>${c[2]}</button>`).join('')}<button data-ci="${NPRE}" class="${st.ci===NPRE?'on':''}"><i><b style="background:${st.cc[0]}"></b><b style="background:${st.cc[1]}"></b></i>Custom</button></div>`;
+   if(st.ci===NPRE)h+=['Primary','Secondary'].map((l,j)=>`<h4>${l} · ${colName(st.cc[j])}</h4><div class="pal">${PAL.map(p=>`<button data-pc="${j}" data-c="${p[0]}" class="${st.cc[j]===p[0]?'on':''}" style="background:${p[0]}" aria-label="${p[1]}"></button>`).join('')}</div>`).join('')}
+  else if(S2==='crest'){h+=`<h4>Emblem</h4><div class="idg">${Object.keys(CHG).map(k=>opt('ch',k,CHGN[k],cURL({ch:k}))).join('')}</div>
+   <h4>Emblem colour</h4><div class="idg sm">${Object.keys(TINCT).map(k=>opt('tc',k,TINCT[k][1],cURL({tc:k}))).join('')}</div>
+   <h4>Field</h4><div class="idg">${Object.keys(FIELDS).map(k=>opt('fd',k,FIELDS[k],cURL({fd:k,ch:'none'}))).join('')}</div>
+   <h4>Shield</h4><div class="idg sm">${Object.keys(SHAPES).map(k=>opt('shp',k,SHAPES[k],cURL({shp:k}))).join('')}</div>`}
+  else{h+=`<h4>Name</h4><input type="text" id="idNm" maxlength="28" value="${esc(st.nm)}" aria-label="University name">
+   <h4>Motto</h4><input type="text" id="idMtI" maxlength="34" value="${esc(st.mt)}" placeholder="Write your own" aria-label="Motto"><div class="chips">${MOTTOS.map(m=>`<button data-mt="${esc(m[0])}" class="${st.mt===m[0]?'on':''}">${m[0]}<small>${m[1]}</small></button>`).join('')}</div>
+   <h4>Mascot</h4><input type="text" id="idMsI" maxlength="18" value="${esc(st.ms)}" placeholder="The …" aria-label="Mascot"><div class="chips">${MASCOTS.map(m=>`<button data-ms="${m}" class="${st.ms===m?'on':''}">${m}</button>`).join('')}</div>`}
+  const box=$('#idB'),sc=box.scrollTop;box.innerHTML=h;box.scrollTop=sc;
+  const nm=$('#idNm');if(nm){nm.oninput=()=>{st.nm=nm.value};$('#idMtI').oninput=e=>{st.mt=e.target.value.slice(0,34);$('#idMt').textContent=st.mt?`“${st.mt}”`:''};$('#idMsI').oninput=e=>{st.ms=e.target.value.slice(0,18);$('#idMs').textContent=st.ms?`Home of the ${st.ms}`:''}}};
+ const apply=()=>{const nm=(st.nm||'').trim().slice(0,28)||'Ashgrove University',idn={shp:st.shp,fd:st.fd,ch:st.ch,tc:st.tc,mt:(st.mt||'').trim(),ms:(st.ms||'').trim().replace(/^the\s+/i,'')||'Owls'};
+  if(first){WK.length=0;PT.length=0;for(const k in SPR)delete SPR[k];for(const k in THUMB)delete THUMB[k];PCACHE.clear();if(st.ci===NPRE){S={cc:cols()}}newGame(nm,st.ci);S.idn=idn;if(st.ci===NPRE)S.cc=cols();else delete S.cc;applyIdentity();mapDirty=true;centerCam();dirty=true;
+   modal({title:'Welcome, President',body:`<p>${esc(nm)} opens its gates with ${S.stu.length} students, two professors and ${fmt(S.money)} in the bank.</p><p class="small">• <b>Build</b> dorms, dining and classrooms. Students need beds, food and seats.<br>• <b>Faculty</b>: hire professors so classes aren’t overcrowded.<br>• Students earn credits each semester. After 120 credits they graduate and become alumni.<br>• Build a Playing Field or Gym to found <b>sports teams</b>; a Student Union unlocks <b>clubs</b>. Trophies bring glory.<br>• Each summer, choose how many freshmen to admit.<br>• Change your colours, crest and motto any time in the <b>Office</b>.</p>`,choices:[{t:'Ring the bell',cls:'gold'}]})}
+  else{S.name=nm;S.idn=idn;S.ci=st.ci;if(st.ci===NPRE)S.cc=cols();else delete S.cc;if(S.riv&&S.riv.ci===S.ci)S.riv.ci=(S.ci+1)%NPRE;refreshIdentity();if(sheetTab)renderSheet();toast('The university has a fresh look.','flag')}};
+ modal({title:first?'Found Your University':'University Identity',body:`${first?'<p class="small" style="text-align:center;margin-top:0">Every great university started with one hall, a handful of professors, and a name.</p>':''}<div class="idhd"><img id="idPrev" alt=""><div><div class="idc" id="idCol"></div><div class="idm" id="idMt"></div><div class="idms" id="idMs"></div></div></div><div id="idB"></div>`,
+  onShow:()=>{const box=$('#idB');if(first)st.sec='words';render();box.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+   if(d.sec)st.sec=d.sec;else if(d.ci!=null)st.ci=+d.ci;else if(d.pc!=null)st.cc[+d.pc]=d.c;else if(d.k)st[d.k]=d.v;else if(d.mt!=null)st.mt=d.mt;else if(d.ms!=null)st.ms=d.ms;else return;render()}},
+  choices:first?[{t:'Found the university',cls:'gold',fn:apply}]:[{t:'Cancel',cls:'dk'},{t:'Save',cls:'gold',fn:apply}]})}
+function foundModal(){identModal(true)}
 
 /* ---- portraits ---- */
 const PCACHE=new Map();
-function portrait(s,prof){const key=(prof?'p2':'s2')+s.id+(S?S.ci:0);let u=PCACHE.get(key);if(u)return u;
+function portrait(s,prof){const key=(prof?'p3':'s3')+s.id+(S?S.ci:0);let u=PCACHE.get(key);if(u)return u;
  const W=32,id=(s.id|0)+((s.n||'').length*131),hv=k=>hash(id,k,77);
  const fig=new PB(W,W),bgp=new PB(W,W),face=new Set(),HM=new Set();
  const skB=SKIN[s.sk]||SKIN[0],SK=[sh(skB,.1),sh(skB,.04),skB,sh(skB,-.1),sh(skB,-.2),sh(skB,-.34)];
@@ -916,13 +995,32 @@ function portrait(s,prof){const key=(prof?'p2':'s2')+s.id+(S?S.ci:0);let u=PCACH
  const bg=prof?'#4a3f2e':sh(pc(),-.28),bg2=sh(bg,-.42);
  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const dx=(x-12)/W,dy=(y-9)/W,d=Math.min(1,Math.sqrt(dx*dx+dy*dy)*1.5);bgp.s(x,y,mix(sh(bg,.1),bg2,d+(hash(x,y,5)-.5)*.06))}
  const cx=15.5;
- /* hair behind head */
- const hs=s.hs|0,hpx=(x,y,nx,ny)=>{let c=nx<-.35?1:nx>.45?3:2;if(ny>-.62&&ny<-.3&&nx>-.62&&nx<.1)c=0;if(((x*7+y*3+id)%5===0)&&hash(x,y,id)<.55)c=Math.min(4,c+1);return HC[c]};
+ /* hair behind head: 24 styles */
+ const hs=(s.hs|0)%24,LONGH={1:1,5:1,8:1,14:1,15:1,19:1,20:1,22:1};
+ const tex=(hs===3||hs===8||hs===9)?'curl':(hs===15||hs===20)?'braid':hs===21?'comb':hs===10?'stub':'';
+ const hpx=(x,y,nx,ny)=>{let c=nx<-.35?1:nx>.45?3:2;if(ny>-.62&&ny<-.3&&nx>-.62&&nx<.1)c=0;
+  if(tex==='curl'){const cell=hash(x>>1,y>>1,id);c=cell<.2?0:cell<.5?1:c===0?1:c}
+  else if(tex==='braid'){if(((x+(y>>1))%3)===0)c=Math.min(4,c+1);else if(((x+(y>>1))%3)===1&&c>1)c--}
+  else if(tex==='comb'){if(y%2===0&&c<3)c++}
+  else if(((x*7+y*3+id)%5===0)&&hash(x,y,id)<.55)c=Math.min(4,c+1);
+  return tex==='stub'?mix(HC[c],SK[3],.45):HC[c]};
  const back=(x,y,c)=>{fig.s(x,y,c);HM.add(y*W+x)};
+ const longBack=(len,x0,x1,wavy)=>{for(let y=9;y<len;y++){const wv=wavy?Math.round(Math.sin(y*.9)):0;for(let x=x0+wv;x<x1+wv;x++){const e=Math.abs(x-cx)/((x1-x0)/2);if(e<1.05&&y<len-e*e*3)back(x,y,hpx(x,y,x<cx?-.2:.6,.2))}}};
+ const ball=(bx,by,rx,ry)=>fig.el(bx,by,rx,ry,(nx,ny,d,x,y)=>{HM.add(y*W+x);return HC[ny<-.35&&nx<.2?0:nx<-.3?1:nx>.4?3:2]});
  if(hs===3)fig.el(cx,11,11.2,9.6,(nx,ny,d,x,y)=>{const cell=hash(x>>1,y>>1,id);return HC[d>.82?3:cell<.2?0:cell<.55?1:nx>.3?3:2]});
- if(hs===1)for(let y=9;y<29;y++)for(let x=6;x<26;x++){const e=Math.abs(x-cx)/10;if(e<1&&y<28-e*e*3)back(x,y,HC[x<11?2:x>20?3:3])}
+ if(hs===1)longBack(28,6,26);
+ if(hs===8)longBack(27,6,26,1);
+ if(hs===14)longBack(23,6,26);
+ if(hs===15){longBack(29,5,27);for(let x=6;x<26;x+=3)fig.s(x,28-(Math.abs(x-cx)>6?2:0),SH[0])}
+ if(hs===19){longBack(26,6,26);ball(cx,3.6,3,2.6)}
+ if(hs===20)longBack(25,5,27,1);
+ if(hs===22)longBack(21,7,25);
  if(hs===5)for(let y=8;y<22;y++)for(let x=7;x<25;x++){if(Math.abs(x-cx)<8.6)back(x,y,HC[x<12?2:3])}
- if(hs===2){fig.el(cx,3.4,4,3.4,(nx,ny,d,x,y)=>HC[ny<-.4&&nx<.2?0:nx<-.3?1:nx>.4?3:2]);for(let x=13;x<19;x++)fig.s(x,6,HC[4])}
+ if(hs===23)for(let y=10;y<19;y++)for(let x=7;x<25;x++){if(Math.abs(x-cx)<8.4)back(x,y,HC[x<12?2:3])}
+ if(hs===2){ball(cx,3.4,4,3.4);for(let x=13;x<19;x++)fig.s(x,6,HC[4])}
+ if(hs===16){ball(8.6,4.4,3.2,3);ball(22.4,4.4,3.2,3)}
+ if(hs===6){fig.el(24.2,16,2.6,8,(nx,ny,d,x,y)=>HC[nx<-.2?2:3]);fig.r(23,8,3,2,scc())}
+ if(hs===7){for(const px of [5.2,25.8]){fig.el(px,18,2.5,5.5,(nx,ny,d,x,y)=>HC[nx<0?2:3]);fig.r(Math.round(px)-1,12,3,1,scc())}}
  /* torso */
  fig.el(cx,33.5,14,10,(nx,ny,d,x,y)=>SH[nx<-.5?0:nx>.5?2:1]);
  for(let y=27;y<32;y++){fig.s(7+((y-27)>>1),y,SH[2]);fig.s(24-((y-27)>>1),y,SH[3])}
@@ -967,15 +1065,45 @@ function portrait(s,prof){const key=(prof?'p2':'s2')+s.id+(S?S.ci:0);let u=PCACH
  else if(mt===1){fig.r(14,19,4,1,'#f6f2ea');fig.s(13,19,lip);fig.s(18,19,lip);fig.s(13,18,lip);fig.s(18,18,lip);fig.r(14,20,4,1,mix(SK[2],'#c05058',.3))}
  else{fig.r(14,19,4,1,lip);fig.r(15,20,2,1,SK[1])}
  /* facial hair */
- const fh=prof?hv(6)<.4:(hv(6)<.12&&hs!==1&&hs!==5);
+ const fh=prof?hv(6)<.4:(hv(6)<.12&&!LONGH[hs]);
  if(fh){const bc=HC[3];if(hv(7)<.5){for(const p of face){const x=p%W,y=(p/W)|0;if(y>=18&&(y>=20||x<12||x>19)&&hash(x,y,id)<.85)fig.s(x,y,hash(x,y,3)<.3?HC[2]:bc)}}fig.r(13,18,6,1,bc);fig.s(12,19,bc);fig.s(19,19,bc);if(mt===1){fig.r(14,19,4,1,'#f6f2ea')}}
  /* hair front */
- const capY=hs===4?12.6:12.3,capR=hs===4?8:8.6;
- const fr=x=>hs===0?(x<13?8:8+(x-13)*.38):hs===1?7.2+Math.abs(x-cx)*.5:hs===2?7+(hash(x,1,id)<.3?1:0):hs===3?8+(hash(x,2,id)<.4?1:0):hs===4?8.4:10.6+(hash(x,4,id)<.35?1:0);
- const side=hs===1?27:hs===5?21:hs===4?13:hs===2?13:15;
- fig.el(cx,capY,capR,capR,(nx,ny,d,x,y)=>{const inSide=(x<9.5||x>21.5)&&y<side;if(y<=fr(x)||inSide){HM.add(y*W+x);return hpx(x,y,nx,ny)}});
- if(hs===1||hs===5)for(let y=13;y<side;y++){for(const x of [7,8,23,24])if(!(hs===5&&(x===7||x===24)&&y>19)){fig.s(x,y,hpx(x,y,x<12?-.5:.6,0));HM.add(y*W+x)}}
- if(hs===4)for(let x=8;x<24;x++)for(let y=4;y<9;y++)if(HM.has(y*W+x)&&hash(x,y,id+1)<.25)fig.s(x,y,HC[1]);
+ const H0=hash(1,1,id);
+ const P=[/* [capY,capR,fringe(x),side] */
+  [12.3,8.6,x=>x<13?8:8+(x-13)*.38,15],
+  [12.3,8.6,x=>7.2+Math.abs(x-cx)*.5,27],
+  [12.3,8.6,x=>7+(hash(x,1,id)<.3?1:0),13],
+  [12.3,8.6,x=>8+(hash(x,2,id)<.4?1:0),14],
+  [12.6,8,x=>8.4,13],
+  [12.3,8.6,x=>10.6+(hash(x,4,id)<.35?1:0),21],
+  [12.3,8.6,x=>7.4,13],
+  [12.3,8.6,x=>7+Math.abs(x-cx)*.35,14],
+  [12.3,8.8,x=>7.4+Math.abs(x-cx)*.45,26],
+  [12,9.2,x=>8+(hash(x,5,id)<.5?1:0),13],
+  [12.8,7.9,x=>7.6,12],
+  [12.3,8.6,x=>Math.abs(x-cx)<2.6?8:-1,0],
+  [12.3,8.6,x=>8,13],
+  [12.3,8.6,x=>Math.max(7.5,12-Math.max(0,x-8)*.55),0],
+  [12.3,8.6,x=>x<12?7.5:7.5+(x-12)*.45,22],
+  [12.3,8.8,x=>7.6+Math.abs(x-cx)*.3,28],
+  [12.3,8.6,x=>7.4+Math.abs(x-cx)*.25,13],
+  [12.3,8.6,x=>Math.max(7,11-(x-8)*.32),14],
+  [12.3,8.6,x=>-1,0],
+  [12.3,8.6,x=>7.3+Math.abs(x-cx)*.45,26],
+  [12.2,9,x=>8+(x%3===0?1:0),25],
+  [12.3,8.6,x=>6.6,13],
+  [12.3,8.6,x=>7+Math.abs(x-cx)*.6,21],
+  [12.3,8.6,x=>-1,18]][hs];
+ const [capY,capR,fr,side]=P,shaved=hs===11||hs===13;
+ fig.el(cx,capY,capR,capR,(nx,ny,d,x,y)=>{const inSide=(x<9.5||x>21.5)&&y<side&&(hs!==23||y>9);
+  if(y<=fr(x)||inSide){HM.add(y*W+x);return hpx(x,y,nx,ny)}
+  if(shaved&&y<=10&&(hs===11||x<9.5||x>21.5)){HM.add(y*W+x);return mix(SK[3],HC[3],.35)}});
+ if(LONGH[hs])for(let y=13;y<side;y++){for(const x of [7,8,23,24])if(!((hs===5||hs===22)&&(x===7||x===24)&&y>19)){fig.s(x,y,hpx(x,y,x<12?-.5:.6,0));HM.add(y*W+x)}}
+ if(hs===4||hs===10)for(let x=8;x<24;x++)for(let y=4;y<9;y++)if(HM.has(y*W+x)&&hash(x,y,id+1)<.25)fig.s(x,y,HC[1]);
+ if(hs===11)for(let y=1;y<8;y++){const w=y<2?1.6:2.6;for(let x=Math.round(cx-w);x<Math.round(cx+w);x++){fig.s(x,y,hpx(x,y,(x-cx)/3,-.5));HM.add(y*W+x)}}
+ if(hs===12)for(const sx of [9,12,15,18,21]){const h=sx===15?4:3;for(let k=0;k<h;k++){const y=4-k+(sx===9||sx===21?1:0);fig.s(sx,y,HC[k?1:2]);fig.s(sx+1,y,HC[k?2:3]);HM.add(y*W+sx);HM.add(y*W+sx+1)}}
+ if(hs===18){fig.s(12,7,SK[0]);fig.s(13,7,SK[0]);fig.s(12,8,SK[0]);if(prof){for(let y=10;y<15;y++){for(const x of [8,9,22,23]){fig.s(x,y,hpx(x,y,x<12?-.5:.6,0));HM.add(y*W+x)}}}}
+ if(hs===23){const hc=scc(),hc2=pc();fig.el(cx,10.2,9.2,8.6,(nx,ny,d,x,y)=>{if(y>10)return;HM.add(y*W+x);if(y>=9)return(x%2?sh(hc2,-.1):sh(hc2,.08));return (x+y)%2&&hash(x,y,9)<.4?sh(hc,-.12):nx<-.4?sh(hc,.12):nx>.45?sh(hc,-.15):hc});fig.el(cx,1.8,2.4,1.9,(nx,ny)=>{HM.add(0);return sh(hc2,nx<0?.15:-.05)})}
  /* shadow under hairline */
  for(let x=0;x<W;x++)for(let y=1;y<W;y++){const p=y*W+x;if(face.has(p)&&HM.has(p-W)&&!HM.has(p)){const c=fig.g(x,y);fig.s(x,y,SK[4]);break}}
  /* glasses */
@@ -1520,7 +1648,7 @@ const mrow=(l,v,txt,cls)=>`<div class="mrow"><span>${l}</span>${meter(v,cls||(v<
 const reqOk=d=>(!d.req||S.rep>=d.req)&&(!d.rs||done(d.rs))&&(!d.fame||legendOk());
 const starTxt=v=>`${v}★`;
 const stars=L=>`<span class="stars">${'★'.repeat(L)}<i>${'★'.repeat(5-L)}</i></span>`;
-const crestURL=()=>{try{return $('#crest').toDataURL()}catch(e){return IC.star}};
+
 function effTxt(t){const d=DEF[t];return d.park>=1?'Park spot · students study here':d.park?'Greenery for parks':d.rp?`+${d.rp} research a week`:d.seats?`${d.seats} seats · ${DEPTS[d.dept].n}`:d.beds?`${d.beds} beds`:d.meals?`${d.meals} meals a week`:d.sport?`Unlocks ${SPORTS[d.sport].n}`:d.study?'Better grades for all':d.fun?'Fun, unlocks clubs':d.pres?`+${d.pres} prestige`:d.d}
 function officeCal(){const up=[[5,'Homecoming'],[13,'Fall finals'],[16,'Winter Carnival'],[26,'Spring Formal'],[31,'Spring finals'],[32,'Commencement speaker'],[33,'Graduation & admissions']].map(([w,n])=>[(w-S.wk+42)%42||42,n,w]).sort((a,b)=>a[0]-b[0]).slice(0,4);
  const bs=(S.buffs||[]).filter(b=>b.end>aw()&&(b.h||b.lp!==1));
@@ -1703,7 +1831,7 @@ const TABS={
     ${sched?`<div class="sched">${sched}</div>`:`<div class="sub" style="margin-top:6px">Schedule is announced when the season starts.</div>`}
     <div class="row" style="margin-top:8px;flex-wrap:wrap"><span class="sub sp">${PLV[pgL(id)]} program ${stars(pgL(id))}</span>${pgL(id)<5?`<button class="btn sm gold" data-a="pgup" data-k="${id}" ${S.money<pgCost(pgL(id)+1)||focusUsed()>=focusCap()?'disabled':''}>${ic('up','sm')}Invest · ${fmt(pgCost(pgL(id)+1))}</button>`:''}</div></div>`}).join('');
   ensureRival();const RV=S.riv;
-  return['Sports',`<h3>Archrival</h3><div class="card"><div class="rivc"><img src="${rivalCrest()}" alt=""><div><div class="nm">${esc(rivN())}</div><div class="sub">${COLS[RV.ci][2]} · reputation ${RV.rep.toFixed(1)}★ · head to head <b>${RV.w}–${RV.l}${RV.d?'–'+RV.d:''}</b></div></div></div><p class="note" style="margin:6px 0 0">Rivalry games (★) are played harder and mean more: wins bring extra glory and cheer up the whole campus.</p></div><h3>Trophy cabinet</h3><div class="cab">${cab}</div><h3>Teams</h3><div class="grid">${cards}</div><p class="note">Six regular-season games. Win most of them to reach the Conference final, and win that to play for the National title the week after. Home games sell tickets; wins earn glory. Investing in a team (it uses focus, see Programs) raises its rating and recruits star athletes each fall.</p>`]},
+  return['Sports',`<p class="note" style="margin-top:0">Your teams play as the <b class="hl">${esc(S.name)} ${esc(idnOf().ms)}</b>.</p><h3>Archrival</h3><div class="card"><div class="rivc"><img src="${rivalCrest()}" alt=""><div><div class="nm">${esc(rivN())}</div><div class="sub">${COLS[RV.ci][2]} · reputation ${RV.rep.toFixed(1)}★ · head to head <b>${RV.w}–${RV.l}${RV.d?'–'+RV.d:''}</b></div></div></div><p class="note" style="margin:6px 0 0">Rivalry games (★) are played harder and mean more: wins bring extra glory and cheer up the whole campus.</p></div><h3>Trophy cabinet</h3><div class="cab">${cab}</div><h3>Teams</h3><div class="grid">${cards}</div><p class="note">Six regular-season games. Win most of them to reach the Conference final, and win that to play for the National title the week after. Home games sell tickets; wins earn glory. Investing in a team (it uses focus, see Programs) raises its rating and recruits star athletes each fall.</p>`]},
  clubs(){const cap=clubCap();const cards=Object.entries(CLUBS).map(([id,cl])=>{const ok=C.has.union&&C.has[cl.req],c=S.clubs[id];
    if(!ok)return`<div class="card lock"><div class="nm">${cl.n}</div><div class="sub">Needs ${C.has.union?'':'a Student Union'}${!C.has.union&&cl.req!=='union'?' and ':''}${cl.req!=='union'&&!C.has[cl.req]?'a '+DEF[cl.req].n:''}.</div></div>`;
    if(!c)return`<div class="card"><div class="nm">${cl.n}</div><div class="sub">${cl.d}</div><div class="row" style="margin-top:8px"><button class="btn gold sm" data-a="club" data-id="${id}" ${S.money<1000?'disabled':''}>Found · $1,000</button></div></div>`;
@@ -1719,6 +1847,7 @@ const TABS={
   <p class="note">Professors produce research (more stars, more research), and so do the Library, the Science Lab, the Observatory and the Research Institute. Switching projects keeps the progress you’ve made.</p>`]},
  office(){const led=S.led,rows=[['tuition','Tuition'],['donations','Donations'],['tickets','Tickets'],['salaries','Salaries'],['upkeep','Upkeep'],['programs','Teams & clubs'],['events','Events'],['endowment','Endowment'],['building','Construction']];const rt=repTarget(C);
   return['President’s Office',`<div class="kv"><div><small>Treasury</small><b>${fmtK(S.money)}</b></div><div><small>Running costs</small><b>${fmtK(C.week)}/wk</b></div><div><small>Glory</small><b>${Math.round(S.glory)}</b></div></div>
+  <h3>Identity</h3>${(()=>{const I=idnOf(),tr=mottoTr(I.mt);return`<div class="card idcard"><img src="${crestURL(S.ci)}" alt=""><div class="sp"><div class="nm">${esc(S.name)}</div><div class="sub">${esc(COLS[S.ci][2])}${I.ms?` · the ${esc(I.ms)}`:''}</div>${I.mt?`<div class="idm" style="font-size:14px">“${esc(I.mt)}”${tr?`<small style="display:block;font:400 11.5px var(--sans);color:var(--mut)">${esc(tr)}</small>`:''}</div>`:''}</div><button class="btn sm gold" data-a="ident">Customize</button></div>`})()}
   <h3>Tuition</h3><div class="row"><button class="btn dk sm" data-a="tu" data-d="-50" aria-label="Lower tuition">−</button><b class="num hl" style="font-size:18px">${fmt(S.tuition)}</b><button class="btn dk sm" data-a="tu" data-d="50" aria-label="Raise tuition">+</button><span class="note sp">per student each semester · about ${applicants()} applicants</span></div>
   ${officeCal()}
   ${(()=>{const sn=S.sch.n,cost=sn*S.tuition*2,sc=S.stu.filter(s=>s.sch).length;return`<h3>Scholarships</h3><div class="row"><button class="btn dk sm" data-a="schn" data-d="-1" aria-label="Fewer">−</button><b class="num hl" style="font-size:18px">${sn}</b><button class="btn dk sm" data-a="schn" data-d="1" aria-label="More">+</button><span class="note sp">full rides offered each fall · ${sc} scholars enrolled, costing ${fmt(sc*S.tuition)} a semester in tuition</span></div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${Object.entries(SCHF).map(([k,[n]])=>`<button class="btn sm ${S.sch.f===k?'gold':'dk'}" data-a="schf" data-v="${k}">${n}</button>`).join('')}</div><p class="note">${SCHF[S.sch.f][1]}. Scholars jump the admissions line and pay no tuition.</p>`})()}
@@ -1746,7 +1875,7 @@ $('#shB').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
  else if(a==='alum'){const f=S.fame[id];if(f)modal(alumPage(f))}
  else if(a==='ybs'){modal(ybList())}
  else if(a==='inside'){const o=S.objs.find(o=>o.id===sel);if(o)modal(insideModal(o))}
- else if(a==='photo'){photoOn()}
+ else if(a==='photo'){photoOn()}else if(a==='ident'){identModal(false)}
  else if(a==='ach'){modal(achPage())}
  else if(a==='schn'){S.sch.n=clamp(S.sch.n+(+b.dataset.d),0,30);dirty=true;renderSheet()}
  else if(a==='schf'){S.sch.f=b.dataset.v;dirty=true;renderSheet()}
@@ -1823,12 +1952,7 @@ function confirmPlace(){if(!mode||mode.k!=='place')return;const t=mode.t,d=dimOf
  if(d.cat==='decor'){mode.v=t==='tree'?pick([0,0,1,2,3,4]):0;if(S.money<d.cost)endMode()}else{toast(`Construction of the ${d.n} has begun (${bt} week${bt>1?'s':''}).`,'hammer');endMode()}}
 
 /* ================= founding & boot ================= */
-function foundModal(){let ci=S?S.ci:0;const sw=()=>COLS.map((c,i)=>`<button data-ci="${i}" class="${i===ci?'on':''}"><i><b style="background:${c[0]}"></b><b style="background:${c[1]}"></b></i>${c[2]}</button>`).join('');
- modal({title:'Found Your University',body:`<p>Every great university started with one hall, a handful of professors, and a name.</p><p><input type="text" id="nm" maxlength="28" value="Ashgrove University" aria-label="University name"></p><p class="small" style="margin-bottom:0">School colours</p><div class="sw" id="sw">${sw()}</div>`,
-  onShow:()=>{$('#sw').onclick=e=>{const b=e.target.closest('[data-ci]');if(!b)return;ci=+b.dataset.ci;$('#sw').innerHTML=sw()}},
-  choices:[{t:'Found the university',cls:'gold',fn:()=>{const nm=($('#nm').value||'').trim().slice(0,28)||'Ashgrove University';WK.length=0;PT.length=0;for(const k in SPR)delete SPR[k];for(const k in THUMB)delete THUMB[k];PCACHE.clear();newGame(nm,ci);applyIdentity();mapDirty=true;centerCam();dirty=true;
-   modal({title:'Welcome, President',body:`<p>${esc(nm)} opens its gates with ${S.stu.length} students, two professors and ${fmt(S.money)} in the bank.</p><p class="small">• <b>Build</b> dorms, dining and classrooms. Students need beds, food and seats.<br>• <b>Faculty</b>: hire professors so classes aren’t overcrowded.<br>• Students earn credits each semester. After 120 credits they graduate and become alumni.<br>• Build a Playing Field or Gym to found <b>sports teams</b>; a Student Union unlocks <b>clubs</b>. Trophies bring glory.<br>• Each summer, choose how many freshmen to admit.</p>`,choices:[{t:'Ring the bell',cls:'gold'}]})}}]})}
-function applyIdentity(){$('#sname').textContent=S.name;drawCrest($('#crest'),S.ci);document.title=S.name+' · Alma Mater'}
+function applyIdentity(){idnOf();$('#sname').textContent=S.name;drawCrest($('#crest'),S.ci);$('#crest').title=S.idn.mt||'';document.title=S.name+' · Alma Mater'}
 function centerCam(){cam.x=(OX+12)*T-devW/Z/2;cam.y=(OY+11)*T-devH/Z/2;clampCam()}
 const KEY='alma-mater-save-1';let db=null,docRef=null,cloudReady=false,cloudBusy=false,cloudPending=false,founded=false;
 function save(){if(!founded||PHOTO.on)return;S.savedAt=Date.now();const js=JSON.stringify(S);try{localStorage.setItem(KEY,js)}catch(e){}if(cloudReady)cloudSave(js)}
