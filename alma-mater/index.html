@@ -12,7 +12,7 @@
 :root{color-scheme:dark;--felt:#1d3829;--felt2:#132519;--felt3:#2a4d38;--gold:#e2b85c;--gold2:#a77b34;--gold3:#fbe3a0;--parch:#f1e6c8;--parch2:#d9c89c;--ink:#2a1c12;--ink2:#6a5238;--crim:#9a2f2c;--crim2:#62191a;--edge:#08120c;
 --frame:0 0 0 2px var(--edge),0 0 0 4px var(--gold2),0 0 0 6px var(--edge),inset 0 2px 0 rgba(255,255,255,.07),inset 0 -3px 0 rgba(0,0,0,.28),0 9px 0 0 rgba(0,0,0,.28)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;background:#0d1a12;overflow:hidden;color:var(--parch);font:500 15px/1.35 'Pixelify Sans',system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+html,body{height:100%;margin:0;background:#0d1a12;overflow:hidden;color:var(--parch);font:500 15px/1.35 'Pixelify Sans',system-ui,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;font-variant-ligatures:none}
 input{user-select:text;-webkit-user-select:text}
 #app{position:fixed;inset:0}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
@@ -433,7 +433,7 @@ function migrateMap(){const ow=24,oh=34,old=S.tiles,t=new Array(MW*MH).fill(2);f
 const RDEF={};function dimOf(o){const d=DEF[o.t];if(!o.rot)return d;return RDEF[o.t]||(RDEF[o.t]=Object.assign({},d,{w:d.h,h:d.w}))}
 const canRot=t=>{const d=DEF[t];return!!d.st&&d.w!==d.h};
 function newGame(name,ci){
- S={v:1,res:{done:{},p:{},cur:null},pg:{},fame:[],fut:[],cq:{},nmV:1,mapV:1,land:['core'],name,ci,money:25000,wk:0,t:0.08,yr:1,speed:1,rep:1.6,glory:0,alumni:0,tuition:400,tiles:[],objs:[],nid:1,stu:[],prof:[],cand:[],teams:{},clubs:{},trophies:[],led:{},ledPrev:null,news:[],lastSem:null,savedAt:0,seed:ri(1,99999)};
+ S={v:1,res:{done:{},p:{},cur:null},pg:{},fame:[],fut:[],cq:{},nmV:1,mapV:1,buffs:[],fx:[],later:[],wx:'clear',pr:0,dl:{last:0,seen:{}},ev:null,land:['core'],name,ci,money:25000,wk:0,t:0.08,yr:1,speed:1,rep:1.6,glory:0,alumni:0,tuition:400,tiles:[],objs:[],nid:1,stu:[],prof:[],cand:[],teams:{},clubs:{},trophies:[],led:{},ledPrev:null,news:[],lastSem:null,savedAt:0,seed:ri(1,99999)};
  buildMap();
  const yrs=[16,12,11,9];yrs.forEach((n,i)=>{for(let k=0;k<n;k++){const s=mkStu(i+1,48);if(i>0){s.ns=i*2;s.gq=s.ns*clamp(2.3+rnd()*1.4,0,4);s.gpa=s.gq/s.ns}S.stu.push(s)}});
  S.prof.push(mkProf('hum',3),mkProf('hum',2));
@@ -476,7 +476,7 @@ function stats(){
   R.q[k]=R.seats[k]?clamp(.3+.55*staff*crowd+.03*lv+.05*Math.min(R.study,3)+(done('tutor')?.05:0)+.04*pgL(k)+Math.min(.06,R.park*.002),0,1.2):.2;R.staff=R.staff||{};R.staff[k]=staff;R.crowd=R.crowd||{};R.crowd[k]=crowd}
  R.sal=S.prof.reduce((a,p)=>a+p.sal,0);R.prog=Object.keys(S.clubs).length*30+Object.keys(S.teams).length*40+Object.values(S.pg||{}).reduce((a,L)=>a+pgUp(L),0);R.week=R.upkeep+R.sal+R.prog;
  return R}
-function happyTarget(s,R){let h=48;h+=s.hd?10:-14;h+=s.fd?8:-16;h+=Math.min(14,R.fun*.6+R.pres*.22);h+=Math.min(6,(R.park||0)*.15);if(s.club)h+=7;if(s.team)h+=6;if(s.why)h+=pgL(s.why)?6:-8;if(s.fr){const f=s.fr.length;h+=f?Math.min(6,1.5*f):-5;if(s.bf)h+=2;if(s.pt)h+=3;if(s.rv)h-=2;if(s.hb>0)h-=8;if(s.cq)h+=2}h+=((R.q[s.m]??.2)-.7)*30;h+=Math.min(8,S.glory*.05);return clamp(h,0,100)}
+function happyTarget(s,R){let h=48;h+=s.hd?10:-14;h+=s.fd?8:-16;h+=Math.min(14,R.fun*.6+R.pres*.22);h+=Math.min(6,(R.park||0)*.15);if(s.club)h+=7;if(s.team)h+=6;if(s.why)h+=pgL(s.why)?6:-8;if(s.fr){const f=s.fr.length;h+=f?Math.min(6,1.5*f):-5;if(s.bf)h+=2;if(s.pt)h+=3;if(s.rv)h-=2;if(s.hb>0)h-=8;if(s.cq)h+=2}h+=((R.q[s.m]??.2)-.7)*30;h+=Math.min(8,S.glory*.05);h+=buffH();h+=S.wx==='heat'&&coolSpots()?-1:(WXH[S.wx]||0);return clamp(h,0,100)}
 function setNeeds(R){const ord=[...S.stu].sort((a,b)=>a.yr-b.yr||a.id-b.id),n=Math.max(1,ord.length);ord.forEach((s,i)=>{s.hd=i<R.beds?1:0;s.fd=frac(s.id*.6180339)<R.meals/n?1:0;s.rm=0});const hs=ord.filter(s=>s.hd);for(let i=0;i+1<hs.length;i+=2){hs[i].rm=hs[i+1].id;hs[i+1].rm=hs[i].id}}
 function money(v,cat){S.money+=v;S.led[cat]=(S.led[cat]||0)+v}
 function news(t,i){S.news.unshift({t,i,d:dateStr()});if(S.news.length>40)S.news.length=40;toast(t,i)}
@@ -487,10 +487,10 @@ function weekTick(){
  money(-C.sal,'salaries');money(-Math.round(C.upkeep),'upkeep');if(C.prog)money(-C.prog,'programs');
  for(const o of S.objs)if(o.bt>0){o.bt--;if(o.bt===0){news(`${DEF[o.t].n} is complete!`,'hammer');burstAt(o,'confetti');mapDirty=true}}
  C=stats();setNeeds(C);assignTeams();fillClubs();socialTick();
- const gone=[];
+ const gone=[],lpm=buffLP();
  for(const s of S.stu){const tg=happyTarget(s,C);s.h+=(tg-s.h)*(ph.sem?.25:.35);
   if(ph.sem){s.sw=(s.sw||0)+1;s.dv=(s.dv||0)+devRate(s,C)}
-  if(ph.sem)s.lp+=(C.q[s.m]??.2)*(.55+s.sm/110)*(.75+rnd()*.5)*(.75+.25*s.h/100)*(s.team?.96:1)*(s.rv?1.04:1)*(s.pt?.98:1);
+  if(ph.sem)s.lp+=(C.q[s.m]??.2)*(.55+s.sm/110)*(.75+rnd()*.5)*(.75+.25*s.h/100)*(s.team?.96:1)*(s.rv?1.04:1)*(s.pt?.98:1)*lpm;
   if(s.h<22&&rnd()<.04)gone.push(s)}
  if(gone.length){removeStu(gone);news(gone.length===1?`${gone[0].n} dropped out, unhappy with campus life.`:`${gone.length} unhappy students dropped out.`,'heart')}
  if(ph.sem)playGames(ph);
@@ -505,11 +505,13 @@ function weekTick(){
  if(S.wk===33){endSemester('Spring');graduation();admissions()}
  if(S.wk>=42){S.wk=0;S.yr++;startYear()}
  if(season(S.wk)!==season(S.wk-1<0?41:S.wk-1))mapDirty=true;
+ S.pr*=.93;if(Math.abs(S.pr)<.005)S.pr=0;S.buffs=S.buffs.filter(b=>b.end>aw());S.fx=S.fx.filter(f=>f.yr===S.yr&&f.wk>=S.wk-1);
+ weatherTick();laterTick();calendar();dilemma();
  dirty=true;C=stats();uiWeek();
 }
 function repTarget(R){const n=S.stu.length;const gpa=n?S.stu.reduce((a,s)=>a+(s.ns?s.gpa:2.8),0)/n:2.5;const fl=S.prof.length?S.prof.reduce((a,p)=>a+p.lv,0)/S.prof.length:1;
  const parts={Academics:gpa/4*1.2,Faculty:fl/5*.7,Campus:Math.min(1,R.pres/30),Glory:Math.min(1.2,S.glory/120),Alumni:Math.min(.8,S.alumni/250),Size:Math.min(.3,n/600)};
- if(S.fame&&S.fame.length)parts.Fame=Math.min(.4,.04*S.fame.length);let pv=0;for(const k in S.pg||{})if(pgOpen(k,R))pv+=.02*Math.pow(pgL(k),1.5);if(pv)parts.Programs=Math.min(.5,pv);if(done('honors'))parts.Honors=.15;let v=0;for(const k in parts)v+=parts[k];return{v:clamp(v,.5,5),parts}}
+ if(S.fame&&S.fame.length)parts.Fame=Math.min(.4,.04*S.fame.length);let pv=0;for(const k in S.pg||{})if(pgOpen(k,R))pv+=.02*Math.pow(pgL(k),1.5);if(pv)parts.Programs=Math.min(.5,pv);if(done('honors'))parts.Honors=.15;if(S.pr)parts.Press=clamp(S.pr,-.6,.4);let v=0;for(const k in parts)v+=parts[k];return{v:clamp(v,.5,5),parts}}
 function startYear(){S.ledPrev=S.led;S.led={};S.glory=Math.round(S.glory*.85);
  if(S.alumni>0){const d=Math.round((S.alumni*(15+S.rep*10)+S.glory*20)*(done('alumni')?1.5:1));money(d,'donations');news(`Alumni donated ${fmt(d)} for the new year.`,'coin')}
  startSemester('fall');news(`Year ${S.yr} begins. Welcome back!`,'cap');alumniNews()}
@@ -528,7 +530,7 @@ function graduation(){const grads=S.stu.filter(s=>s.cr>=120);const vale=grads.re
  let dest=0;for(const s of grads){const Rz=s.pot*nurt(s)*(.75+.25*s.gpa/4);s.rz=Rz;const pch=Math.pow(clamp((Rz-1.2)/3.2,0,.9),1.35);if(rnd()<pch){const k=fateKey(s),tier=Rz>=3.8?1:0,[mw,gw]=FATE[k][1];dest++;
   S.fut.push({id:s.id,n:s.n,sk:s.sk,hs:s.hs,hc:s.hc,sc:s.sc,m:s.m,k,tier,pot:s.pot,cls:S.yr,due:S.yr+(SPORTS[k]?1:ri(1,3)),$:Math.round((tier?25000:6000)*mw*(.8+rnd()*.5)/100)*100,g:Math.round((tier?25:8)*gw)})}}
  removeStu(grads);S.alumni+=grads.length;for(const s of S.stu)s.yr=Math.min(5,s.yr+1);
- if(!grads.length)return;burstAt(S.objs.find(o=>o.t==='oldhall'),'fire');
+ if(!grads.length)return;{const oh=S.objs.find(o=>o.t==='oldhall');burstAt(oh,'fire');burstAt(oh,'caps');fxNight(oh)}
  news(`${grads.length} students graduated. Caps in the air!`,'cap');
  modal({title:'Commencement',body:`<p>The class of Year ${S.yr} crosses the stage outside Old Hall.</p><div class="kv"><div><small>Graduates</small><b>${grads.length}</b></div><div><small>With honors</small><b>${hon}</b></div><div><small>Alumni</small><b>${S.alumni}</b></div></div>${vale?`<p class="big" style="margin-top:12px"><img src="${portrait(vale)}" alt=""><span>Valedictorian: <b class="hl">${esc(vale.n)}</b><br><span class="small">${DEPTS[vale.m].n} · GPA ${vale.gpa.toFixed(2)}</span></span></p>`:''}${dest?`<p class="small">${ic('star','sm')} Faculty whisper that <b class="hl">${dest}</b> of these graduates are destined for great things. Watch the news in the years ahead.</p>`:''}<p class="small">Alumni raise your reputation and donate at the start of each year. Happy, well-taught students realize more of their potential.</p>`,choices:[{t:'Congratulations!',cls:'gold'}]})}
 function appBreak(){const st=C||stats();const nd=Object.keys(DEPTS).filter(k=>st.seats[k]>0).length;const tf=Math.pow(400/S.tuition,.9);const gen=Math.max(4,Math.round((done('market')?1.2:1)*(1+.04*funded(st))*(30+22*S.rep+Math.min(60,S.glory*.3)+10*nd)*tf));const by={};for(const k in S.pg||{}){const v=Math.round(pgDraw(k,st)*Math.min(1.3,tf));if(v)by[k]=v}return{gen,by}}
@@ -553,7 +555,7 @@ function playGames(ph){for(const id in S.teams){const tm=S.teams[id],sp=SPORTS[i
   const g=tm.games.find(g=>g.w===S.wk&&!g.r);
   if(g){const us=teamRating(id),th=rivalStr(g.o,id);const p=1/(1+Math.exp(-(us-th+(g.h?4:-2))/7));const draw=id==='soccer'&&Math.abs(p-.5)<.18&&rnd()<.22;const win=!draw&&rnd()<p;g.r=gameScore(id,win,draw);
    if(draw)tm.d++;else if(win)tm.w++;else tm.l++;
-   if(win)S.glory+=g.h?3:2;
+   if(win){S.glory+=g.h?3:2;if(g.h)fxNight(S.objs.find(o=>o.t===sp.fac&&!o.bt))}
    if(g.h){const crowd=Math.round(S.stu.length*.45+S.glory*.8+40);money(crowd*(id==='football'?9:4),'tickets')}
    news(`${sp.n} ${draw?'drew with':win?'beat':'lost to'} ${RIVALS[g.o]} ${g.r[0]}–${g.r[1]}${g.h?' at home':''}.`,'ball')}
   if(ph.wk===14&&!tm.fin&&tm.games.length>=4&&tm.games.every(g=>g.r)){const pts=tm.w*2+tm.d;if(pts>=tm.games.length*2*.6){const oi=RSTR.indexOf(Math.max(...RSTR));const us=teamRating(id),th=rivalStr(oi,id)+4;const win=rnd()<1/(1+Math.exp(-(us-th)/7));const sc=gameScore(id,win,false);tm.fin={o:oi,r:sc,win};
@@ -566,6 +568,130 @@ function clubComps(ph){for(const id in S.clubs){const cl=CLUBS[id],mem=S.stu.fil
   if(place===1){S.glory+=8;S.trophies.push({k:'club',id,n:`${cl.n}: 1st`,yr:S.yr});news(`${cl.n} won the regional championship!`,'trophy')}
   else{if(place<=3)S.glory+=3;news(`${cl.n} placed ${ord(place)} of 8 at regionals.`,'flag')}}}
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+/* ================= events, weather, dilemmas ================= */
+const aw=()=>S.yr*42+S.wk;
+function buff(h,wks,n,lp){S.buffs.push({h:h||0,lp:lp||1,end:aw()+wks,n})}
+const buffH=()=>{let v=0;for(const b of S.buffs||[])if(b.end>aw())v+=b.h;return clamp(v,-14,14)};
+const buffLP=()=>{let v=1;for(const b of S.buffs||[])if(b.end>aw())v*=b.lp;return v};
+const WXN={clear:'Clear',rain:'Rainy',storm:'Stormy',snow:'Snowy',heat:'Heat wave',fog:'Foggy'};
+const WXH={clear:0,rain:-2,storm:-4,snow:1,heat:-3,fog:-1};
+const wet=()=>S.wx==='rain'||S.wx==='storm';
+function rollWeather(){if(S.wx&&S.wx!=='clear'&&rnd()<.4)return;const sea=season(S.wk),r=rnd();let k='clear';
+ if(sea==='winter')k=r<.36?'snow':r<.46?'fog':'clear';
+ else if(sea==='summer')k=r<.3?'heat':r<.42?'storm':'clear';
+ else if(sea==='spring')k=r<.3?'rain':r<.38?'storm':r<.45?'fog':'clear';
+ else k=r<.26?'rain':r<.33?'fog':r<.4&&S.wk<5?'heat':r<.44?'storm':'clear';
+ S.wx=k}
+const coolSpots=()=>S.objs.some(o=>(o.t==='pond'||o.t==='fountain'||o.t==='pool')&&!o.bt);
+/* calendar events */
+const EVB={homecoming:['stadium','field','oldhall'],finals:['library','oldhall'],carnival:['union','oldhall'],formal:['oldhall'],speaker:['oldhall']};
+function evObj(k){for(const t of EVB[k]){const o=S.objs.find(o=>o.t===t&&!o.bt);if(o)return o}return S.objs.find(o=>o.t==='oldhall')}
+const evNow=()=>S.ev&&S.ev.yr===S.yr&&S.wk>=S.ev.wk&&S.wk<S.ev.wk+(S.ev.len||1)?S.ev:null;
+function fxNight(o,wk){if(o)S.fx.push({id:o.id,wk:wk??S.wk,yr:S.yr})}
+function startEv(k,len){const o=evObj(k);S.ev={k,wk:S.wk,yr:S.yr,len:len||1,o:o?o.id:0,dogs:0,grand:0};return S.ev}
+function pay(c){money(-c,'events')}
+function couples(n){const L=S.stu,by=new Map(L.map(s=>[s.id,s]));let made=0;for(const a of shuffle([...L])){if(made>=n)break;if(a.pt||a.hb)continue;const b=a.fr.map(i=>by.get(i)).find(b=>b&&!b.pt&&!b.hb);if(b){a.pt=b.id;b.pt=a.id;made++}}return made}
+function donation(f){return Math.round((S.alumni*(6+S.rep*3)+S.glory*6+400)*f/50)*50}
+function calendar(){const w=S.wk,ph=phase(w);
+ if(w===5){const e=startEv('homecoming',1),d=donation(1);
+  modal({title:'Homecoming Weekend',body:`<p class="big"><img src="${IC.flag}" alt=""><span>Alumni are pouring back to campus in ${esc(COLS[S.ci][2].toLowerCase())}. How big do we go?</span></p><p class="small">A grand homecoming lifts spirits and loosens alumni wallets (about ${fmt(d)} expected).</p>`,choices:[
+   {t:`Parade, bonfire & fireworks · ${fmt(3000)}`,cls:'gold',fn:()=>{pay(3000);e.grand=1;buff(6,2,'Homecoming');money(d,'donations');S.glory+=2;fxNight(evObj('homecoming'));news(`Homecoming was a triumph. Alumni gave ${fmt(d)}.`,'flag')}},
+   {t:`Simple tailgate · ${fmt(600)}`,fn:()=>{pay(600);buff(3,1,'Homecoming');const d2=Math.round(d/3/50)*50;money(d2,'donations');news(`A cosy homecoming tailgate. Alumni gave ${fmt(d2)}.`,'flag')}},
+   {t:'Skip it this year',cls:'dk',fn:()=>{S.ev=null;buff(-3,1,'No homecoming');news('No homecoming this year. Students grumbled.','flag')}}]})}
+ if(w===13||w===31){const e=startEv('finals',2);buff(-6,2,'Finals stress');
+  modal({title:'Finals Week',body:`<p class="big"><img src="${IC.book}" alt=""><span>Two weeks of exams. The Library is packed and everyone is running on coffee.</span></p><p class="small">Finals stress lowers happiness for two weeks.</p>`,choices:[
+   {t:`Library open 24/7 · ${fmt(1200)}`,cls:'gold',fn:()=>{pay(1200);e.late=1;buff(2,2,'All-night library',1.12)}},
+   {t:`Therapy dogs on the quad · ${fmt(900)}`,fn:()=>{pay(900);e.dogs=1;e.o=(S.objs.find(o=>o.t==='oldhall')||{}).id;buff(7,2,'Therapy dogs');news('Therapy dogs arrived on the quad. Stress levels plummeted.','heart')}},
+   {t:'Let them cram',cls:'dk'}]})}
+ if(w===16){const e=startEv('carnival',1);
+  modal({title:'Winter Carnival',body:`<p class="big"><img src="${IC.star}" alt=""><span>Snow on the quad and a week off. Students who stayed for break want a carnival.</span></p>`,choices:[
+   {t:`Ice rink, lights & cocoa · ${fmt(2500)}`,cls:'gold',fn:()=>{pay(2500);e.grand=1;buff(5,4,'Winter Carnival');S.glory+=2;fxNight(evObj('carnival'));news('The Winter Carnival lit up campus.','star')}},
+   {t:`Snowball fight on the quad · ${fmt(300)}`,fn:()=>{pay(300);buff(2,2,'Snowball fight')}},
+   {t:'Campus closed for break',cls:'dk',fn:()=>{S.ev=null}}]})}
+ if(w===26){const e=startEv('formal',1);
+  modal({title:'Spring Formal',body:`<p class="big"><img src="${IC.heart}" alt=""><span>Tickets, corsages and nervous invitations. The Spring Formal is coming.</span></p><p class="small">A grander formal sparks more romances.</p>`,choices:[
+   {t:`Grand ball in Old Hall · ${fmt(2800)}`,cls:'gold',fn:()=>{pay(2800);e.grand=1;buff(5,2,'Spring Formal');const c=couples(Math.max(2,Math.round(S.stu.length/25)));fxNight(evObj('formal'));news(`The Spring Formal was magical. ${c} new couple${c===1?'':'s'} left hand in hand.`,'heart')}},
+   {t:`Casual dance · ${fmt(700)}`,fn:()=>{pay(700);buff(2,1,'Spring dance');const c=couples(Math.max(1,Math.round(S.stu.length/60)));if(c)news(`${c} new couple${c===1?'':'s'} got together at the spring dance.`,'heart')}},
+   {t:'Cancel it',cls:'dk',fn:()=>{S.ev=null;buff(-3,1,'Formal cancelled')}}]})}
+ if(w===32&&S.stu.some(s=>s.cr>=105)){const e=startEv('speaker',1);const ag=pick(['Margot Ellery','Tobias Wren','Ines Calloway','Rafael Osei']),bil=pick(['Chase Holloway','Brin Kessler','Dex Varga']);
+  modal({title:'Commencement Speaker',body:`<p class="big"><img src="${IC.cap}" alt=""><span>Graduation is next week. Who gives the speech?</span></p>`,choices:[
+   {t:`Bestselling author ${ag} · ${fmt(6000)}`,cls:'gold',fn:()=>{pay(6000);S.glory+=6;S.pr+=.1;buff(3,2,'Famous speaker');news(`${ag} will speak at commencement. The press is coming.`,'cap')}},
+   {t:'A beloved professor · free',fn:()=>{buff(2,1,'Heartfelt speech')}},
+   {t:`Tech billionaire ${bil} · pays you ${fmt(5000)}`,fn:()=>{money(5000,'donations');buff(-3,2,'Booed speaker');S.pr-=.04;news(`${bil} spoke at commencement and was loudly booed.`,'cap')}}]})}}
+/* dilemmas */
+const DOGN=['Sir Waffles','Biscuit','Duchess','Captain Noodle','Pickles','Lady Marmalade','Baron von Fluff','Muffin'],BREED=['corgi','poodle','beagle','dachshund','great dane','pug'];
+const CORP=['Glimmer Labs','Vexon Dynamics','NutriSoda','Quantico Systems','Bumble Bank'],CELEB=['Skye Montrose','Jaden Fairweather','Lulu Castellane','Remy Vonn'];
+const PRANK=['a vintage car','a rowboat','a life-size cow statue','forty rubber ducks','a grand piano'],GRIPE=['dining hall food','dorm wifi','tuition','early lectures','parking'];
+const STUNT={debate:'roasting a rival team',chess:'playing blindfolded speed chess',choir:'singing in the dining hall',theatre:'flash-mob Shakespeare',sciol:'egg-drop from the bell tower',robot:'battle-bot duel',orch:'surprise concert in the rain',trial:'courtroom drama',hack:'app that rates dining hall food'};
+const LATER={
+ scandal(x){S.glory=Math.max(0,S.glory-x.g);S.pr-=x.p;news(`The recruiting scandal leaked to the press. ${x.g} glory lost.`,'x');modal({title:'Scandal!',body:`<p>Reporters uncovered the ${esc(x.sp)} recruiting payments you tried to bury.</p><p class="small">−${x.g} glory and a hit to your reputation.</p>`,choices:[{t:'Ouch',cls:'dk'}]})},
+ raccoons(){buff(-4,1,'Raccoon raid');news('Your raccoon mascots raided the dining hall pantry. Again.','x')}};
+const DIL=[
+ {id:'protest',req:()=>S.stu.length>=30,make(){const g=pick(GRIPE);return{title:'Sit-in at Old Hall',body:`<p>Students are staging a sit-in outside Old Hall over <b class="hl">${g}</b>. Signs, chants, a drum.</p>`,choices:[
+  {t:`Meet them and fund fixes · ${fmt(2500)}`,cls:'gold',fn:()=>{pay(2500);buff(5,3,'Protest heard');S.pr+=.06;news(`You met the protesters and promised better ${g}.`,'heart')}},
+  {t:`Lower tuition by ${fmt(25)}`,fn:()=>{S.tuition=Math.max(100,S.tuition-25);buff(4,4,'Tuition cut')}},
+  {t:'Wait it out',cls:'dk',fn:()=>{buff(-6,3,'Ignored protest');S.pr-=.1;S.prot={wk:S.wk,yr:S.yr};news('The sit-in grows. Local news is filming.','x')}}]}}},
+ {id:'dog',req:()=>S.objs.some(o=>!o.bt&&!o.nm&&DEF[o.t].st&&!DEF[o.t].fixed),make(){const o=pick(S.objs.filter(o=>!o.bt&&!o.nm&&DEF[o.t].st&&!DEF[o.t].fixed)),dg=pick(DOGN),br=pick(BREED),amt=Math.round((6000+S.yr*1800)/500)*500,nn=`${dg} ${DEF[o.t].n.split(' ').pop()}`;return{title:'A Generous Offer',body:`<p>A wealthy donor will give <b class="hl">${fmt(amt)}</b> if you rename the ${esc(DEF[o.t].n)} <b>“${esc(nn)}”</b>, after their beloved ${br}.</p>`,choices:[
+  {t:`Take the money · +${fmt(amt)}`,cls:'gold',fn:()=>{money(amt,'donations');o.nm=nn;S.pr-=.03;news(`The ${DEF[o.t].n} is now ${nn}. The ${br} attended the ceremony.`,'coin')}},
+  {t:`Offer a bench instead · +${fmt(Math.round(amt/4))}`,fn:()=>{money(Math.round(amt/4),'donations');news(`A bench on the quad now honours ${dg} the ${br}.`,'coin')}},
+  {t:'Politely decline',cls:'dk',fn:()=>{S.pr+=.02}}]}}},
+ {id:'scandal',req:()=>Object.keys(S.teams).length>0,make(){const id=pick(Object.keys(S.teams)),sp=SPORTS[id].n.toLowerCase();return{title:'Recruiting Scandal',body:`<p>An assistant ${sp} coach was caught slipping cash to recruits. Nobody outside campus knows. Yet.</p>`,choices:[
+  {t:'Self-report to the league',cls:'gold',fn:()=>{S.glory=Math.max(0,S.glory-6);S.pr+=.05;news(`You self-reported the ${sp} violation. −6 glory, but respect for honesty.`,'flag')}},
+  {t:`Fire the coach quietly · ${fmt(2000)}`,fn:()=>{pay(2000);if(rnd()<.5)S.later.push({at:aw()+ri(3,7),k:'scandal',g:10,p:.2,sp})}},
+  {t:'Cover it up',cls:'dk',fn:()=>{if(rnd()<.65)S.later.push({at:aw()+ri(3,9),k:'scandal',g:22,p:.4,sp})}}]}}},
+ {id:'viral',req:()=>Object.keys(S.clubs).length>0,make(){const id=pick(Object.keys(S.clubs));return{title:'Gone Viral',body:`<p>A video of the ${CLUBS[id].n} ${STUNT[id]||'doing something ridiculous'} has millions of views.</p>`,choices:[
+  {t:`Promote it everywhere · ${fmt(800)}`,cls:'gold',fn:()=>{pay(800);S.glory+=5;S.pr+=.1;news(`The ${CLUBS[id].n} video is everywhere. Applications are spiking.`,'star')}},
+  {t:'Let it spread on its own',fn:()=>{S.glory+=2}}]}}},
+ {id:'raccoons',req:()=>S.objs.some(o=>o.t==='dining'),make(){return{title:'Raccoons!',body:`<p>A family of raccoons has moved into the dining hall pantry. Students are feeding them fries.</p>`,choices:[
+  {t:`Call the exterminator · ${fmt(900)}`,cls:'gold',fn:()=>pay(900)},
+  {t:'Adopt them as unofficial mascots',fn:()=>{S.glory+=1;buff(3,3,'Raccoon mascots');if(rnd()<.4)S.later.push({at:aw()+ri(2,6),k:'raccoons'});news('The raccoons are now unofficial mascots. Merch is already selling.','heart')}},
+  {t:'Ignore them',cls:'dk',fn:()=>buff(-5,2,'Raccoon pantry')}]}}},
+ {id:'prank',req:()=>S.stu.filter(s=>s.yr>=4).length>=5,make(){const p=pick(PRANK);return{title:'Senior Prank',body:`<p>Overnight, the seniors hoisted <b class="hl">${p}</b> onto the roof of Old Hall. Nobody knows how.</p>`,choices:[
+  {t:'Leave it up for the week',cls:'gold',fn:()=>{buff(5,2,'Legendary prank');S.pr-=.02}},
+  {t:'Punish the pranksters',cls:'dk',fn:()=>{buff(-4,2,'Prank crackdown');S.pr+=.02}}]}}},
+ {id:'sponsor',req:()=>S.yr>=2,make(){const c=pick(CORP),amt=Math.round((8000+S.yr*2500)/500)*500;return{title:'Corporate Sponsor',body:`<p>${c} wants to sponsor your research for <b class="hl">${fmt(amt)}</b>, with their logo on every lab coat.</p>`,choices:[
+  {t:`Sign the deal · +${fmt(amt)}`,cls:'gold',fn:()=>{money(amt,'donations');S.pr-=.08;news(`Every lab coat now says ${c}. Faculty are not thrilled.`,'coin')}},
+  {t:'Decline',cls:'dk',fn:()=>{S.pr+=.03}}]}}},
+ {id:'celeb',req:()=>S.yr>=2&&S.stu.length<(C||stats()).beds,make(){const c=pick(CELEB);return{title:'A Famous Applicant',body:`<p>${c}, a former child star, wants to enroll mid-year. With a documentary crew.</p>`,choices:[
+  {t:'Roll out the red carpet',cls:'gold',fn:()=>{const s=mkStu(1,60,{});s.so=95;s.n=c;s.fn=c.split(' ')[0];S.stu.push(s);S.glory+=8;S.pr+=.08;buff(-2,3,'Film crew everywhere');news(`${c} enrolled, cameras rolling.`,'star')}},
+  {t:'Admit them like anyone else',fn:()=>{const s=mkStu(1,60,{});s.so=95;s.n=c;s.fn=c.split(' ')[0];S.stu.push(s);S.glory+=3}},
+  {t:'Decline',cls:'dk'}]}}},
+ {id:'ghost',req:()=>S.yr>=1,make(){return{title:'The Old Hall Ghost',body:`<p>Students swear a figure in a powdered wig walks the halls of Old Hall at midnight.</p>`,choices:[
+  {t:'Run ghost tours · +$1,500',cls:'gold',fn:()=>{money(1500,'tickets');buff(2,2,'Ghost tours');S.pr-=.01}},
+  {t:`Hire a “ghost expert” · ${fmt(500)}`,fn:()=>{pay(500);buff(4,2,'Spooky investigation')}},
+  {t:'Debunk it',cls:'dk',fn:()=>{S.pr+=.02}}]}}},
+ {id:'poach',req:()=>S.prof.some(p=>p.lv>=3),make(){const p=pick(S.prof.filter(p=>p.lv>=3)),r=RIVALS[ri(0,5)],raise=Math.round(p.sal*.3);return{title:'Faculty Poaching',body:`<p>${esc(p.n)} (${DEPTS[p.dept].n}, level ${p.lv}) has an offer from ${r}.</p>`,choices:[
+  {t:`Match it · +${fmt(raise)}/wk salary`,cls:'gold',fn:()=>{p.sal+=raise}},
+  {t:`Create a named chair · ${fmt(4000)}`,fn:()=>{pay(4000);p.chair=1}},
+  {t:'Let them go',cls:'dk',fn:()=>{S.prof=S.prof.filter(q=>q!==p);news(`${p.n} left for ${r}.`,'x');C=stats()}}]}}},
+ {id:'trucks',req:()=>S.stu.length>=40,make(){return{title:'Food Truck Rally',body:`<p>A food truck collective wants to park on the quad every Friday.</p>`,choices:[
+  {t:'Welcome them · +$400 fees',cls:'gold',fn:()=>{money(400,'tickets');buff(3,4,'Food trucks')}},
+  {t:'Protect the dining hall',cls:'dk'}]}}}];
+function dilemma(){if(!S.dl)S.dl={last:0,seen:{}};const ph=phase(S.wk);if(!ph.sem||evNow()||MODAL.q.length||aw()-S.dl.last<5||rnd()>.3)return;
+ const ok=DIL.filter(d=>(S.dl.seen[d.id]||-9)<S.yr-1&&d.req());if(!ok.length)return;const d=pick(ok);S.dl.last=aw();S.dl.seen[d.id]=S.yr;modal(d.make())}
+function laterTick(){const now=aw(),due=S.later.filter(x=>x.at<=now);if(!due.length)return;S.later=S.later.filter(x=>x.at>now);for(const x of due)LATER[x.k]&&LATER[x.k](x)}
+function weatherTick(){const prev=S.wx;rollWeather();const ph=phase(S.wk);
+ if(S.wx==='snow'&&prev!=='snow'&&ph.sem&&rnd()<.6)modal({title:'Snow Day?',body:`<p class="big"><img src="${IC.cap}" alt=""><span>A foot of snow overnight. Students are refreshing their inboxes, praying.</span></p>`,choices:[
+  {t:'Cancel classes!',cls:'gold',fn:()=>{S.snowday={wk:S.wk,yr:S.yr};buff(8,1,'Snow day',.85);news('Snow day! Classes cancelled. Snowball fights erupted.','star')}},
+  {t:'Campus stays open',cls:'dk',fn:()=>buff(-4,1,'No snow day')}]});
+ if(S.wx==='heat'&&prev!=='heat')toast(coolSpots()?'Heat wave! Students are cooling off by the water.':'Heat wave! A pond or fountain would help.','x');
+ if(S.wx==='storm'&&prev!=='storm')toast('Thunderstorms rolling in.','x')}
+const snowDay=()=>S.snowday&&S.snowday.wk===S.wk&&S.snowday.yr===S.yr;
+/* therapy dogs on the quad */
+const DOGS=[];
+function updDogs(dt){const e=evNow();if(!e||!e.dogs){DOGS.length=0;return}const o=S.objs.find(q=>q.id===e.o);if(!o)return;const d=dimOf(o),cx=(o.x+d.w/2)*T,cy=(o.y+d.h+1.5)*T;
+ while(DOGS.length<3)DOGS.push({x:cx+(rnd()-.5)*30,y:cy+rnd()*10,tx:cx,ty:cy,c:pick(['#c8964a','#2a2220','#e8dcc4','#8a5a30']),f:0,w:0});
+ for(const g of DOGS){g.w-=dt;if(g.w<=0){g.tx=cx+(rnd()-.5)*44;g.ty=cy+(rnd()-.3)*18;g.w=2+rnd()*3}const dx=g.tx-g.x,dy=g.ty-g.y,dd=Math.hypot(dx,dy);if(dd>1){g.x+=dx/dd*dt*9;g.y+=dy/dd*dt*9;g.f+=dt*8;g.dir=dx<0?-1:1}}}
+function drawDog(g,ox,oy){const x=Math.round(g.x-ox),y=Math.round(g.y-oy),c=g.c,s=g.dir||1,leg=Math.floor(g.f)%2;
+ L.fillStyle='rgba(18,14,40,.3)';L.fillRect(x-3,y,7,1);L.fillStyle=OUT;L.fillRect(x-3,y-4,7,3);L.fillRect(x+s*3,y-6,2*s,3);
+ L.fillStyle=c;L.fillRect(x-2,y-3,5,1);L.fillRect(x+s*3,y-5,s,1);L.fillStyle=sh(c,-.25);L.fillRect(x-2,y-2,5,1);L.fillStyle=OUT;L.fillRect(x-2+leg,y-1,1,1);L.fillRect(x+1+leg,y-1,1,1);L.fillRect(x-s*3,y-5,1,1)}
+/* bunting in front of an event building */
+function drawBunting(o,ox,oy,night){const d=dimOf(o),x0=o.x*T-ox+2,x1=(o.x+d.w)*T-ox-3,gy=(o.y+d.h)*T-oy+3,top=gy-15;
+ L.fillStyle='#5a3a22';L.fillRect(x0,top,1,15);L.fillRect(x1,top,1,15);const n=x1-x0;
+ for(let i=0;i<=n;i++){const sag=Math.round(Math.sin(i/n*Math.PI)*4),x=x0+i,y=top+sag;L.fillStyle='#3a2a20';L.fillRect(x,y,1,1);
+  if(i%4===2){L.fillStyle=(i>>2)%2?pc():scc();L.fillRect(x-1,y+1,3,1);L.fillRect(x,y+2,1,1)}
+  if(night&&i%5===0){L.fillStyle=['#ffe08a','#ff9ab8','#9ad8ff'][(i/5)%3|0];L.fillRect(x,y+1,1,1)}}}
+function fwBurst(x,y){const col=pick([pc(),scc(),'#f4c44e','#ff8ab0','#8ad8ff','#b8ff8a']),n=28+ri(0,14);for(let i=0;i<n;i++){const a=i/n*6.283,v=24+rnd()*12;addP({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:22,l:1.2+rnd()*.5,c:col,k:'f'})}}
 </script>
 
 <script>
@@ -896,9 +1022,16 @@ function spawnWalker(){const h=hourOf();if(!S.stu.length)return;
  else if(h<13.5){A=D(acad);B=food.length?D(food):D(fun)}
  else if(h<18){A=D(rnd()<.5?acad:food.length?food:acad);B=D(rnd()<.5?fun:acad)}
  else{A=D(rnd()<.5?acad:fun);B=rnd()<.7?D(dorms):gate}
- let sit=0;if(h>=8&&h<19&&parks.length&&rnd()<.28){const po=pick(parks),dd=DEF[po.t];A=rnd()<.5?D(acad):D(dorms.length?dorms:acad);B=dd.walk?po.y*MW+po.x:door(po);sit=5+rnd()*9}
+ if(snowDay()&&h<17){A=D(dorms);B=D(fun.length?fun:dorms)}
+ const e=evNow(),hgm=homeGame();let sign=0;
+ if(hgm&&rnd()<.55){const fo=S.objs.find(o=>o.t===SPORTS[hgm].fac&&!o.bt);if(fo){B=door(fo)}}
+ else if(e&&e.k==='finals'&&rnd()<.5){const lb=bldOf(['library']);if(lb.length)B=door(lb[0])}
+ else if(e&&e.k!=='finals'&&h>=10&&h<23&&rnd()<.4){const eo=S.objs.find(o=>o.id===e.o);if(eo)B=door(eo)}
+ else if(S.prot&&S.prot.wk===S.wk&&S.prot.yr===S.yr&&h>=9&&h<19&&rnd()<.45){const oh=S.objs.find(o=>o.t==='oldhall');if(oh){B=door(oh);sign=1}}
+ const pk=S.wx==='heat'?S.objs.filter(o=>(o.t==='pond'||o.t==='fountain')&&!o.bt):[],parks2=pk.length?pk:parks;
+ let sit=0;if(!wet()&&S.wx!=='snow'&&h>=8&&h<19&&parks2.length&&rnd()<(pk.length?.45:.28)){const po=pick(parks2),dd=DEF[po.t];A=rnd()<.5?D(acad):D(dorms.length?dorms:acad);B=dd.walk?po.y*MW+po.x:door(po);sit=5+rnd()*9}
  if(A===B)return;const p=findPath(A,B);if(!p||p.length<2)return;const s=pick(S.stu);
- WK.push({id:++wkId,sid:s.id,p,i:0,f:0,x:-99,y:-99,sp:14+rnd()*6,lx:Math.round((rnd()-.5)*8),ly:Math.round((rnd()-.5)*4),px:0,py:0,dist:rnd()*14,age:0,left:9,dir:0,slow:0,ds:A!==gate,de:B!==gate&&!sit,sit,bk:rnd()<.7,
+ WK.push({id:++wkId,sid:s.id,p,i:0,f:0,x:-99,y:-99,sp:14+rnd()*6,lx:Math.round((rnd()-.5)*8),ly:Math.round((rnd()-.5)*4),px:0,py:0,dist:rnd()*14,age:0,left:9,dir:0,slow:0,ds:A!==gate,de:B!==gate&&!sit,sit,bk:rnd()<.7,sign,
   spr:walkSheet(SKIN[s.sk],HAIR[s.hc],s.team?pc():SHIRT[s.sc],pick(PANTS),s.hs===1||s.hs===2)})}
 let wkId=0;
 const PANTS=['#3a3e52','#2a3a5a','#5a4a3a','#2a2a30','#4a5a3a','#6a5a48'];
@@ -940,10 +1073,11 @@ function updWalkers(dt){const mult=Math.min(2,Math.max(1,S.speed||1));
    const d=Math.hypot(dx,dy)||.1;if(d>=6)continue;const k2=(6-d)*dt*4,sx=dx>.5?1:dx<-.5?-1:(a.id%2?1:-1),sy=dy>.5?1:dy<-.5?-1:(a.id%2?1:-1);
    if(a.dir<2)a.px-=sx*k2;else a.py-=sy*k2*.7;if(b.dir<2)b.px+=sx*k2;else b.py+=sy*k2*.7;
    a.px=clamp(a.px,-5,5);a.py=clamp(a.py,-3,3);b.px=clamp(b.px,-5,5);b.py=clamp(b.py,-3,3)}}
- const h=hourOf(),busy=h>=7&&h<22?1:.25,target=Math.min(50,6+S.stu.length*.28)*busy;spawnT-=dt;if(dt>0&&WK.length<target&&spawnT<=0){spawnWalker();spawnT=.35+rnd()*.5/busy}}
+ const h=hourOf(),busy=h>=7&&h<22?1:.25,target=Math.min(60,(6+S.stu.length*.28)*(homeGame()||evNow()?1.35:1))*busy;spawnT-=dt;if(dt>0&&WK.length<target&&spawnT<=0){spawnWalker();spawnT=.35+rnd()*.5/busy}}
+const UMB=['#c8402f','#2f6ab8','#e8b830','#3a8a5a','#7a3a8a','#2a2a30','#e87aa0'];
 function drawWalker(L,a,ox,oy){const al=Math.min(1,a.age/.3,a.sitting?a.sit*2:a.left*2.2);if(al<=0)return;const x=Math.round(a.x-ox),y=Math.round(a.y-oy),fr=a.sitting?0:Math.floor(a.dist/3)%4;
  L.globalAlpha=al;L.fillStyle='rgba(18,14,40,.32)';L.fillRect(x-2,y,5,1);L.fillRect(x-1,y+1,3,1);
- L.drawImage(a.spr,fr*WCW,a.dir*WCH,WCW,WCH,x-3,y-9,WCW,WCH);if(a.sitting&&a.bk){L.fillStyle='#b8402f';L.fillRect(x-2,y-4,5,2);L.fillStyle='#f4efe0';L.fillRect(x-1,y-4,1,1);L.fillRect(x+1,y-4,1,1)}L.globalAlpha=1;if(a.id===selW){const b=Math.round(Math.sin(rtime/160)*1.2);L.fillStyle='#24160e';L.fillRect(x-2,y-15+b,5,1);L.fillRect(x-1,y-14+b,3,1);L.fillRect(x,y-13+b,1,1);L.fillStyle='#f4c44e';L.fillRect(x-1,y-15+b,3,1);L.fillRect(x,y-14+b,1,1)}}
+ L.drawImage(a.spr,fr*WCW,a.dir*WCH,WCW,WCH,x-3,y-9,WCW,WCH);if(a.sign&&!a.sitting){L.fillStyle='#5a3a22';L.fillRect(x+2,y-13,1,6);L.fillStyle=OUT;L.fillRect(x-1,y-16,7,5);L.fillStyle='#f4efe0';L.fillRect(x,y-15,5,3);L.fillStyle='#b8402f';L.fillRect(x+1,y-14,3,1)}else if(wet()&&!a.sitting){const uc=UMB[a.id%UMB.length];L.fillStyle='#3a2a20';L.fillRect(x+1,y-11,1,5);L.fillStyle=OUT;L.fillRect(x-2,y-15,7,1);L.fillRect(x-3,y-14,9,1);L.fillRect(x-4,y-13,11,2);L.fillStyle=uc;L.fillRect(x-1,y-14,5,1);L.fillRect(x-3,y-13,9,1);L.fillStyle=sh(uc,-.25);L.fillRect(x-3,y-12,1,1);L.fillRect(x+1,y-12,1,1);L.fillRect(x+5,y-12,1,1);L.fillStyle=sh(uc,.3);L.fillRect(x,y-14,1,1)}if(a.sitting&&a.bk){L.fillStyle='#b8402f';L.fillRect(x-2,y-4,5,2);L.fillStyle='#f4efe0';L.fillRect(x-1,y-4,1,1);L.fillRect(x+1,y-4,1,1)}L.globalAlpha=1;if(a.id===selW){const b=Math.round(Math.sin(rtime/160)*1.2);L.fillStyle='#24160e';L.fillRect(x-2,y-15+b,5,1);L.fillRect(x-1,y-14+b,3,1);L.fillRect(x,y-13+b,1,1);L.fillStyle='#f4c44e';L.fillRect(x-1,y-15+b,3,1);L.fillRect(x,y-14+b,1,1)}}
 
 /* ================= particles ================= */
 const PT=[];
@@ -951,14 +1085,16 @@ function addP(o){if(PT.length<900)PT.push(o)}
 function burstAt(o,k){if(!o)return;const d=dimOf(o),cx=o.x*T+d.w*8,cy=(o.y+d.h)*T-d.h*8;
  if(k==='confetti')for(let i=0;i<70;i++)addP({x:cx,y:cy,vx:(rnd()-.5)*90,vy:-40-rnd()*70,g:90,l:1.6+rnd(),c:pick([pc(),scc(),'#f4c44e','#ffffff']),k:'c'});
  else if(k==='fire'){for(let j=0;j<5;j++){const fx=cx+(rnd()-.5)*90,fy=cy-40-rnd()*40,col=pick([pc(),scc(),'#f4c44e','#ff8ab0','#8ad8ff']);for(let i=0;i<36;i++){const a=i/36*6.283;addP({x:fx,y:fy,vx:Math.cos(a)*(30+rnd()*14),vy:Math.sin(a)*(30+rnd()*14),g:25,l:1.3+rnd()*.6+j*.25,dl:j*.35,c:col,k:'f'})}}}
+ else if(k==='caps')for(let i=0;i<40;i++)addP({x:cx+(rnd()-.5)*d.w*12,y:(o.y+d.h)*T+6,vx:(rnd()-.5)*30,vy:-60-rnd()*50,g:70,l:2+rnd(),c:'#1d1a2a',k:'cap',ph:rnd()*6});
  else for(let i=0;i<24;i++)addP({x:cx+(rnd()-.5)*d.w*14,y:(o.y+d.h)*T-rnd()*6,vx:(rnd()-.5)*20,vy:-8-rnd()*10,g:0,l:.8+rnd()*.6,c:'#c8bca0',k:'d'})}
 function updParticles(dt,vx0,vy0,vw,vh){const sea=season(S.wk),dk=darkness(),wind=Math.sin(perf*.0003)*8;
  const area=vw*vh/30000;
  if(sea==='fall'&&rnd()<dt*6*area)addP({x:vx0+rnd()*vw,y:vy0-4,vx:wind+(rnd()-.5)*6,vy:10+rnd()*6,g:0,l:8,c:pick(['#c8642a','#e0a040','#a83a20','#d88a2a']),k:'leaf',ph:rnd()*6});
- if(sea==='winter'&&rnd()<dt*30*area)addP({x:vx0+rnd()*vw,y:vy0-4,vx:wind*.6+(rnd()-.5)*4,vy:9+rnd()*8,g:0,l:12,c:rnd()<.7?'#ffffff':'#dfe9f4',k:'snow',ph:rnd()*6});
+ if(wet()){const R=(S.wx==='storm'?150:85)*area;for(let n=0;n<4;n++)if(rnd()<dt*R/4*4)addP({x:vx0+rnd()*(vw+60),y:vy0-6+rnd()*vh*.2,vx:-26+wind,vy:190+rnd()*40,g:0,l:.5+rnd()*vh/240,c:'#9fb4d6',k:'rain'});if(rnd()<dt*40*area)addP({x:vx0+rnd()*vw,y:vy0+rnd()*vh,vx:0,vy:0,g:0,l:.18,c:'#d8e4f4',k:'sp'})}
+ if(sea==='winter'&&rnd()<dt*(S.wx==='snow'?75:S.wx==='fog'?6:3)*area)addP({x:vx0+rnd()*vw,y:vy0-4,vx:wind*.6+(rnd()-.5)*4,vy:9+rnd()*8,g:0,l:12,c:rnd()<.7?'#ffffff':'#dfe9f4',k:'snow',ph:rnd()*6});
  if(sea==='spring'&&rnd()<dt*5*area)addP({x:vx0+rnd()*vw,y:vy0-4,vx:wind+(rnd()-.5)*6,vy:7+rnd()*5,g:0,l:10,c:rnd()<.6?'#f6b8cc':'#ffe4ee',k:'leaf',ph:rnd()*6});
  if(dk>.4&&(sea==='summer'||sea==='spring')&&rnd()<dt*3*area)addP({x:vx0+rnd()*vw,y:vy0+rnd()*vh,vx:(rnd()-.5)*6,vy:(rnd()-.5)*6,g:0,l:3+rnd()*3,c:'#d8ff8a',k:'fly',ph:rnd()*6});
- for(let i=PT.length-1;i>=0;i--){const p=PT[i];if(p.dl>0){p.dl-=dt;continue}p.l-=dt;if(p.l<=0||p.y>vy0+vh+40){PT.splice(i,1);continue}p.vy+=(p.g||0)*dt;if(p.k==='leaf'||p.k==='snow'){p.ph+=dt*2;p.x+=Math.sin(p.ph)*dt*8}if(p.k==='f'){p.vx*=1-dt*1.2;p.vy*=1-dt*1.2}if(p.k==='smoke'){p.vx+=wind*dt*.2}p.x+=p.vx*dt;p.y+=p.vy*dt}}
+ for(let i=PT.length-1;i>=0;i--){const p=PT[i];if(p.dl>0){p.dl-=dt;continue}p.l-=dt;if(p.l<=0||p.y>vy0+vh+40){PT.splice(i,1);continue}p.vy+=(p.g||0)*dt;if(p.k==='leaf'||p.k==='snow'||p.k==='cap'){p.ph+=dt*2;p.x+=Math.sin(p.ph)*dt*8}if(p.k==='f'){p.vx*=1-dt*1.2;p.vy*=1-dt*1.2}if(p.k==='smoke'){p.vx+=wind*dt*.2}p.x+=p.vx*dt;p.y+=p.vy*dt}}
 
 /* ================= renderer ================= */
 const cv=$('#cv'),ctx=cv.getContext('2d');const LC=cnv(10,10),L=LC.getContext('2d');
@@ -998,15 +1134,16 @@ function draw(dt){
   items.push({y:d.cat==='decor'?o.y*T+14:(o.y+d.h)*T,o,r,sx,sy,d})}
  const gs=gateSprite(sea),gx=GX*T-28,gy=(MH-4)*T+8-gs.oy;items.push({y:(MH-4)*T+8,gate:1,r:gs,sx:gx,sy:gy});
  for(const k in PLOTS){if(!plotOpen(k))continue;const P=PLOTS[k],cx=P.x+(P.w>>1),cy=P.y+(P.h>>1),r=saleSprite();items.push({y:cy*T+14,sale:k,r,sx:cx*T+1,sy:cy*T+15-r.oy})}
- for(const a of WK)items.push({y:a.y,w:a});
+ for(const a of WK)items.push({y:a.y,w:a});updDogs(dt);for(const g of DOGS)items.push({y:g.y,dog:g});
  items.sort((a,b)=>a.y-b.y||(a.w?a.w.id:0)-(b.w?b.w.id:0));
  L.fillStyle='rgba(22,16,48,.28)';
  for(const it of items){if(!it.o)continue;const o=it.o,d=it.d,fx=o.x*T-ox,fy=(o.y+d.h)*T-oy;
   if(d.cat==='decor'){if(TREEISH[o.t]){L.beginPath();L.ellipse(fx+9,o.y*T+14-oy,8,3,0,0,6.283);L.fill()}else if(o.t==='fountain'||o.t==='pond'||o.t==='gazebo'){L.beginPath();L.ellipse(fx+19,fy-8,15,8,0,0,6.283);L.fill()}else L.fillRect(fx+3,o.y*T+13-oy,11,2)}
   else if(o.t!=='field'){const W=d.w*T,sl=Math.min(18,it.r.c.height*.28);L.beginPath();L.moveTo(fx+W-2,fy-d.h*T+3);L.lineTo(fx+W-2+sl,fy-d.h*T+3+sl*.5);L.lineTo(fx+W-2+sl,fy+2);L.lineTo(fx+2,fy+2);L.lineTo(fx+2,fy);L.lineTo(fx+W-2,fy);L.fill()}}
- const hg=homeGame();
+ const hg=homeGame(),evn=evNow(),evb=evn&&evn.k!=='finals'?evn.o:0;
  for(const it of items){
   if(it.w){drawWalker(L,it.w,ox,oy);continue}
+  if(it.dog){drawDog(it.dog,ox,oy);continue}
   const sx=it.sx-ox,sy=it.sy-oy,r=it.r;
   if(it.o&&it.o.bt>0){const o=it.o,tot=o.bt0||1,p=clamp((tot-o.bt+S.t)/tot,.05,1),hh=Math.round(r.c.height*p);
    L.drawImage(r.c,0,r.c.height-hh,r.c.width,hh,sx,sy+r.c.height-hh,r.c.width,hh);
@@ -1016,16 +1153,19 @@ function draw(dt){
   L.drawImage(r.c,sx,sy);
   if(it.o){const o=it.o;if(r.chim)for(const[cx,cy]of r.chim)smoke.push([it.sx+cx,it.sy+cy]);if(r.spray&&sea!=='winter'&&rnd()<dt*30)addP({x:it.sx+r.spray[0]+(rnd()-.5)*2,y:it.sy+r.spray[1],vx:(rnd()-.5)*14,vy:-14-rnd()*8,g:60,l:.6,c:rnd()<.5?'#bfe6f8':'#ffffff',k:'w'});
    if(r.fld&&hg&&SPORTS[hg].fac===o.t)drawGame(r,it.sx-ox,it.sy-oy);
+   if(evb&&evb===o.id)drawBunting(o,ox,oy,darkness()>.2);
    if(o.t==='stadium'&&r.stand){const crowd=hg==='football'?.85:.12;const[a,b,c2,d2]=r.stand;for(let y=b;y<d2;y+=2)for(let x=a;x<c2;x++){if(hash(x,y,(perf/400)|0)<crowd*.5){L.fillStyle=hash(x,y,5)<.5?pc():pick(SKIN);L.fillRect(sx+x,sy+y,1,1)}}}
    for(const l of r.lights||[])lightsL.push([it.sx+l[0],it.sy+l[1],l[2]||14,o.t==='stadium'?(hg==='football'?2:0):o.t==='lamp'?1:1]);
    if(r.win&&r.win.length)winL.push([o,r,it.sx,it.sy])}
   else if(it.gate){L.drawImage(r.c,sx,sy);for(const l of r.lights)lightsL.push([it.sx+l[0],it.sy+l[1],l[2],1])}}
  for(const[x,y]of smoke)if(rnd()<dt*2.5)addP({x:x+(rnd()-.5)*2,y,vx:(rnd()-.5)*3,vy:-7-rnd()*3,g:0,l:2.5,c:'#d8d8dc',k:'smoke',s:1});
- for(const p of PT){if(p.dl>0||p.k==='fly')continue;const x=Math.round(p.x-ox),y=Math.round(p.y-oy);L.fillStyle=p.c;
+ for(const p of PT){if(p.dl>0||p.k==='fly'||p.k==='f')continue;const x=Math.round(p.x-ox),y=Math.round(p.y-oy);L.fillStyle=p.c;
   if(p.k==='smoke'){const age=2.5-p.l,s=1+age*1.3;L.globalAlpha=Math.max(0,p.l/2.5*.55);L.fillRect(x-s/2,y-s/2,s,s);L.globalAlpha=1}
+  else if(p.k==='rain'){L.globalAlpha=.75;L.fillRect(x,y,1,4);L.globalAlpha=1}else if(p.k==='sp'){L.globalAlpha=.7;L.fillRect(x-1,y,1,1);L.fillRect(x+1,y,1,1);L.globalAlpha=1}else if(p.k==='cap'){L.fillRect(x-1,y,3,1);L.fillStyle='#e8b830';L.fillRect(x+1,y+1,1,1)}
   else if(p.k==='leaf'){L.fillRect(x,y,2,1)}else if(p.k==='f'){L.globalAlpha=Math.min(1,p.l*1.5);L.fillRect(x,y,1,1);L.globalAlpha=1}else L.fillRect(x,y,1,1)}
  const dk=darkness(),du=dusk();
- if(dk<.5){L.globalAlpha=(1-dk*2)*.55;for(let i=0;i<3;i++){const cx=((perf*.004+i*190)%(MW*T+200))-100-ox,cy=(i*170+60)%(MH*T)-oy;L.drawImage(CLOUD,cx,cy,192,128)}L.globalAlpha=1}
+ wxOverlay(dt,lw,lh,ox,oy);
+ if(dk<.5){L.globalAlpha=(1-dk*2)*(wet()?.8:.55);for(let i=0;i<(wet()?6:3);i++){const cx=((perf*.004+i*190)%(MW*T+200))-100-ox,cy=(i*170+60)%(MH*T)-oy;L.drawImage(CLOUD,cx,cy,192,128)}L.globalAlpha=1}
  if(dk>0||du>0){L.globalCompositeOperation='multiply';let c=mix('#ffffff','#3a4682',dk/.82*.92);if(du>0)c=mix(c,'#ff9a5a',du*.28);L.fillStyle=c;L.fillRect(0,0,lw,lh);L.globalCompositeOperation='source-over'}
  if(dk>.05){const h=hourOf();
   for(const[o,r,bx,by]of winL){r.win.forEach((w,i)=>{if(!winLit(o,i,h))return;const x=bx+w[0]-ox,y=by+w[1]-oy;if(x<-10||y<-10||x>lw+10||y>lh+10)return;L.globalAlpha=Math.min(1,dk*1.2);L.fillStyle=w[4]?'#ffd890':(i%5===0?'#ffe8b0':'#ffcf78');L.fillRect(x,y,w[2],w[3]);L.globalCompositeOperation='lighter';L.globalAlpha=dk*.22;const R=Math.max(w[2],w[3])+5;L.drawImage(GW,x+w[2]/2-R,y+w[3]/2-R,R*2,R*2);L.globalCompositeOperation='source-over'})}
@@ -1033,12 +1173,20 @@ function draw(dt){
   for(const[x,y,R,k]of lightsL){if(k===0)continue;L.globalAlpha=dk*(k===2?.7:.55);const g=k===2?GL:GW,RR=R;L.drawImage(g,x-ox-RR,y-oy-RR,RR*2,RR*2)}
   for(const p of PT)if(p.k==='fly'){const b=.5+.5*Math.sin(perf/200+p.ph*5);L.globalAlpha=dk*b*.8;L.drawImage(GF,p.x-ox-4,p.y-oy-4,8,8);L.fillStyle='#f0ffb0';L.fillRect(Math.round(p.x-ox),Math.round(p.y-oy),1,1)}
   L.globalCompositeOperation='source-over';L.globalAlpha=1}
- for(const p of PT)if(p.k==='f'&&!(p.dl>0)){L.globalCompositeOperation='lighter';L.globalAlpha=Math.min(1,p.l)*.5;L.drawImage(GW,p.x-ox-3,p.y-oy-3,6,6)}L.globalCompositeOperation='source-over';L.globalAlpha=1;
+ if(flash>0){L.globalCompositeOperation='lighter';L.globalAlpha=flash*.4;L.fillStyle='#c8d4ff';L.fillRect(0,0,lw,lh);L.globalCompositeOperation='source-over';L.globalAlpha=1}
+ for(const p of PT)if(p.k==='f'&&!(p.dl>0)){L.globalCompositeOperation='lighter';L.globalAlpha=Math.min(1,p.l)*.5;L.drawImage(GW,p.x-ox-3,p.y-oy-3,6,6);L.globalCompositeOperation='source-over';L.globalAlpha=Math.min(1,p.l*1.5);L.fillStyle=p.c;L.fillRect(Math.round(p.x-ox),Math.round(p.y-oy),1,1)}L.globalCompositeOperation='source-over';L.globalAlpha=1;
  if(mode&&mode.k==='place'){const d=dimOf(mode),ok=canPlace(mode.t,mode.x,mode.y,mode.rot);mode.ok=ok;const fx=mode.x*T-ox,fy=mode.y*T-oy;L.fillStyle=ok?'rgba(110,230,120,.35)':'rgba(240,70,60,.4)';L.fillRect(fx,fy,d.w*T,d.h*T);L.strokeStyle=ok?'#b8ffb0':'#ffb0a0';L.lineWidth=1;L.strokeRect(fx+.5,fy+.5,d.w*T-1,d.h*T-1);
   const r=bSprite({t:mode.t,l:1,v:mode.v||0,id:0,rot:mode.rot||0},sea);L.globalAlpha=.8;L.drawImage(r.c,mode.x*T-r.ox-ox,(mode.y+d.h)*T-r.oy-oy);L.globalAlpha=1}
  if(mode&&(mode.k==='path'||mode.k==='doze')&&mode.hx!=null){L.strokeStyle=mode.k==='path'?'#fbe3a0':'#ff8a6a';L.strokeRect(mode.hx*T-ox+.5,mode.hy*T-oy+.5,T-1,T-1)}
  if(sel){const o=S.objs.find(o=>o.id===sel);if(o){const d=dimOf(o),a=.5+.5*Math.sin(rtime/180);L.strokeStyle=`rgba(251,227,160,${.5+a*.5})`;L.lineWidth=1;L.strokeRect(o.x*T-ox-.5,o.y*T-oy-.5,d.w*T+1,d.h*T+1)}else sel=null}
  ctx.imageSmoothingEnabled=false;ctx.drawImage(LC,0,0,LC.width*Z,LC.height*Z)}
+let flash=0;
+const FOGS=(()=>{const c=cnv(160,80),x=c.getContext('2d');for(let i=0;i<8;i++){const px=20+i*17,py=40+Math.sin(i*1.7)*12,g=x.createRadialGradient(px,py,0,px,py,34);g.addColorStop(0,'rgba(232,236,242,.55)');g.addColorStop(1,'rgba(232,236,242,0)');x.fillStyle=g;x.fillRect(0,0,160,80)}return c})();
+function wxOverlay(dt,lw,lh,ox,oy){const w=S.wx;
+ if(w==='rain'||w==='storm'||w==='heat'){L.globalCompositeOperation='multiply';L.fillStyle=w==='heat'?'#fff0d6':w==='storm'?'#a0a8bc':'#bcc4d4';L.fillRect(0,0,lw,lh);L.globalCompositeOperation='source-over'}
+ if(w==='fog'){for(let i=0;i<7;i++){const fx=((perf*.006+i*230)%(MW*T+320))-160-ox,fy=(i*137+40)%(MH*T)-oy;L.drawImage(FOGS,fx,fy,320,160)}L.globalAlpha=.18;L.fillStyle='#e4e8ee';L.fillRect(0,0,lw,lh);L.globalAlpha=1}
+ if(w==='storm'&&dt>0&&rnd()<dt*.07)flash=1;if(flash>0)flash=Math.max(0,flash-dt*3.5);
+ const h=hourOf();if(dt>0&&(h>=19.8||h<.5))for(const f of S.fx)if(f.wk===S.wk&&f.yr===S.yr&&rnd()<dt*1.3){const o=S.objs.find(q=>q.id===f.id);if(o){const d=dimOf(o);fwBurst((o.x+d.w/2)*T+(rnd()-.5)*70,(o.y)*T-30-rnd()*50)}}}
 function drawGame(r,sx,sy){const[a,b,c,d]=r.fld,w=c-a,h=d-b,t=perf/1000;const bx=a+w/2+Math.sin(t*.9)*w*.35,by=b+h/2+Math.sin(t*1.3)*h*.3;
  for(let i=0;i<10;i++){const team=i<5,px=a+w*(.15+.7*frac(hash(i,1,9)+Math.sin(t*.7+i)*.08))*.5+(team?0:w*.5)+(bx-(a+w/2))*.4,py=b+h*(.1+.8*hash(i,2,9))+Math.sin(t*1.1+i*2)*3;
   L.fillStyle='rgba(0,0,0,.3)';L.fillRect(sx+px-1,sy+py+2,3,1);L.fillStyle=team?pc():'#e8e8e8';L.fillRect(sx+px-1,sy+py-1,2,2);L.fillStyle=team?scc():'#3a5a9a';L.fillRect(sx+px-1,sy+py+1,2,1);L.fillStyle='#e8b894';L.fillRect(sx+px-1,sy+py-2,2,1)}
@@ -1086,7 +1234,7 @@ function nextModal(){const m=MODAL.q.shift();MODAL.cur=m||null;const el=$('#moda
 $('#mbox').addEventListener('click',e=>{const b=e.target.closest('[data-mi]');if(!b||!MODAL.cur)return;const m=MODAL.cur,c=(m.choices||[{}])[+b.dataset.mi];if(c&&c.keep){c.fn&&c.fn();return}MODAL.cur=null;c&&c.fn&&c.fn();dirty=true;if(!MODAL.cur)nextModal();uiWeek()});
 function toast(t,i){const el=document.createElement('div');el.className='toast';el.innerHTML=`${i&&IC[i]?ic(i):''}<span>${esc(t)}</span>`;numify(el);const box=$('#toasts');box.prepend(el);while(box.children.length>(sheetTab?1:3))box.lastChild.remove();setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),450)},3600)}
 let hudLast=0;
-function hudTick(ts){if(ts-hudLast<250)return;hudLast=ts;$('#hMoney').textContent=fmtK(S.money);$('#hMoney').style.color=S.money<0?'#ff8a6a':'';$('#hStu').textContent=S.stu.length;$('#hGlory').textContent=Math.round(S.glory);$('#date').textContent=dateStr();
+function hudTick(ts){if(ts-hudLast<250)return;hudLast=ts;$('#hMoney').textContent=fmtK(S.money);$('#hMoney').style.color=S.money<0?'#ff8a6a':'';$('#hStu').textContent=S.stu.length;$('#hGlory').textContent=Math.round(S.glory);$('#date').textContent=dateStr()+(S.wx&&S.wx!=='clear'?' · '+WXN[S.wx]:'');
  const r=Math.round(S.rep*2)/2;let h='';for(let i=1;i<=5;i++)h+=`<img src="${r>=i?IC.star:r>=i-.5?IC.star:IC.staroff}" class="${r>=i||r>=i-.5?'':'off'}" style="${r>=i-.5&&r<i?'clip-path:inset(0 50% 0 0)':''}" alt="">`;const hr=$('#hRep');if(hr.dataset.v!==String(r)){hr.innerHTML=h+`<span class="num" style="margin-left:4px">${S.rep.toFixed(1)}</span>`;hr.dataset.v=r}
  for(const i of[0,1,2])$('#sp'+i).classList.toggle('on',(i===0&&S.speed===0)||(i===1&&S.speed===1)||(i===2&&S.speed>1));$('#sp2').innerHTML=S.speed===4?'4×':S.speed===2?'2×':`<img class="ic" src="${IC.fast}" alt="">`}
 $('#sp0').onclick=()=>{S.speed=0};$('#sp1').onclick=()=>{S.speed=1};$('#sp2').onclick=()=>{S.speed=S.speed===2?4:2};
@@ -1105,6 +1253,11 @@ const starTxt=v=>`${v}★`;
 const stars=L=>`<span class="stars">${'★'.repeat(L)}<i>${'★'.repeat(5-L)}</i></span>`;
 const crestURL=()=>{try{return $('#crest').toDataURL()}catch(e){return IC.star}};
 function effTxt(t){const d=DEF[t];return d.park>=1?'Park spot · students study here':d.park?'Greenery for parks':d.rp?`+${d.rp} research a week`:d.seats?`${d.seats} seats · ${DEPTS[d.dept].n}`:d.beds?`${d.beds} beds`:d.meals?`${d.meals} meals a week`:d.sport?`Unlocks ${SPORTS[d.sport].n}`:d.study?'Better grades for all':d.fun?'Fun, unlocks clubs':d.pres?`+${d.pres} prestige`:d.d}
+function officeCal(){const up=[[5,'Homecoming'],[13,'Fall finals'],[16,'Winter Carnival'],[26,'Spring Formal'],[31,'Spring finals'],[32,'Commencement speaker'],[33,'Graduation & admissions']].map(([w,n])=>[(w-S.wk+42)%42||42,n,w]).sort((a,b)=>a[0]-b[0]).slice(0,4);
+ const bs=(S.buffs||[]).filter(b=>b.end>aw()&&(b.h||b.lp!==1));
+ return`<h3>Campus calendar</h3><div class="list">${up.map(([d,n,w])=>`<div class="li" style="cursor:default"><div class="t">${n}<small>${phase(w).n} · Week ${phase(w).wk}</small></div><div class="v">${d===42?'now':`in ${d} wk${d>1?'s':''}`}</div></div>`).join('')}</div>
+ <p class="note">Weather: <b>${WXN[S.wx]||'Clear'}</b>${evNow()?` · Happening now: <b class="hl">${{homecoming:'Homecoming',finals:'Finals',carnival:'Winter Carnival',formal:'Spring Formal',speaker:'Commencement week'}[evNow().k]}</b>`:''}</p>
+ ${bs.length?`<h3>Campus mood</h3><div class="list">${bs.map(b=>`<div class="li" style="cursor:default"><div class="t">${esc(b.n)}<small>${b.end-aw()} more week${b.end-aw()>1?'s':''}</small></div><div class="v ${b.h<0?'bad':'good'}">${b.h?(b.h>0?'+':'−')+Math.abs(b.h)+' happy':''}${b.lp!==1?` ${b.lp>1?'+':'−'}${Math.round(Math.abs(b.lp-1)*100)}% study`:''}</div></div>`).join('')}</div>`:''}`}
 const TABS={
  build(){if(buildCat==='land')return landTab();const cards=Object.entries(DEF).filter(([k,d])=>!d.fixed&&(buildCat==='park'?d.cat==='decor'&&d.sub==='park':buildCat==='decor'?d.cat==='decor'&&!d.sub:d.cat===buildCat)).map(([k,d])=>{const ok=reqOk(d),aff=S.money>=d.cost;return`<div class="card click ${ok?'':'lock'}" data-a="pick" data-t="${k}"><img class="th" src="${thumb(k)}" alt="">${ok?'':`<span class="tag">${d.rs&&!done(d.rs)?'Research':'Needs '+starTxt(d.req)}</span>`}<div class="nm">${d.n}</div><div class="sub">${effTxt(k)}</div><div class="pr ${aff?'':'no'}">${ic('coin','sm')}${fmt(d.cost)}</div></div>`}).join('');
   const tools=buildCat==='decor'?Object.entries(PAVE).map(([m,pv])=>`<div class="card click" data-a="path" data-m="${m}"><img class="th" src="${paveThumb(+m)}" alt="" style="object-fit:cover"><div class="nm">${pv.n}</div><div class="sub">${pv.d} Drag to pave.</div><div class="pr">${ic('coin','sm')}$${pv.c} a tile</div></div>`).join(''):'';
@@ -1175,11 +1328,12 @@ const TABS={
   return['Research',`<div class="kv"><div><small>Research a week</small><b>${rate.toFixed(1)}</b></div><div><small>Discoveries</small><b>${Object.keys(r.done).length}/${Object.keys(RES).length}</b></div><div><small>Working on</small><b style="font-size:14px">${r.cur?RES[r.cur].n:'Nothing'}</b></div></div>
   ${cats.map(c=>`<h3>${c==='Majors'?'New majors':c==='Campus'?'Campus buildings':'Policies'}</h3><div class="grid">${Object.keys(RES).filter(id=>RES[id].cat===c).sort((a,b)=>RES[a].cost-RES[b].cost).map(card).join('')}</div>`).join('')}
   <p class="note">Professors produce research (more stars, more research), and so do the Library, the Science Lab, the Observatory and the Research Institute. Switching projects keeps the progress you’ve made.</p>`]},
- office(){const led=S.led,rows=[['tuition','Tuition'],['donations','Donations'],['tickets','Tickets'],['salaries','Salaries'],['upkeep','Upkeep'],['programs','Teams & clubs'],['building','Construction']];const rt=repTarget(C);
+ office(){const led=S.led,rows=[['tuition','Tuition'],['donations','Donations'],['tickets','Tickets'],['salaries','Salaries'],['upkeep','Upkeep'],['programs','Teams & clubs'],['events','Events'],['building','Construction']];const rt=repTarget(C);
   return['President’s Office',`<div class="kv"><div><small>Treasury</small><b>${fmtK(S.money)}</b></div><div><small>Running costs</small><b>${fmtK(C.week)}/wk</b></div><div><small>Glory</small><b>${Math.round(S.glory)}</b></div></div>
   <h3>Tuition</h3><div class="row"><button class="btn dk sm" data-a="tu" data-d="-50" aria-label="Lower tuition">−</button><b class="num hl" style="font-size:18px">${fmt(S.tuition)}</b><button class="btn dk sm" data-a="tu" data-d="50" aria-label="Raise tuition">+</button><span class="note sp">per student each semester · about ${applicants()} applicants</span></div>
+  ${officeCal()}
   <h3>This year’s books</h3><div class="list">${rows.map(([k,l])=>`<div class="li" style="cursor:default"><div class="t">${l}</div><div class="v ${(led[k]||0)<0?'bad':(led[k]||0)>0?'good':''}">${fmt(led[k]||0)}</div></div>`).join('')}</div>
-  <h3>Reputation ${S.rep.toFixed(2)} → ${rt.v.toFixed(2)}</h3>${Object.entries(rt.parts).map(([k,v])=>mrow(k,v/({Academics:1.2,Faculty:.7,Campus:1,Glory:1.2,Alumni:.8,Size:.3,Programs:.5,Honors:.15,Fame:.4}[k]),'+'+v.toFixed(2),'w')).join('')}<p class="note">Reputation drifts toward its target each week. It unlocks buildings and brings applicants.</p>
+  <h3>Reputation ${S.rep.toFixed(2)} → ${rt.v.toFixed(2)}</h3>${Object.entries(rt.parts).map(([k,v])=>mrow(k,Math.abs(v)/({Academics:1.2,Faculty:.7,Campus:1,Glory:1.2,Alumni:.8,Size:.3,Programs:.5,Honors:.15,Fame:.4,Press:.4}[k]),(v<0?'−':'+')+Math.abs(v).toFixed(2),v<0?'b':'w')).join('')}<p class="note">Reputation drifts toward its target each week. It unlocks buildings and brings applicants.</p>
   <h3>Bulletin</h3><div class="list">${S.news.slice(0,14).map(n=>`<div class="li" style="cursor:default">${n.i&&IC[n.i]?ic(n.i):''}<div class="t">${esc(n.t)}<small>${esc(n.d)}</small></div></div>`).join('')||'<p class="note">No news yet.</p>'}</div>
   <div class="row" style="margin-top:14px"><button class="btn dk sm" data-a="reset">Found a new university</button></div>`]}};
 $('#shB').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.id;
@@ -1276,7 +1430,7 @@ async function cloudSave(js){if(cloudBusy){cloudPending=true;return}cloudBusy=tr
 setInterval(()=>{if(dirty){dirty=false;save()}},2500);
 addEventListener('pagehide',()=>{if(founded)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}});
 function valid(o){return o&&o.v===1&&Array.isArray(o.objs)&&Array.isArray(o.stu)&&Array.isArray(o.tiles)}
-function loadState(o){S=o;if(!S.mapV)migrateMap();if(!S.land)S.land=['core'];buildLand();if(!S.res)S.res={done:{},p:{},cur:null};if(!S.nmV){for(const s of S.stu){if(!s.ht||!NAMES[s.ht]&&TOWNS.indexOf(s.ht)<0)s.ht=rollTown();Object.assign(s,genName(s.ht));delete s.nick}S.nmV=1}if(!S.cq)S.cq={};{let fresh=false;for(const s of S.stu){if(!s.tr)fresh=true;ensureSoc(s)}if(fresh&&S.stu.length){for(let i=0;i<10;i++)socialTick(true)}}if(!S.fame)S.fame=[];if(!S.fut)S.fut=[];for(const s of S.stu)if(!s.pot){s.pot=rollPot(s.sm,s.why);s.dv=0;s.sw=0}if(!S.pg){S.pg={};for(const k in S.teams){const t=S.teams[k].tr||1;if(t>1)S.pg[k]=t-1}}for(const k in SPR)delete SPR[k];for(const k in THUMB)delete THUMB[k];PCACHE.clear();WK.length=0;OCC=null;mapDirty=true;C=stats();applyIdentity();founded=true}
+function loadState(o){S=o;if(!S.mapV)migrateMap();if(!S.land)S.land=['core'];buildLand();if(!S.res)S.res={done:{},p:{},cur:null};if(!S.nmV){for(const s of S.stu){if(!s.ht||!NAMES[s.ht]&&TOWNS.indexOf(s.ht)<0)s.ht=rollTown();Object.assign(s,genName(s.ht));delete s.nick}S.nmV=1}if(!S.cq)S.cq={};{let fresh=false;for(const s of S.stu){if(!s.tr)fresh=true;ensureSoc(s)}if(fresh&&S.stu.length){for(let i=0;i<10;i++)socialTick(true)}}if(!S.fame)S.fame=[];if(!S.buffs)S.buffs=[];if(!S.fx)S.fx=[];if(!S.later)S.later=[];if(!S.wx)S.wx='clear';if(S.pr==null)S.pr=0;if(!S.dl)S.dl={last:0,seen:{}};if(!S.fut)S.fut=[];for(const s of S.stu)if(!s.pot){s.pot=rollPot(s.sm,s.why);s.dv=0;s.sw=0}if(!S.pg){S.pg={};for(const k in S.teams){const t=S.teams[k].tr||1;if(t>1)S.pg[k]=t-1}}for(const k in SPR)delete SPR[k];for(const k in THUMB)delete THUMB[k];PCACHE.clear();WK.length=0;OCC=null;mapDirty=true;C=stats();applyIdentity();founded=true}
 async function cloud(){try{if(!window.claude?.use)return;db=await claude.use('db');const user=await claude.use('user');if(!db||!user)return;const id=await user.id();if(!id)return;docRef=db.doc(`data/users/${id}/game`);
  const snap=await Promise.race([docRef.get(),new Promise((_,r)=>setTimeout(()=>r('timeout'),10000))]);if(snap.metadata?.fromCache)return;
  if(snap.exists){const d=snap.data();if(d.at>((founded&&S.savedAt)||0)){const o=JSON.parse(d.state);if(valid(o)){const wasFounding=!founded;loadState(o);if(wasFounding&&MODAL.cur){MODAL.q.length=0;MODAL.cur=null;$('#modal').hidden=true}toast('Cloud save loaded.','check')}}}
