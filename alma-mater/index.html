@@ -41,7 +41,7 @@ img.ic.sm{width:14px;height:14px}
 .toast{display:flex;gap:8px;align-items:center;max-width:min(92vw,520px);padding:7px 12px;font-size:14px;background:rgba(10,22,15,.92);box-shadow:0 0 0 2px var(--edge),0 0 0 3px var(--gold2);animation:tin .25s steps(4)}
 .toast.out{opacity:0;transition:opacity .4s}
 @keyframes tin{from{transform:translateY(-10px);opacity:0}}
-#tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 8px);background:var(--noise,none) var(--felt);box-shadow:0 0 0 2px var(--edge),0 -4px 0 0 var(--gold2),0 -6px 0 0 var(--edge)}
+#tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 8px);background:var(--noise,none) var(--felt);box-shadow:0 0 0 2px var(--edge),0 -4px 0 0 var(--gold2),0 -6px 0 0 var(--edge)}
 #tabs button{border:0;background:transparent;color:var(--parch2);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 5px;font:500 12px 'Pixelify Sans',sans-serif;cursor:pointer;min-height:52px}
 #tabs button img{width:24px;height:24px;image-rendering:pixelated}
 #tabs button.on{background:var(--felt2);color:var(--gold3);box-shadow:inset 0 0 0 2px #0a160f,inset 0 3px 0 var(--gold2)}
@@ -157,8 +157,9 @@ img.ic.sm{width:14px;height:14px}
  <button data-tab="build"><img data-ic="hammer" alt="">Build</button>
  <button data-tab="students"><img data-ic="cap" alt="">Students</button>
  <button data-tab="faculty"><img data-ic="book" alt="">Faculty</button>
- <button data-tab="sports"><img data-ic="ball" alt="">Athletics</button>
+ <button data-tab="sports"><img data-ic="ball" alt="">Sports</button>
  <button data-tab="clubs"><img data-ic="flag" alt="">Clubs</button>
+ <button data-tab="research"><img data-ic="flask" alt="">Research</button>
  <button data-tab="office"><img data-ic="ledger" alt="">Office</button>
 </nav>
 <div id="modal" hidden><div class="mbox felt" id="mbox"></div></div>
@@ -193,7 +194,7 @@ class PB{constructor(w,h){this.w=w;this.h=h;this.d=new Uint32Array(w*h)}
  cv(){const c=cnv(this.w,this.h),x=c.getContext('2d'),id=x.createImageData(this.w,this.h);new Uint32Array(id.data.buffer).set(this.d);x.putImageData(id,0,0);return c}}
 
 /* ================= game data ================= */
-const DEPTS={hum:{n:'Humanities'},sci:{n:'Sciences'},art:{n:'Fine Arts'},eng:{n:'Engineering'}};
+const DEPTS={hum:{n:'Humanities'},sci:{n:'Sciences'},art:{n:'Fine Arts'},eng:{n:'Engineering'},his:{n:'History'},lit:{n:'Literature'},phi:{n:'Philosophy'},mus:{n:'Music'},bus:{n:'Business'},law:{n:'Law'},cs:{n:'Computer Science'},med:{n:'Medicine'}};
 const DEF={
  oldhall:{n:'Old Hall',cat:'acad',w:3,h:2,cost:0,up:50,pres:4,fixed:1,st:{wall:'stone',roof:'slate',fl:2,tower:1,dorm:1},d:'The heart of campus: admissions, the bursar and the President’s office.'},
  lecture:{n:'Lecture Hall',cat:'acad',w:3,h:2,cost:8000,up:40,seats:50,dept:'hum',st:{wall:'brick',roof:'slate',fl:2,portico:1},d:'Classroom seats for Humanities majors.'},
@@ -201,6 +202,16 @@ const DEF={
  studio:{n:'Arts Studio',cat:'acad',w:2,h:2,cost:10000,up:35,seats:30,dept:'art',st:{wall:'brickR',roof:'glass',fl:2,mural:1},d:'Opens Fine Arts. North-light skylights and paint on every surface.'},
  works:{n:'Engineering Works',cat:'acad',w:3,h:2,cost:18000,up:80,seats:40,dept:'eng',req:2,st:{wall:'brickD',roof:'saw',fl:2,bigwin:1},d:'Opens Engineering. Lathes, wind tunnels and big ambitions.'},
  library:{n:'Library',cat:'acad',w:3,h:3,cost:15000,up:60,study:1,pres:6,st:{wall:'stone',roof:'copper',fl:2,dome:1,portico:1},d:'Lifts every student’s grades and the school’s prestige.'},
+ histhall:{n:'History Hall',cat:'acad',w:3,h:2,cost:9000,up:45,seats:40,dept:'his',rs:'his',st:{wall:'stone',roof:'slate',fl:2,cupola:1,chim:1},d:'Seats History majors. Maps, archives and old arguments.'},
+ lithall:{n:'Literature Hall',cat:'acad',w:2,h:2,cost:8000,up:40,seats:35,dept:'lit',rs:'lit',st:{wall:'brick',roof:'slate',fl:2,dorm:1},d:'Seats Literature majors. Ivy, poetry and very strong tea.'},
+ phihall:{n:'Philosophy Hall',cat:'acad',w:3,h:2,cost:11000,up:45,seats:35,dept:'phi',rs:'phi',pres:1,st:{wall:'stone',roof:'copper',fl:2,portico:1},d:'Seats Philosophy majors. Columns for leaning on while thinking.'},
+ conserv:{n:'Conservatory',cat:'acad',w:3,h:2,cost:14000,up:55,seats:30,dept:'mus',rs:'mus',pres:2,fun:2,st:{wall:'brickR',roof:'slate',fl:2,dome:1,domeC:'gold'},d:'Seats Music majors and fills the quad with rehearsals.'},
+ bschool:{n:'Business School',cat:'acad',w:3,h:2,cost:16000,up:60,seats:45,dept:'bus',rs:'bus',st:{wall:'conc',roof:'glass',fl:3,bigwin:1,banner:1},d:'Seats Business majors. Glass, ambition and case studies.'},
+ lawschool:{n:'Law School',cat:'acad',w:3,h:2,cost:22000,up:70,seats:40,dept:'law',rs:'law',pres:3,st:{wall:'stone',roof:'slate',fl:3,portico:1,cupola:1},d:'Seats Law majors. A big boost to prestige.'},
+ compctr:{n:'Computing Center',cat:'acad',w:3,h:2,cost:20000,up:80,seats:45,dept:'cs',rs:'cs',st:{wall:'conc',roof:'flat',fl:2,bigwin:1,hvac:1},d:'Seats Computer Science majors. The lights never go off.'},
+ medschool:{n:'Medical School',cat:'acad',w:4,h:2,cost:34000,up:120,seats:40,dept:'med',rs:'med',pres:5,st:{wall:'stone',roof:'flat',fl:3,bigwin:1,hvac:1,banner:1},d:'Seats Medicine majors. The most prestigious school on campus.'},
+ observ:{n:'Observatory',cat:'acad',w:2,h:2,cost:12000,up:40,pres:4,rp:3,rs:'observ',st:{wall:'stone',roof:'flat',fl:1,tall:1,dome:1,domeC:'silver'},d:'Stargazing nights. Adds prestige and research.'},
+ institute:{n:'Research Institute',cat:'acad',w:3,h:2,cost:24000,up:90,pres:2,rp:8,rs:'inst',st:{wall:'conc',roof:'flat',fl:3,bigwin:1,hvac:1},d:'A think tank that speeds up all research.'},
  dorm:{n:'Residence Hall',cat:'life',w:2,h:2,cost:6000,up:30,beds:40,st:{wall:'brick',roof:'slate',fl:3,chim:1,dorm:1},d:'Beds for students. Commuters are noticeably less happy.'},
  dining:{n:'Dining Hall',cat:'life',w:3,h:2,cost:7000,up:35,meals:120,st:{wall:'brickD',roof:'slate',fl:1,tall:1,chim:1,bigwin:1},d:'Hot meals. Nobody learns on an empty stomach.'},
  union:{n:'Student Union',cat:'life',w:3,h:2,cost:12000,up:45,fun:10,st:{wall:'brickR',roof:'flat',fl:2,banner:1,bigwin:1,hvac:1},d:'The campus living room. Lets you found clubs.'},
@@ -218,7 +229,25 @@ const DEF={
 };
 const CATS=[['acad','Academic'],['life','Student life'],['sport','Athletics'],['decor','Grounds']];
 const SPORTS={soccer:{n:'Soccer',fac:'field',sem:'fall',size:11},football:{n:'Football',fac:'stadium',sem:'fall',size:16},bball:{n:'Basketball',fac:'gym',sem:'spring',size:8},swim:{n:'Swimming',fac:'pool',sem:'spring',size:8}};
-const CLUBS={debate:{n:'Debate Society',req:'union',st:'sm',dept:'hum',d:'Wins arguments, and regional tournaments.'},chess:{n:'Chess Club',req:'union',st:'sm',d:'Quiet, ruthless, and very good at blitz.'},choir:{n:'A Cappella Choir',req:'union',st:'so',d:'Harmonies for every campus occasion.'},theatre:{n:'Theatre Troupe',req:'studio',st:'so',dept:'art',d:'Shakespeare on the quad every spring.'},sciol:{n:'Science Olympiad',req:'lab',st:'sm',dept:'sci',d:'Egg drops, bridge builds and lab sprints.'},robot:{n:'Robotics Team',req:'works',st:'sm',dept:'eng',d:'Builds battle bots for the national league.'}};
+const CLUBS={debate:{n:'Debate Society',req:'union',st:'sm',dept:'hum',d:'Wins arguments, and regional tournaments.'},chess:{n:'Chess Club',req:'union',st:'sm',d:'Quiet, ruthless, and very good at blitz.'},choir:{n:'A Cappella Choir',req:'union',st:'so',d:'Harmonies for every campus occasion.'},theatre:{n:'Theatre Troupe',req:'studio',st:'so',dept:'art',d:'Shakespeare on the quad every spring.'},sciol:{n:'Science Olympiad',req:'lab',st:'sm',dept:'sci',d:'Egg drops, bridge builds and lab sprints.'},robot:{n:'Robotics Team',req:'works',st:'sm',dept:'eng',d:'Builds battle bots for the national league.'},orch:{n:'Orchestra',req:'conserv',st:'so',dept:'mus',d:'Symphonies in the Conservatory hall.'},trial:{n:'Mock Trial',req:'lawschool',st:'sm',dept:'law',d:'Objection! Sustained. Trophy.'},hack:{n:'Hackathon Team',req:'compctr',st:'sm',dept:'cs',d:'48 hours, no sleep, one winning app.'}};
+const RES={
+ his:{n:'History',cat:'Majors',cost:35,req:[],b:'histhall'},
+ lit:{n:'Literature',cat:'Majors',cost:35,req:[],b:'lithall'},
+ phi:{n:'Philosophy',cat:'Majors',cost:80,req:['lit'],b:'phihall'},
+ mus:{n:'Music',cat:'Majors',cost:80,req:['lit'],b:'conserv'},
+ bus:{n:'Business',cat:'Majors',cost:90,req:['market'],b:'bschool'},
+ law:{n:'Law',cat:'Majors',cost:160,req:['phi','his'],b:'lawschool'},
+ cs:{n:'Computer Science',cat:'Majors',cost:160,req:['bus'],b:'compctr'},
+ med:{n:'Medicine',cat:'Majors',cost:280,req:['inst'],b:'medschool'},
+ observ:{n:'Observatory',cat:'Campus',cost:90,req:[],b:'observ',d:'A domed telescope that adds prestige and 3 research a week.'},
+ inst:{n:'Research Institute',cat:'Campus',cost:180,req:['observ'],b:'institute',d:'A think tank that adds 8 research a week for each level.'},
+ tutor:{n:'Tutoring Program',cat:'Policies',cost:40,req:[],d:'Teaching quality in every department goes up by 5%.'},
+ market:{n:'Campus Marketing',cat:'Policies',cost:40,req:[],d:'20% more applicants every summer.'},
+ sportsci:{n:'Sports Science',cat:'Policies',cost:80,req:[],d:'Every team plays 8% better.'},
+ alumni:{n:'Alumni Network',cat:'Policies',cost:150,req:['bus'],d:'Alumni donate 50% more each year.'},
+ honors:{n:'Honors College',cat:'Policies',cost:170,req:['tutor','phi'],d:'Raises your reputation target by 0.15 stars.'}};
+const done=id=>!!(S&&S.res&&S.res.done[id]);
+const resDesc=id=>{const r=RES[id];return r.d||`Opens the ${DEPTS[DEF[r.b].dept].n} major and lets you build the ${DEF[r.b].n}.`};
 const RIVALS=['Pemberton College','St. Aldric’s','Northgate Tech','Ravenmoor University','Halloway State','Brightwater College'];
 const RSTR=[46,54,60,50,64,42];
 const COLS=[['#8e1f2a','#e8c050','Crimson & Gold'],['#1f5a3a','#f2efe4','Forest & Ivory'],['#24386b','#c9ccd6','Navy & Silver'],['#5a2a7a','#e8c050','Purple & Gold'],['#c25a1a','#2a2a2e','Orange & Black'],['#2f7fb8','#f4f4f4','Sky & White']];
@@ -237,7 +266,7 @@ let S=null,dirty=false,OCC=null,mapDirty=true,C=null;
 const tileAt=(x,y)=>x<0||y<0||x>=MW||y>=MH?2:S.tiles[y*MW+x];
 const interior=(x,y)=>x>=2&&x<MW-2&&y>=2&&y<MH-4;
 function newGame(name,ci){
- S={v:1,name,ci,money:25000,wk:0,t:0.08,yr:1,speed:1,rep:1.6,glory:0,alumni:0,tuition:400,tiles:[],objs:[],nid:1,stu:[],prof:[],cand:[],teams:{},clubs:{},trophies:[],led:{},ledPrev:null,news:[],lastSem:null,savedAt:0,seed:ri(1,99999)};
+ S={v:1,res:{done:{},p:{},cur:null},name,ci,money:25000,wk:0,t:0.08,yr:1,speed:1,rep:1.6,glory:0,alumni:0,tuition:400,tiles:[],objs:[],nid:1,stu:[],prof:[],cand:[],teams:{},clubs:{},trophies:[],led:{},ledPrev:null,news:[],lastSem:null,savedAt:0,seed:ri(1,99999)};
  buildMap();
  const yrs=[16,12,11,9];yrs.forEach((n,i)=>{for(let k=0;k<n;k++){const s=mkStu(i+1,48);if(i>0){s.ns=i*2;s.gq=s.ns*clamp(2.3+rnd()*1.4,0,4);s.gpa=s.gq/s.ns}S.stu.push(s)}});
  S.prof.push(mkProf('hum',3),mkProf('hum',2));
@@ -268,15 +297,15 @@ function refreshCand(){const st=C||stats();const ds=Object.keys(DEPTS).filter(k=
 
 /* ================= simulation ================= */
 function stats(){
- const R={beds:0,meals:0,seats:{hum:0,sci:0,art:0,eng:0},study:0,fun:0,pres:0,decor:0,upkeep:0,has:{},lv:{},inDept:{hum:0,sci:0,art:0,eng:0},cap:{hum:0,sci:0,art:0,eng:0},plv:{hum:0,sci:0,art:0,eng:0},pn:{hum:0,sci:0,art:0,eng:0},q:{},n:S.stu.length};
+ const z=()=>Object.fromEntries(Object.keys(DEPTS).map(k=>[k,0]));const R={beds:0,meals:0,seats:z(),study:0,fun:0,pres:0,decor:0,upkeep:0,has:{},lv:{},inDept:z(),cap:z(),plv:z(),pn:z(),q:{},n:S.stu.length,rp:2};
  for(const o of S.objs){const d=DEF[o.t],m=1+.6*(o.l-1);R.upkeep+=(d.up||0)*(1+.5*(o.l-1));if(o.bt>0)continue;R.has[o.t]=(R.has[o.t]||0)+1;R.lv[o.t]=Math.max(R.lv[o.t]||0,o.l);
   if(d.beds)R.beds+=Math.round(d.beds*m);if(d.meals)R.meals+=Math.round(d.meals*m);if(d.seats)R.seats[d.dept]+=Math.round(d.seats*m);if(d.study)R.study+=o.l;if(d.fun)R.fun+=d.fun*m;
-  if(d.cat==='decor')R.decor+=d.pres||0;else R.pres+=(d.pres||0)*m}
+  if(d.rp)R.rp+=d.rp*m;if(d.cat==='decor')R.decor+=d.pres||0;else R.pres+=(d.pres||0)*m}
  R.pres+=Math.min(12,R.decor);
  for(const s of S.stu)R.inDept[s.m]=(R.inDept[s.m]||0)+1;
- for(const p of S.prof){R.cap[p.dept]+=12+4*p.lv;R.plv[p.dept]+=p.lv;R.pn[p.dept]++}
+ R.rp+=R.study*2+(R.has.lab?2:0);for(const p of S.prof){R.rp+=.8+.5*p.lv;R.cap[p.dept]+=12+4*p.lv;R.plv[p.dept]+=p.lv;R.pn[p.dept]++}
  for(const k in DEPTS){const n=Math.max(1,R.inDept[k]);const staff=Math.min(1,(R.cap[k]+4)/n),crowd=Math.min(1,R.seats[k]/n),lv=R.pn[k]?R.plv[k]/R.pn[k]:0;
-  R.q[k]=R.seats[k]?clamp(.3+.55*staff*crowd+.03*lv+.05*Math.min(R.study,3),0,1.2):.2;R.staff=R.staff||{};R.staff[k]=staff;R.crowd=R.crowd||{};R.crowd[k]=crowd}
+  R.q[k]=R.seats[k]?clamp(.3+.55*staff*crowd+.03*lv+.05*Math.min(R.study,3)+(done('tutor')?.05:0),0,1.2):.2;R.staff=R.staff||{};R.staff[k]=staff;R.crowd=R.crowd||{};R.crowd[k]=crowd}
  R.sal=S.prof.reduce((a,p)=>a+p.sal,0);R.prog=Object.keys(S.clubs).length*30+Object.keys(S.teams).length*40;R.week=R.upkeep+R.sal+R.prog;
  return R}
 function happyTarget(s,R){let h=48;h+=s.hd?10:-14;h+=s.fd?8:-16;h+=Math.min(14,R.fun*.6+R.pres*.22);if(s.club)h+=7;if(s.team)h+=6;h+=((R.q[s.m]??.2)-.7)*30;h+=Math.min(8,S.glory*.05);return clamp(h,0,100)}
@@ -297,6 +326,9 @@ function weekTick(){
  if(gone.length){removeStu(gone);news(gone.length===1?`${gone[0].n} dropped out, unhappy with campus life.`:`${gone.length} unhappy students dropped out.`,'heart')}
  if(ph.sem)playGames(ph);
  if(ph.sem&&ph.wk===12)clubComps(ph);
+ if(S.res.cur){const id=S.res.cur,r=RES[id];S.res.p[id]=(S.res.p[id]||0)+C.rp;if(S.res.p[id]>=r.cost){S.res.done[id]=1;S.res.cur=null;delete S.res.p[id];C=stats();news(`Research complete: ${r.n}!`,'flask');
+  modal({title:'Breakthrough!',body:`<p class="big"><img src="${IC.flask}" alt=""><span><b class="hl">${r.n}</b><br>${resDesc(id)}</span></p><p class="small">${r.b?'You’ll find it in the Build menu.':'It takes effect right away.'} Choose your next project in the Research tab.</p>`,choices:[{t:'Excellent',cls:'gold'}]})}}
+ else if(!S.res.nag){S.res.nag=1;toast('Your scholars are idle. Pick a project in Research.','flask')}
  const rt=repTarget(C);S.rep+=(rt.v-S.rep)*.08;
  S.wk++;
  if(S.wk===15)endSemester('Fall');
@@ -308,9 +340,9 @@ function weekTick(){
 }
 function repTarget(R){const n=S.stu.length;const gpa=n?S.stu.reduce((a,s)=>a+(s.ns?s.gpa:2.8),0)/n:2.5;const fl=S.prof.length?S.prof.reduce((a,p)=>a+p.lv,0)/S.prof.length:1;
  const parts={Academics:gpa/4*1.2,Faculty:fl/5*.7,Campus:Math.min(1,R.pres/30),Glory:Math.min(1.2,S.glory/120),Alumni:Math.min(.8,S.alumni/250),Size:Math.min(.3,n/600)};
- let v=0;for(const k in parts)v+=parts[k];return{v:clamp(v,.5,5),parts}}
+ if(done('honors'))parts.Honors=.15;let v=0;for(const k in parts)v+=parts[k];return{v:clamp(v,.5,5),parts}}
 function startYear(){S.ledPrev=S.led;S.led={};S.glory=Math.round(S.glory*.85);
- if(S.alumni>0){const d=Math.round(S.alumni*(15+S.rep*10)+S.glory*20);money(d,'donations');news(`Alumni donated ${fmt(d)} for the new year.`,'coin')}
+ if(S.alumni>0){const d=Math.round((S.alumni*(15+S.rep*10)+S.glory*20)*(done('alumni')?1.5:1));money(d,'donations');news(`Alumni donated ${fmt(d)} for the new year.`,'coin')}
  startSemester('fall');news(`Year ${S.yr} begins. Welcome back!`,'cap')}
 function startSemester(k,quiet){const tu=S.stu.length*S.tuition;money(tu,'tuition');if(!quiet)toast(`${k==='fall'?'Fall':'Spring'} semester begins: ${fmt(tu)} in tuition.`,'coin');refreshCand();
  for(const id in S.teams)if(SPORTS[id].sem===k)schedule(id)}
@@ -324,7 +356,7 @@ function graduation(){const grads=S.stu.filter(s=>s.cr>=120);const vale=grads.re
  if(!grads.length)return;burstAt(S.objs.find(o=>o.t==='oldhall'),'fire');
  news(`${grads.length} students graduated. Caps in the air!`,'cap');
  modal({title:'Commencement',body:`<p>The class of Year ${S.yr} crosses the stage outside Old Hall.</p><div class="kv"><div><small>Graduates</small><b>${grads.length}</b></div><div><small>With honors</small><b>${hon}</b></div><div><small>Alumni</small><b>${S.alumni}</b></div></div>${vale?`<p class="big" style="margin-top:12px"><img src="${portrait(vale)}" alt=""><span>Valedictorian: <b class="hl">${esc(vale.n)}</b><br><span class="small">${DEPTS[vale.m].n} · GPA ${vale.gpa.toFixed(2)}</span></span></p>`:''}<p class="small">Alumni raise your reputation and donate at the start of each year.</p>`,choices:[{t:'Congratulations!',cls:'gold'}]})}
-function applicants(){const st=C||stats();const nd=Object.keys(DEPTS).filter(k=>st.seats[k]>0).length;return Math.max(4,Math.round((30+22*S.rep+Math.min(60,S.glory*.3)+10*nd)*Math.pow(400/S.tuition,.9)))}
+function applicants(){const st=C||stats();const nd=Object.keys(DEPTS).filter(k=>st.seats[k]>0).length;return Math.max(4,Math.round((done('market')?1.2:1)*(30+22*S.rep+Math.min(60,S.glory*.3)+10*nd)*Math.pow(400/S.tuition,.9)))}
 function admissions(){const st=stats();const A=Math.round(applicants()*(.9+rnd()*.2));const mean=34+8*S.rep;const pool=Array.from({length:A},()=>clamp(Math.round(mean+(rnd()+rnd()+rnd()-1.5)*34),5,99)).sort((a,b)=>b-a);
  const free=st.beds-S.stu.length;let k=clamp(Math.max(free+8,Math.round(A*.5)),0,A);
  const info=()=>{const avg=k?Math.round(pool.slice(0,k).reduce((a,b)=>a+b,0)/k):0;const bf=free-k;return`Admit <b class="hl num">${k}</b> of ${A}<br><span class="small">Class smarts: <b>${avg}</b> · Beds left: <b class="${bf<0?'bad':'good'}">${bf}</b> · Tuition: ${fmt(k*S.tuition)}/semester</span>`};
@@ -333,7 +365,7 @@ function admissions(){const st=stats();const A=Math.round(applicants()*(.9+rnd()
   choices:[{t:'Send acceptance letters',cls:'gold',fn:()=>{for(let i=0;i<k;i++)S.stu.push(mkStu(1,pool[i]));C=stats();if(k)news(`${k} freshmen accepted their offers.`,'cap')}}]})}
 /* sports */
 function assignTeams(){for(const s of S.stu)s.team=null;const order=['football','soccer','bball','swim'].filter(id=>S.teams[id]);for(const id of order){const free=S.stu.filter(s=>!s.team).sort((a,b)=>b.at-a.at).slice(0,SPORTS[id].size);for(const s of free)s.team=id}}
-function teamRating(id){const sp=SPORTS[id],tm=S.teams[id];const ros=S.stu.filter(s=>s.team===id);const fill=Math.min(1,ros.length/sp.size);const at=ros.length?ros.reduce((a,s)=>a+s.at,0)/ros.length:0;const fac=S.objs.find(o=>o.t===sp.fac&&!o.bt);return Math.round(at*(.55+.45*fill)*(1+.12*(tm.tr-1))*(fac?1+.08*(fac.l-1):.6))}
+function teamRating(id){const sp=SPORTS[id],tm=S.teams[id];const ros=S.stu.filter(s=>s.team===id);const fill=Math.min(1,ros.length/sp.size);const at=ros.length?ros.reduce((a,s)=>a+s.at,0)/ros.length:0;const fac=S.objs.find(o=>o.t===sp.fac&&!o.bt);return Math.round(at*(.55+.45*fill)*(1+.12*(tm.tr-1))*(fac?1+.08*(fac.l-1):.6)*(done('sportsci')?1.08:1))}
 const rivalStr=(i,id)=>Math.round(RSTR[i]+2*(S.yr-1)+(hash(i,id.length,S.seed)-.5)*12);
 function schedule(id){const sp=SPORTS[id],tm=S.teams[id],b=semStart(sp.sem);const opp=shuffle([0,1,2,3,4,5]);tm.games=[];tm.w=0;tm.l=0;tm.d=0;tm.fin=null;let gi=0;
  for(const rw of[2,4,6,8,10,12]){const w=b+rw-1;if(w<S.wk)continue;tm.games.push({w,o:opp[gi%6],h:gi%2===0?1:0,r:null});gi++}}
@@ -391,6 +423,7 @@ const ICA={
  check:['.......kk','......kgk','.....kgk.','kk..kgk..','kgkkgk...','.kggk....','..kk.....'],
  up:['...kk...','..kyyk..','.kyyyyk.','kkkyykkk','..kyyk..','..kyyk..','..kyyk..','..kkkk..'],
  people:['.kk..kk..','kssk.kssk','kssk.kssk','.kk..kk..','kbbk.krrk','kbbk.krrk','kbbk.krrk','.kk..kk..'],
+ flask:['...kkk...','...kwk...','...kwk...','..kwwwk..','.kwbbbwk.','kwbbwbbbk','kbbbbbbBk','.kkkkkkk.'],
  seat:['.kkkkkk.','.knnnnk.','.knnnnk.','kkkkkkkk','knnnnnnk','kkkkkkkk','.kk..kk.','.kk..kk.'],
 };
 const IC={};
@@ -453,7 +486,7 @@ function ivyPal(sea){return sea==='fall'?['#7a2a1a','#a83a24','#d0642a']:sea==='
 function drawBuilding(t,d,l,sea){
  const st=d.st,W=d.w*T,D=d.h*T,fl=st.fl+(l-1),fh=st.tall?13:9,F=4+fl*fh+3,R=D-3;
  const pitched=st.roof==='slate'||st.roof==='copper',snow=sea==='winter';
- const ext=st.tower?38:st.dome?20:st.chim?8:4,M=2,cw=W+M*2,ch=F+R+ext+M,pb=new PB(cw,ch);
+ const ext=st.tower?38:st.dome?20:st.cupola?13:st.chim?8:4,M=2,cw=W+M*2,ch=F+R+ext+M,pb=new PB(cw,ch);
  const base=ch-1,x0=M+1,x1=M+W-2,bw=x1-x0+1,fy0=base-F,ry0=fy0-R,win=[],lights=[],chim=[];
  const wl=WALLS[st.wall],trim=st.wall==='conc'?'#d4d6d8':'#ddd1b4';
  for(let y=fy0;y<base;y++)for(let x=x0;x<=x1;x++)pb.s(x,y,wallPx(wl,x-x0,y-fy0,bw));
@@ -514,6 +547,7 @@ function drawBuilding(t,d,l,sea){
  else if(st.roof==='saw'){for(let y=ry0;y<fy0;y++)for(let x=rx0;x<=rx1;x++){const r=(y-ry0)%6;let c=r<2?mix('#9ccde0','#5a8aa8',r/2):sh(rc,.18-r*.08);if(x===rx0||x===rx1)c=sh(rc,-.35);if(snow&&r>=2&&r<4)c='#eef4f8';if(y===fy0-1)c=sh(rc,-.5);pb.s(x,y,c)}}
  else if(st.roof==='barrel'){for(let y=ry0;y<fy0;y++)for(let x=rx0;x<=rx1;x++){const u=(y-ry0)/Math.max(1,R-1);let tn=.28-Math.abs(u-.32)*1.05;if((x-rx0)%3===0)tn-=.1;if(x<=rx0+1)tn-=.25;if(x>=rx1-1)tn-=.4;let c=sh(rc,tn);if(snow&&u<.5)c=tn>0?'#ffffff':'#d8e2ee';if(y===fy0-1)c=sh(rc,-.55);pb.s(x,y,c)}}
  if(st.chim){const cx=x0+Math.floor(bw*.74),cy=ry0-5;for(let y=cy;y<cy+9;y++)for(let x=cx;x<cx+4;x++)pb.s(x,y,sh(y%3===2?'#b09078':'#8a4030',x===cx?.1:x===cx+3?-.25:0));pb.r(cx-1,cy-1,6,1,snow?'#ffffff':'#6a6a6a');pb.r(cx-1,cy,6,1,'#4a4a4a');chim.push([cx+2,cy-2])}
+ if(st.cupola){const cx=x0+Math.floor(bw/2)-3,cy=ry0-5;for(let y=cy;y<cy+7;y++)for(let x=cx;x<cx+6;x++)pb.s(x,y,sh('#efe8d8',x===cx?.1:x===cx+5?-.25:0));pb.r(cx+2,cy+2,2,3,'#2a2230');pb.r(cx-1,cy-1,8,1,'#d8ccb0');for(let j=0;j<4;j++)for(let x=cx+j;x<cx+6-j;x++)pb.s(x,cy-2-j,snow&&x<cx+3?'#ffffff':sh('#4f9a86',x<cx+3?.12:-.25));pb.s(cx+2,cy-6,'#f4c44e');pb.s(cx+3,cy-6,'#b8822e');win.push([cx+2,cy+2,2,3])}
  if(st.portico){const pw=Math.min(bw-6,28)&~1,px0=x0+Math.floor((bw-pw)/2),ph=7;for(let j=0;j<ph;j++){const hw=Math.round((pw/2+2)*(1-j/ph)),cx=px0+pw/2;for(let x=cx-hw;x<cx+hw;x++){const edge=x===cx-hw||x===cx+hw-1||j===0;pb.s(x,fy0-1-j,edge?(j===0?'#efe6d0':x<cx?'#fffaf0':'#b8ac90'):(snow&&j>ph-4?'#ffffff':'#d2c6aa'))}}pb.r(px0-2,fy0-1,pw+4,1,'#efe6d0')}
  if(st.tower){const tw=12,tx=x0+Math.floor((bw-tw)/2),tb=ry0+Math.floor(R*.6),tt=ry0-24;
   for(let y=tt;y<tb;y++)for(let x=tx;x<tx+tw;x++){const lx=x-tx;let c=wallPx(WALLS.stone,lx,y-tt,tw);if(lx===0||lx===tw-1)c=(Math.floor((y-tt)/3)%2)?sh('#e2d8c0',lx?-.2:.1):sh('#cbbd9b',lx?-.25:.05);pb.s(x,y,c)}
@@ -526,7 +560,7 @@ function drawBuilding(t,d,l,sea){
  if(st.dome){const cx=x0+bw/2,db=ry0+Math.floor(R*.5);
   for(let y=db-5;y<db;y++)for(let x=Math.floor(cx-11);x<cx+11;x++){const lx=x-(cx-11);let c=sh('#d8ccae',.08-lx*.015);if(y>db-4&&y<db-1&&lx%3===1){c='#2c3e52'}pb.s(x,y,c)}
   for(let i=0;i<7;i++){const lx=Math.floor(cx-11)+1+i*3;if(lx<cx+10)win.push([lx,db-3,1,2])}
-  const dp=snow?['#9ab0c4','#d0dce8','#f0f6fa','#ffffff']:['#2f6a5c','#4f9a86','#7cc4ae','#b8e8d8'];
+  const dp=snow?['#9ab0c4','#d0dce8','#f0f6fa','#ffffff']:st.domeC==='silver'?['#5a6470','#9aa4b0','#ccd4dc','#f4f8fc']:st.domeC==='gold'?['#7a4a14','#c08a28','#e8bc4c','#fff0a0']:['#2f6a5c','#4f9a86','#7cc4ae','#b8e8d8'];
   pb.el(cx,db-5,11,11,(nx,ny,dd,x,y)=>{if(ny>0)return 0;let c=tone(dp,nx,ny,dd,x,y,21);if(Math.abs(frac(nx*3+.5)-.5)<.09&&!snow)c=sh(c,-.22);return c});
   pb.r(Math.floor(cx-2),db-20,4,5,'#e2d6b8');pb.r(Math.floor(cx-1),db-19,2,3,'#2a2230');pb.r(Math.floor(cx-2),db-21,4,1,dp[1]);pb.s(Math.floor(cx),db-22,'#f4c44e');pb.s(Math.floor(cx),db-23,'#f4c44e')}
  pb.outline(OUT);
@@ -640,29 +674,28 @@ function spawnWalker(){const h=hourOf();if(!S.stu.length)return;
   spr:walkSheet(SKIN[s.sk],HAIR[s.hc],s.team?pc():SHIRT[s.sc],pick(PANTS),s.hs===1||s.hs===2)})}
 let wkId=0;
 const PANTS=['#3a3e52','#2a3a5a','#5a4a3a','#2a2a30','#4a5a3a','#6a5a48'];
-const WSHEET=new Map(),WCW=9,WCH=13;
-/* 4 directions (down, up, right, left) x 4 walk frames, outlined */
+const WSHEET=new Map(),WCW=7,WCH=10;
+/* 4 directions (down, up, right, left) x 4 walk frames, outlined; figure is 5x8 px */
 function walkSheet(sk,hc,sc,pt,lh){const key=sk+hc+sc+pt+lh;let c=WSHEET.get(key);if(c)return c;
  const pb=new PB(WCW*4,WCH*4),shd=sh(sc,-.28),ptd=sh(pt,-.3),skd=sh(sk,-.18),hcl=sh(hc,.18),shoe='#2a1c18',eye='#1a1220',bag='#5a3a2a';
  for(let dir=0;dir<3;dir++)for(let f=0;f<4;f++){const X=f*WCW,Y=dir*WCH,p=(x,y,col)=>pb.s(X+x,Y+y,col),step=f===1?1:f===3?-1:0;
   if(dir<2){
    const ll=step===-1?-1:0,rl=step===1?-1:0;
-   for(let y=9;y<=11+ll;y++)p(3,y,y===11+ll?shoe:pt);for(let y=9;y<=11+rl;y++)p(5,y,y===11+rl?shoe:ptd);p(4,9,pt);
-   for(let y=6;y<=8;y++)for(let x=2;x<=6;x++)p(x,y,x===6?shd:sc);
-   if(dir===1)for(let y=6;y<=8;y++)for(let x=3;x<=5;x++)p(x,y,y===6?sh(bag,.15):bag);
+   p(2,7,pt);if(!ll)p(2,8,shoe);else p(2,7,shoe);p(4,7,ptd);if(!rl)p(4,8,shoe);else p(4,7,shoe);p(3,7,pt);
+   for(let x=2;x<=4;x++){p(x,5,x===4?shd:sc);p(x,6,x===4?shd:sc)}
+   if(dir===1){p(3,5,bag);p(3,6,bag);p(2,5,sh(bag,.1))}
    const la=dir===0?-step:step;
-   p(1,6,sc);p(1,7,la>0?sc:sk);if(la>0)p(1,8,sk);else if(la===0)p(1,8,sk);
-   p(7,6,shd);p(7,7,la<0?shd:skd);if(la<0)p(7,8,skd);else if(la===0)p(7,8,skd);
-   for(let x=3;x<=5;x++)p(x,1,hc);for(let x=2;x<=6;x++)p(x,2,x<4?hcl:hc);
-   if(dir===0){p(2,3,hc);for(let x=3;x<=5;x++)p(x,3,sk);p(6,3,hc);for(let x=2;x<=6;x++)p(x,4,x===6?skd:sk);p(3,4,eye);p(5,4,eye);for(let x=3;x<=5;x++)p(x,5,skd);if(lh){p(2,4,hc);p(6,4,hc);p(2,5,hc);p(6,5,hc)}}
-   else{for(let x=2;x<=6;x++){p(x,3,x<4?hcl:hc);p(x,4,hc)}for(let x=3;x<=5;x++)p(x,5,lh?hc:skd);if(lh){p(2,5,hc);p(6,5,hc)}}
+   p(1,5,sc);p(1,6,la>0?sc:sk);p(5,5,shd);p(5,6,la<0?shd:skd);
+   p(2,1,hc);p(3,1,hc);p(4,1,hc);p(1,2,hcl);p(2,2,hcl);p(3,2,hc);p(4,2,hc);p(5,2,hc);
+   if(dir===0){p(1,3,hc);p(2,3,eye);p(3,3,sk);p(4,3,eye);p(5,3,hc);p(2,4,skd);p(3,4,sk);p(4,4,skd);if(lh){p(1,4,hc);p(5,4,hc)}}
+   else{p(1,3,hcl);p(2,3,hc);p(3,3,hc);p(4,3,hc);p(5,3,hc);p(2,4,lh?hc:skd);p(3,4,lh?hc:skd);p(4,4,lh?hc:skd)}
   }else{
-   if(step===0){for(let y=9;y<=11;y++)p(4,y,y===11?shoe:pt);p(5,9,ptd);p(5,10,ptd);p(5,11,shoe)}
-   else{p(4,9,pt);p(5,9,ptd);p(3,10,step>0?ptd:pt);p(2,11,shoe);p(5,10,step>0?pt:ptd);p(6,11,shoe)}
-   for(let y=6;y<=8;y++)for(let x=3;x<=5;x++)p(x,y,x===5?shd:sc);p(2,6,bag);p(2,7,bag);p(2,8,sh(bag,-.2));
-   if(step===0){p(4,7,shd);p(4,8,sk)}else if(step>0){p(5,7,shd);p(6,8,sk)}else{p(3,7,shd);p(3,8,sk)}
-   for(let x=3;x<=5;x++)p(x,1,hc);for(let x=2;x<=6;x++)p(x,2,x<4?hcl:hc);
-   p(2,3,hc);p(3,3,hc);p(4,3,sk);p(5,3,sk);p(6,3,sk);p(2,4,hc);p(3,4,lh?hc:sk);p(4,4,sk);p(5,4,eye);p(6,4,sk);p(3,5,lh?hc:skd);p(4,5,skd);p(5,5,skd)}}
+   if(step===0){p(3,7,pt);p(3,8,shoe);p(4,7,ptd);p(4,8,shoe)}
+   else{p(3,7,step>0?ptd:pt);p(2,8,shoe);p(4,7,step>0?pt:ptd);p(5,8,shoe)}
+   for(let x=2;x<=4;x++){p(x,5,x===4?shd:sc);p(x,6,x===4?shd:sc)}p(1,5,bag);p(1,6,sh(bag,-.15));
+   if(step===0)p(3,6,sk);else if(step>0)p(5,6,sk);else p(2,6,sk);
+   p(2,1,hc);p(3,1,hc);p(4,1,hc);p(1,2,hcl);p(2,2,hc);p(3,2,hc);p(4,2,hc);p(5,2,sk);
+   p(1,3,hc);p(2,3,lh?hc:sk);p(3,3,sk);p(4,3,eye);p(5,3,sk);p(2,4,lh?hc:skd);p(3,4,skd);p(4,4,skd)}}
  pb.outline('#1a1220');
  for(let f=0;f<4;f++)for(let y=0;y<WCH;y++)for(let x=0;x<WCW;x++)pb.d[(3*WCH+y)*pb.w+f*WCW+x]=pb.d[(2*WCH+y)*pb.w+f*WCW+(WCW-1-x)];
  c=pb.cv();WSHEET.set(key,c);return c}
@@ -672,17 +705,17 @@ function updWalkers(dt){const mult=Math.min(2,Math.max(1,S.speed||1));
   if(a.i>=a.p.length-1){WK.splice(k,1);continue}
   const c0=a.p[a.i],c1=a.p[a.i+1],cx=(c0%MW)*16+8,cy=((c0/MW)|0)*16+10,tx=(c1%MW)*16+8,ty=((c1/MW)|0)*16+10,f=a.f;
   a.dir=ty>cy?0:ty<cy?1:tx>cx?2:3;
-  let dy=0;if(a.ds&&a.i===0)dy-=(1-f)*7;if(a.de&&a.i===a.p.length-2)dy-=f*7;
+  let dy=0;if(a.ds&&a.i===0)dy-=(1-f)*6;if(a.de&&a.i===a.p.length-2)dy-=f*6;
   a.px*=1-Math.min(1,dt*.35);a.py*=1-Math.min(1,dt*.35);
   a.x=lerp(cx,tx,f)+a.lx+a.px;a.y=lerp(cy,ty,f)+a.ly+a.py+dy;a.left=a.p.length-2-a.i+(1-f)}
- for(let i=0;i<WK.length;i++){const a=WK[i];for(let j=i+1;j<WK.length;j++){const b=WK[j],dx=b.x-a.x,dy=b.y-a.y;if(dx>7||dx<-7||dy>6||dy<-6)continue;
-   const d=Math.hypot(dx,dy)||.1;if(d>=7)continue;const k2=(7-d)*dt*4,sx=dx>.5?1:dx<-.5?-1:(a.id%2?1:-1),sy=dy>.5?1:dy<-.5?-1:(a.id%2?1:-1);
+ for(let i=0;i<WK.length;i++){const a=WK[i];for(let j=i+1;j<WK.length;j++){const b=WK[j],dx=b.x-a.x,dy=b.y-a.y;if(dx>6||dx<-6||dy>5||dy<-5)continue;
+   const d=Math.hypot(dx,dy)||.1;if(d>=6)continue;const k2=(6-d)*dt*4,sx=dx>.5?1:dx<-.5?-1:(a.id%2?1:-1),sy=dy>.5?1:dy<-.5?-1:(a.id%2?1:-1);
    if(a.dir<2)a.px-=sx*k2;else a.py-=sy*k2*.7;if(b.dir<2)b.px+=sx*k2;else b.py+=sy*k2*.7;
    a.px=clamp(a.px,-5,5);a.py=clamp(a.py,-3,3);b.px=clamp(b.px,-5,5);b.py=clamp(b.py,-3,3)}}
- const h=hourOf(),busy=h>=7&&h<22?1:.25,target=Math.min(50,6+S.stu.length*.28)*busy;spawnT-=dt;if(WK.length<target&&spawnT<=0){spawnWalker();spawnT=.35+rnd()*.5/busy}}
-function drawWalker(L,a,ox,oy){const al=Math.min(1,a.age/.3,a.left*2.2);if(al<=0)return;const x=Math.round(a.x-ox),y=Math.round(a.y-oy),fr=Math.floor(a.dist/3.5)%4;
- L.globalAlpha=al;L.fillStyle='rgba(18,14,40,.32)';L.fillRect(x-3,y,7,1);L.fillRect(x-2,y+1,5,1);
- L.drawImage(a.spr,fr*WCW,a.dir*WCH,WCW,WCH,x-4,y-12,WCW,WCH);L.globalAlpha=1}
+ const h=hourOf(),busy=h>=7&&h<22?1:.25,target=Math.min(50,6+S.stu.length*.28)*busy;spawnT-=dt;if(dt>0&&WK.length<target&&spawnT<=0){spawnWalker();spawnT=.35+rnd()*.5/busy}}
+function drawWalker(L,a,ox,oy){const al=Math.min(1,a.age/.3,a.left*2.2);if(al<=0)return;const x=Math.round(a.x-ox),y=Math.round(a.y-oy),fr=Math.floor(a.dist/3)%4;
+ L.globalAlpha=al;L.fillStyle='rgba(18,14,40,.32)';L.fillRect(x-2,y,5,1);L.fillRect(x-1,y+1,3,1);
+ L.drawImage(a.spr,fr*WCW,a.dir*WCH,WCW,WCH,x-3,y-9,WCW,WCH);L.globalAlpha=1}
 
 /* ================= particles ================= */
 const PT=[];
@@ -701,7 +734,7 @@ function updParticles(dt,vx0,vy0,vw,vh){const sea=season(S.wk),dk=darkness(),win
 
 /* ================= renderer ================= */
 const cv=$('#cv'),ctx=cv.getContext('2d');const LC=cnv(10,10),L=LC.getContext('2d');
-let dpr=1,devW=1,devH=1,Z=0,zmin=2,zmax=8,cam={x:0,y:0},perf=0,last=0,mode=null,sel=null,sheetTab=null;
+let dpr=1,devW=1,devH=1,Z=0,zmin=2,zmax=8,cam={x:0,y:0},perf=0,rtime=0,last=0,mode=null,sel=null,sheetTab=null;
 function glowSpr(col){const c=cnv(64,64),x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32),[r,gg,b]=hx(col);g.addColorStop(0,`rgba(${r},${gg},${b},1)`);g.addColorStop(.3,`rgba(${r},${gg},${b},.45)`);g.addColorStop(1,`rgba(${r},${gg},${b},0)`);x.fillStyle=g;x.fillRect(0,0,64,64);return c}
 const GW=glowSpr('#ffc070'),GL=glowSpr('#e8f2ff'),GF=glowSpr('#d0ff80');
 const CLOUD=(()=>{const c=cnv(96,64),x=c.getContext('2d');for(let i=0;i<7;i++){const g=x.createRadialGradient(20+i*9,32+Math.sin(i*2)*8,0,20+i*9,32+Math.sin(i*2)*8,22);g.addColorStop(0,'rgba(20,24,60,.5)');g.addColorStop(1,'rgba(20,24,60,0)');x.fillStyle=g;x.fillRect(0,0,96,64)}return c})();
@@ -718,7 +751,7 @@ function winLit(o,i,h){if(o.bt)return false;const hi=S.wk*24+Math.floor(h);const
  return r<p}
 function homeGame(){const ph=phase(S.wk);if(!ph.sem)return null;const h=hourOf();if(h<13||h>21.5)return null;for(const id in S.teams){const tm=S.teams[id];if(SPORTS[id].sem!==ph.k)continue;const g=tm.games&&tm.games.find(g=>g.w===S.wk&&g.h);if(g)return id}return null}
 function frame(ts){
- const dt=Math.min(.05,(ts-last)/1000||0);last=ts;perf=ts;
+ const dt0=Math.min(.05,(ts-last)/1000||0);last=ts;rtime=ts;const dt=S&&S.speed===0?0:dt0;perf+=dt*1000;
  if(S){
   if(!MODAL.cur&&S.speed>0){S.t+=dt*S.speed/WEEK_SEC;if(S.t>=1){S.t-=1;weekTick()}}
   if(mapDirty||!GROUND||GSEA!==season(S.wk)){if(GSEA!==season(S.wk)){for(const k in THUMB)delete THUMB[k]}renderGround();occ();buildWalk();mapDirty=false;if(sheetTab==='build')renderSheet()}
@@ -774,7 +807,7 @@ function draw(dt){
  if(mode&&mode.k==='place'){const d=DEF[mode.t],ok=canPlace(mode.t,mode.x,mode.y);mode.ok=ok;const fx=mode.x*T-ox,fy=mode.y*T-oy;L.fillStyle=ok?'rgba(110,230,120,.35)':'rgba(240,70,60,.4)';L.fillRect(fx,fy,d.w*T,d.h*T);L.strokeStyle=ok?'#b8ffb0':'#ffb0a0';L.lineWidth=1;L.strokeRect(fx+.5,fy+.5,d.w*T-1,d.h*T-1);
   const r=bSprite({t:mode.t,l:1,v:mode.v||0,id:0},sea);L.globalAlpha=.8;L.drawImage(r.c,mode.x*T-r.ox-ox,(mode.y+d.h)*T-r.oy-oy);L.globalAlpha=1}
  if(mode&&(mode.k==='path'||mode.k==='doze')&&mode.hx!=null){L.strokeStyle=mode.k==='path'?'#fbe3a0':'#ff8a6a';L.strokeRect(mode.hx*T-ox+.5,mode.hy*T-oy+.5,T-1,T-1)}
- if(sel){const o=S.objs.find(o=>o.id===sel);if(o){const d=DEF[o.t],a=.5+.5*Math.sin(perf/180);L.strokeStyle=`rgba(251,227,160,${.5+a*.5})`;L.lineWidth=1;L.strokeRect(o.x*T-ox-.5,o.y*T-oy-.5,d.w*T+1,d.h*T+1)}else sel=null}
+ if(sel){const o=S.objs.find(o=>o.id===sel);if(o){const d=DEF[o.t],a=.5+.5*Math.sin(rtime/180);L.strokeStyle=`rgba(251,227,160,${.5+a*.5})`;L.lineWidth=1;L.strokeRect(o.x*T-ox-.5,o.y*T-oy-.5,d.w*T+1,d.h*T+1)}else sel=null}
  ctx.imageSmoothingEnabled=false;ctx.drawImage(LC,0,0,LC.width*Z,LC.height*Z)}
 function drawGame(r,sx,sy){const[a,b,c,d]=r.fld,w=c-a,h=d-b,t=perf/1000;const bx=a+w/2+Math.sin(t*.9)*w*.35,by=b+h/2+Math.sin(t*1.3)*h*.3;
  for(let i=0;i<10;i++){const team=i<5,px=a+w*(.15+.7*frac(hash(i,1,9)+Math.sin(t*.7+i)*.08))*.5+(team?0:w*.5)+(bx-(a+w/2))*.4,py=b+h*(.1+.8*hash(i,2,9))+Math.sin(t*1.1+i*2)*3;
@@ -835,11 +868,11 @@ function renderSheet(){if(!sheetTab)return;const b=$('#shB'),st=b.scrollTop;C=st
 function numify(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),ns=[];let n;while(n=w.nextNode()){if(/\d/.test(n.nodeValue)&&!n.parentElement.closest('.num,.kv b,.chip,.mrow span:last-child,.li .v,.card .pr,.sched,input'))ns.push(n)}for(const t of ns){const f=document.createDocumentFragment();t.nodeValue.split(/(\d[\d,.]*)/).forEach((p,i)=>{if(!p)return;if(i%2){const s=document.createElement('span');s.className='num';s.textContent=p;f.append(s)}else f.append(p)});t.replaceWith(f)}}
 const meter=(v,cls='')=>`<span class="mt"><i class="${cls}" style="width:${clamp(v*100,0,100)}%"></i></span>`;
 const mrow=(l,v,txt,cls)=>`<div class="mrow"><span>${l}</span>${meter(v,cls||(v<.5?'b':v<.8?'w':''))}<span>${txt}</span></div>`;
-const reqOk=d=>!d.req||S.rep>=d.req;
+const reqOk=d=>(!d.req||S.rep>=d.req)&&(!d.rs||done(d.rs));
 const starTxt=v=>`${v}★`;
-function effTxt(t){const d=DEF[t];return d.seats?`${d.seats} seats · ${DEPTS[d.dept].n}`:d.beds?`${d.beds} beds`:d.meals?`${d.meals} meals a week`:d.sport?`Unlocks ${SPORTS[d.sport].n}`:d.study?'Better grades for all':d.fun?'Fun, unlocks clubs':d.pres?`+${d.pres} prestige`:d.d}
+function effTxt(t){const d=DEF[t];return d.rp?`+${d.rp} research a week`:d.seats?`${d.seats} seats · ${DEPTS[d.dept].n}`:d.beds?`${d.beds} beds`:d.meals?`${d.meals} meals a week`:d.sport?`Unlocks ${SPORTS[d.sport].n}`:d.study?'Better grades for all':d.fun?'Fun, unlocks clubs':d.pres?`+${d.pres} prestige`:d.d}
 const TABS={
- build(){const cards=Object.entries(DEF).filter(([k,d])=>d.cat===buildCat&&!d.fixed).map(([k,d])=>{const ok=reqOk(d),aff=S.money>=d.cost;return`<div class="card click ${ok?'':'lock'}" data-a="pick" data-t="${k}"><img class="th" src="${thumb(k)}" alt="">${ok?'':`<span class="tag">Needs ${starTxt(d.req)}</span>`}<div class="nm">${d.n}</div><div class="sub">${effTxt(k)}</div><div class="pr ${aff?'':'no'}">${ic('coin','sm')}${fmt(d.cost)}</div></div>`}).join('');
+ build(){const cards=Object.entries(DEF).filter(([k,d])=>d.cat===buildCat&&!d.fixed).map(([k,d])=>{const ok=reqOk(d),aff=S.money>=d.cost;return`<div class="card click ${ok?'':'lock'}" data-a="pick" data-t="${k}"><img class="th" src="${thumb(k)}" alt="">${ok?'':`<span class="tag">${d.rs&&!done(d.rs)?'Research':'Needs '+starTxt(d.req)}</span>`}<div class="nm">${d.n}</div><div class="sub">${effTxt(k)}</div><div class="pr ${aff?'':'no'}">${ic('coin','sm')}${fmt(d.cost)}</div></div>`}).join('');
   const tools=buildCat==='decor'?`<div class="card click" data-a="path"><img class="th" src="${thumb('path')}" alt=""><div class="nm">Paving</div><div class="sub">Drag to lay paths. Students prefer them.</div><div class="pr">${ic('coin','sm')}$15 a tile</div></div>`:'';
   return['Build',`<div class="cats">${CATS.map(([k,n])=>`<button class="btn sm ${k===buildCat?'gold':'dk'}" data-a="cat" data-c="${k}">${n}</button>`).join('')}<button class="btn sm dk" data-a="doze">${ic('doze','sm')}Demolish</button></div><div class="grid">${cards}${tools}</div><p class="note">Tap a card, drag the outline into place, then press Build. Your reputation unlocks more buildings.</p>`]},
  obj(){const o=S.objs.find(o=>o.id===sel);if(!o){return['Campus','<p class="note">Nothing selected.</p>']}const d=DEF[o.t],m=1+.6*(o.l-1),up=Math.round(d.cost*.6*o.l),canUp=!d.fixed&&d.cat!=='decor'&&o.t!=='tower'&&o.l<3;
@@ -884,6 +917,14 @@ const TABS={
    if(!c)return`<div class="card"><div class="nm">${cl.n}</div><div class="sub">${cl.d}</div><div class="row" style="margin-top:8px"><button class="btn gold sm" data-a="club" data-id="${id}" ${S.money<1000?'disabled':''}>Found · $1,000</button></div></div>`;
    const mem=S.stu.filter(s=>s.club===id);return`<div class="card"><div class="nm">${cl.n}</div><div class="sub">${mem.length}/${cap} members${c.last?` · last regionals: ${ord(c.last.p)}`:''}</div><div class="ports">${mem.slice(0,8).map(s=>`<img src="${portrait(s)}" alt="">`).join('')}</div></div>`}).join('');
   return['Clubs',`<div class="grid">${cards}</div><p class="note">Members are happier. Regionals happen in week 12 of each semester and are judged on members’ ${'smarts or social skills'}. Each club costs $30 a week. Expanding the Student Union makes clubs bigger.</p>`]},
+ research(){const r=S.res,rate=C.rp;const st=id=>r.done[id]?'done':r.cur===id?'cur':RES[id].req.every(done)?'open':'lock';
+  const card=id=>{const x=RES[id],s0=st(id),pg=r.p[id]||0,wk=Math.ceil((x.cost-pg)/Math.max(.1,rate));return`<div class="card ${s0==='lock'?'lock':''}"${s0==='open'?` data-a="rs" data-id2="${id}" style="cursor:pointer"`:''}>${x.b?`<img class="th" src="${thumb(x.b)}" alt="">`:''}<div class="nm">${x.n}</div><div class="sub">${resDesc(id)}</div>
+   ${s0==='done'?`<div class="pr" style="color:#2e7a2a">${ic('check','sm')}Discovered</div>`:s0==='lock'?`<div class="sub" style="margin-top:5px">Needs ${x.req.filter(q=>!done(q)).map(q=>RES[q].n).join(' and ')}</div>`:`<div class="row" style="margin-top:6px">${meter(pg/x.cost,'w')}</div><div class="pr">${ic('flask','sm')}${Math.floor(pg)}/${x.cost} · about ${wk} wk${s0==='cur'?' left':''}</div>`}
+   ${s0==='open'?`<button class="btn sm gold" style="margin-top:6px" data-a="rs" data-id2="${id}">Research</button>`:''}${s0==='cur'?'<div class="tag" style="background:#2e7a2a">Active</div>':''}</div>`};
+  const cats=['Majors','Campus','Policies'];
+  return['Research',`<div class="kv"><div><small>Research a week</small><b>${rate.toFixed(1)}</b></div><div><small>Discoveries</small><b>${Object.keys(r.done).length}/${Object.keys(RES).length}</b></div><div><small>Working on</small><b style="font-size:14px">${r.cur?RES[r.cur].n:'Nothing'}</b></div></div>
+  ${cats.map(c=>`<h3>${c==='Majors'?'New majors':c==='Campus'?'Campus buildings':'Policies'}</h3><div class="grid">${Object.keys(RES).filter(id=>RES[id].cat===c).sort((a,b)=>RES[a].cost-RES[b].cost).map(card).join('')}</div>`).join('')}
+  <p class="note">Professors produce research (more stars, more research), and so do the Library, the Science Lab, the Observatory and the Research Institute. Switching projects keeps the progress you’ve made.</p>`]},
  office(){const led=S.led,rows=[['tuition','Tuition'],['donations','Donations'],['tickets','Tickets'],['salaries','Salaries'],['upkeep','Upkeep'],['programs','Teams & clubs'],['building','Construction']];const rt=repTarget(C);
   return['President’s Office',`<div class="kv"><div><small>Treasury</small><b>${fmtK(S.money)}</b></div><div><small>Running costs</small><b>${fmtK(C.week)}/wk</b></div><div><small>Glory</small><b>${Math.round(S.glory)}</b></div></div>
   <h3>Tuition</h3><div class="row"><button class="btn dk sm" data-a="tu" data-d="-50" aria-label="Lower tuition">−</button><b class="num hl" style="font-size:18px">${fmt(S.tuition)}</b><button class="btn dk sm" data-a="tu" data-d="50" aria-label="Raise tuition">+</button><span class="note sp">per student each semester · about ${applicants()} applicants</span></div>
@@ -893,9 +934,10 @@ const TABS={
   <div class="row" style="margin-top:14px"><button class="btn dk sm" data-a="reset">Found a new university</button></div>`]}};
 $('#shB').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.id;
  if(a==='cat'){buildCat=b.dataset.c;renderSheet()}
- else if(a==='pick'){const t=b.dataset.t,d=DEF[t];if(!reqOk(d)){toast(`${d.n} needs a reputation of ${d.req} stars.`,'star');return}if(S.money<d.cost){toast('Not enough money.','coin');return}startPlace(t)}
+ else if(a==='pick'){const t=b.dataset.t,d=DEF[t];if(!reqOk(d)){if(d.rs&&!done(d.rs))toast(`Unlock the ${d.n} by researching ${RES[d.rs].n}.`,'flask');else toast(`${d.n} needs a reputation of ${d.req} stars.`,'star');return}if(S.money<d.cost){toast('Not enough money.','coin');return}startPlace(t)}
  else if(a==='path'){closeSheet();mode={k:'path'};showBar()}
  else if(a==='doze'){closeSheet();mode={k:'doze'};showBar()}
+ else if(a==='rs'){const k=b.dataset.id2;if(!RES[k]||done(k))return;S.res.cur=k;S.res.nag=0;toast(`Scholars are now researching ${RES[k].n}.`,'flask');dirty=true;renderSheet()}
  else if(a==='ssort'){stuSort=b.dataset.k;renderSheet()}
  else if(a==='stu'){const s=S.stu.find(s=>s.id===id);if(s)stuModal(s)}
  else if(a==='hire'){const p=S.cand.find(p=>p.id===id);if(!p)return;S.cand=S.cand.filter(q=>q!==p);S.prof.push(p);const ds=Object.keys(DEPTS).filter(k=>C.seats[k]>0);S.cand.push(mkProf(pick(ds.length?ds:['hum'])));toast(`${p.n} joins the ${DEPTS[p.dept].n} faculty.`,'book');dirty=true;renderSheet()}
@@ -938,7 +980,7 @@ async function cloudSave(js){if(cloudBusy){cloudPending=true;return}cloudBusy=tr
 setInterval(()=>{if(dirty){dirty=false;save()}},2500);
 addEventListener('pagehide',()=>{if(founded)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}});
 function valid(o){return o&&o.v===1&&Array.isArray(o.objs)&&Array.isArray(o.stu)&&Array.isArray(o.tiles)}
-function loadState(o){S=o;for(const k in SPR)delete SPR[k];for(const k in THUMB)delete THUMB[k];PCACHE.clear();WK.length=0;OCC=null;mapDirty=true;C=stats();applyIdentity();founded=true}
+function loadState(o){S=o;if(!S.res)S.res={done:{},p:{},cur:null};for(const k in SPR)delete SPR[k];for(const k in THUMB)delete THUMB[k];PCACHE.clear();WK.length=0;OCC=null;mapDirty=true;C=stats();applyIdentity();founded=true}
 async function cloud(){try{if(!window.claude?.use)return;db=await claude.use('db');const user=await claude.use('user');if(!db||!user)return;const id=await user.id();if(!id)return;docRef=db.doc(`data/users/${id}/game`);
  const snap=await Promise.race([docRef.get(),new Promise((_,r)=>setTimeout(()=>r('timeout'),10000))]);if(snap.metadata?.fromCache)return;
  if(snap.exists){const d=snap.data();if(d.at>((founded&&S.savedAt)||0)){const o=JSON.parse(d.state);if(valid(o)){const wasFounding=!founded;loadState(o);if(wasFounding&&MODAL.cur){MODAL.q.length=0;MODAL.cur=null;$('#modal').hidden=true}toast('Cloud save loaded.','check')}}}
