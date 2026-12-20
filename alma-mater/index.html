@@ -93,6 +93,9 @@ img.ic.sm{width:14px;height:14px}
 .mrow span:last-child{font:400 12px Silkscreen;text-align:right;color:var(--parch2)}
 .note{font-size:13px;color:var(--parch2);margin:6px 2px}
 .card .note{color:var(--ink2)}
+.ybg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 6px;margin:6px 0 4px}.ybg figure{margin:0;text-align:center;font-size:11px;line-height:1.1;color:var(--parch2)}.ybg img{width:100%;max-width:56px;aspect-ratio:1;image-rendering:pixelated;box-shadow:0 0 0 2px #0a160f,0 0 0 4px #c9a860;display:block;margin:0 auto 4px}
+.log{margin:4px 0 0;padding:0;list-style:none;border-left:2px solid #c9a86066}.log li{position:relative;padding:2px 0 5px 12px;font-size:13px}.log li:before{content:'';position:absolute;left:-5px;top:7px;width:8px;height:8px;background:#c9a860;box-shadow:0 0 0 2px #0a160f}.log small{display:block;color:var(--parch2);font-size:11px}
+.sup{display:flex;gap:8px;align-items:center;margin:6px 0}.sup img{width:36px;height:36px;image-rendering:pixelated;box-shadow:0 0 0 2px #0a160f}.sup b{display:block;color:#f4c44e;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
 .ports{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
 .ports img{width:28px;height:28px;image-rendering:pixelated;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
 .sched{font-size:13px;margin-top:6px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 8px}
@@ -214,6 +217,7 @@ const DEF={
  lab:{n:'Science Lab',cat:'acad',w:3,h:2,cost:14000,up:70,seats:40,dept:'sci',st:{wall:'conc',roof:'flat',fl:2,bigwin:1,hvac:1},d:'Opens the Sciences major. Fume hoods and the faint smell of ozone.'},
  studio:{n:'Arts Studio',cat:'acad',w:2,h:2,cost:10000,up:35,seats:30,dept:'art',st:{wall:'brickR',roof:'glass',fl:2,mural:1},d:'Opens Fine Arts. North-light skylights and paint on every surface.'},
  works:{n:'Engineering Works',cat:'acad',w:3,h:2,cost:18000,up:80,seats:40,dept:'eng',req:2,st:{wall:'brickD',roof:'saw',fl:2,bigwin:1},d:'Opens Engineering. Lathes, wind tunnels and big ambitions.'},
+ halloffame:{n:'Hall of Fame',cat:'life',w:3,h:2,cost:22000,up:70,pres:4,hof:1,req:2.2,st:{wall:'lime',roof:'copper',fl:2,portico:1,dome:1,domeC:'gold'},d:'Honours your notable alumni. Each legend inside adds prestige and inspires current students.'},
  library:{n:'Library',cat:'acad',w:3,h:3,cost:15000,up:60,study:1,pres:6,st:{wall:'stone',roof:'copper',fl:2,dome:1,portico:1},d:'Lifts every student’s grades and the school’s prestige.'},
  histhall:{n:'History Hall',cat:'acad',w:3,h:2,cost:9000,up:45,seats:40,dept:'his',rs:'his',st:{wall:'stone',roof:'slate',fl:2,cupola:1,chim:1},d:'Seats History majors. Maps, archives and old arguments.'},
  lithall:{n:'Literature Hall',cat:'acad',w:2,h:2,cost:8000,up:40,seats:35,dept:'lit',rs:'lit',st:{wall:'brick',roof:'slate',fl:2,dorm:1},d:'Seats Literature majors. Ivy, poetry and very strong tea.'},
@@ -342,7 +346,9 @@ function devNick(s,by){if(s.nick||s.fr.length<2||s.sw<6||rnd()>.007)return;const
  for(const t of s.tr)if(NICKT[t])opt.push([pick(NICKT[t]),`Earned ${NICKWHY[t]}`,1]);
  if(s.team&&NICKS[s.team]&&s.at>60)opt.push([pick(NICKS[s.team]),`Earned on the ${SPORTS[s.team].n.toLowerCase()} team`,2]);
  if(s.club&&NICKS[s.club])opt.push([pick(NICKS[s.club]),`Earned in ${CLUBS[s.club].n}`,.5]);
- const used=new Set(S.stu.map(x=>x.nick).filter(Boolean));const ok=opt.filter(o=>!used.has(o[0]));if(!ok.length)return;const o=wpick(ok,x=>x[2]);s.nick=o[0];s.nkw=o[1];s.nkb=f?f.id:0;s.nky=S.yr;if(rnd()<.25)news(`${s.n} is now known around campus as “${s.nick}”.`,'heart')}
+ const used=new Set(S.stu.map(x=>x.nick).filter(Boolean));const ok=opt.filter(o=>!used.has(o[0]));if(!ok.length)return;const o=wpick(ok,x=>x[2]);s.nick=o[0];s.nkw=o[1];s.nkb=f?f.id:0;s.nky=S.yr;slog(s,`Became known as “${s.nick}”.`);if(rnd()<.25)news(`${s.n} is now known around campus as “${s.nick}”.`,'heart')}
+function slog(s,t){if(!s)return;if(!s.log)s.log=[];s.log.push({t,d:`${phase(S.wk).n} · Y${S.yr}`});if(s.log.length>24)s.log.splice(1,1);if(s.fav)toast(`★ ${callName(s)}: ${t}`,'heart')}
+const mini=s=>({id:s.id,n:s.n,sk:s.sk,hs:s.hs,hc:s.hc,sc:s.sc,m:s.m,ht:s.ht,ln:s.ln,cls:S.yr});
 function ensureSoc(s){if(!s.tr){const k=Object.keys(TRAITS);const a=pick(k);let b=pick(k);while(b===a)b=pick(k);s.tr=[a,b]}if(!s.ht)s.ht=rollTown();if(!s.fr)s.fr=[];if(s.bf===undefined){s.bf=0;s.pt=0;s.rv=0;s.cq=0;s.hb=0}}
 const hasT=(s,t)=>s.tr.includes(t);
 function compat(a,b){let c=0;for(const t of a.tr)if(b.tr.includes(t))c+=1;if(a.m===b.m)c+=.4;if(a.yr===b.yr)c+=.3;if(Math.abs(a.so-b.so)<20)c+=.3;if(hasT(a,'comp')&&hasT(b,'comp'))c-=1.2;if(hasT(a,'drama')&&hasT(b,'drama'))c-=.8;if(hasT(a,'owl')&&hasT(b,'lark')||hasT(a,'lark')&&hasT(b,'owl'))c-=.6;if(hasT(a,'kind')||hasT(b,'kind'))c+=.3;return c}
@@ -354,11 +360,11 @@ function socialTick(quiet){const L=S.stu;if(L.length<2)return;const by=new Map(L
   const b=pool.length?pick(pool):null;if(!b||b===a)continue;const c=compat(a,b),fr=a.fr.includes(b.id);
   if(!fr){const shy=(hasT(a,'shy')?.6:1)*(hasT(b,'shy')?.6:1),warm=(hasT(a,'lead')||hasT(a,'clown')?1.25:1);
    if(a.rv!==b.id&&a.fr.length<6&&b.fr.length<6&&rnd()<clamp(.22+c*.14,.04,.7)*(.45+(a.so+b.so)/200)*shy*warm){a.fr.push(b.id);b.fr.push(a.id)}
-   else if(!a.rv&&!b.rv&&c<.6&&(a.team&&a.team===b.team||a.club&&a.club===b.club||a.m===b.m)&&rnd()<((hasT(a,'comp')||hasT(a,'amb')||hasT(a,'drama'))?.06:.01)){a.rv=b.id;b.rv=a.id;if(!quiet&&rnd()<.3)news(`${a.n} and ${b.n} are now bitter rivals.`,'x')}}
+   else if(!a.rv&&!b.rv&&c<.6&&(a.team&&a.team===b.team||a.club&&a.club===b.club||a.m===b.m)&&rnd()<((hasT(a,'comp')||hasT(a,'amb')||hasT(a,'drama'))?.06:.01)){a.rv=b.id;b.rv=a.id;if(!quiet){slog(a,`Became bitter rivals with ${b.n}.`);slog(b,`Became bitter rivals with ${a.n}.`)}if(!quiet&&rnd()<.3)news(`${a.n} and ${b.n} are now bitter rivals.`,'x')}}
   else{
-   if(a.pt===b.id){if(rnd()<.025-(c>1?.01:0)){a.pt=b.pt=0;a.hb=b.hb=5;if(rnd()<.5){a.fr=a.fr.filter(i=>i!==b.id);b.fr=b.fr.filter(i=>i!==a.id);if(a.bf===b.id){a.bf=b.bf=0}}if(!quiet)news(`${a.n} and ${b.n} broke up. The whole dorm heard.`,'heart')}}
-   else if(!a.pt&&!b.pt&&!a.hb&&!b.hb&&rnd()<.035*(a.so+b.so)/110*(c>0?1:.4)){a.pt=b.id;b.pt=a.id;if(!quiet&&rnd()<.5)news(`${a.n} and ${b.n} are officially dating.`,'heart')}
-   else if(!a.bf&&!b.bf&&rnd()<.08+Math.max(0,c)*.05){a.bf=b.id;b.bf=a.id}
+   if(a.pt===b.id){if(rnd()<.025-(c>1?.01:0)){a.pt=b.pt=0;a.hb=b.hb=5;if(rnd()<.5){a.fr=a.fr.filter(i=>i!==b.id);b.fr=b.fr.filter(i=>i!==a.id);if(a.bf===b.id){a.bf=b.bf=0}}if(!quiet){slog(a,`Broke up with ${b.n}.`);slog(b,`Broke up with ${a.n}.`);news(`${a.n} and ${b.n} broke up. The whole dorm heard.`,'heart')}}}
+   else if(!a.pt&&!b.pt&&!a.hb&&!b.hb&&rnd()<.035*(a.so+b.so)/110*(c>0?1:.4)){a.pt=b.id;b.pt=a.id;if(!quiet){slog(a,`Started dating ${b.n}.`);slog(b,`Started dating ${a.n}.`)}if(!quiet&&rnd()<.5)news(`${a.n} and ${b.n} are officially dating.`,'heart')}
+   else if(!a.bf&&!b.bf&&rnd()<.08+Math.max(0,c)*.05){a.bf=b.id;b.bf=a.id;if(!quiet){slog(a,`Became best friends with ${b.n}.`);slog(b,`Became best friends with ${a.n}.`)}}
    else if(a.bf!==b.id&&rnd()<.012){a.fr=a.fr.filter(i=>i!==b.id);b.fr=b.fr.filter(i=>i!==a.id)}}
   if(a.rv&&rnd()<.01){const x=by.get(a.rv);if(x){x.rv=0}a.rv=0}}
  for(const s of L)devNick(s,by);
@@ -376,7 +382,7 @@ function nameClique(g){const n=g.length,used=new Set(Object.values(S.cq).map(c=>
 function rollPot(sm,why){return clamp(Math.round(.9+rnd()*2.4+(rnd()<.08?1.4:0)+(sm-50)/50*.6+(why?.5+.25*pgL(why):0)),1,5)}
 const potStars=v=>`<span class="stars">${'★'.repeat(v)}<i>${'★'.repeat(5-v)}</i></span>`;
 const nurt=s=>s.sw?clamp(s.dv/s.sw,0,1):.6;
-function devRate(s,R){const h=s.h/100;return clamp(.15+.55*Math.pow(h,1.3)+.2*(R.q[s.m]??.2)+(s.club?.08:0)+(s.team?.08:0)+(s.hd?.04:0)+.03*pgL(s.m)+(s.why?.03*pgL(s.why):0)+(s.fr?.015*Math.min(4,s.fr.length):0)+(s.cq?.03:0)+Math.min(.05,(R.park||0)*.0015),0,1)}
+function devRate(s,R){const h=s.h/100;return clamp(.15+.55*Math.pow(h,1.3)+.2*(R.q[s.m]??.2)+(s.club?.08:0)+(s.team?.08:0)+(s.hd?.04:0)+.03*pgL(s.m)+(s.why?.03*pgL(s.why):0)+(s.fr?.015*Math.min(4,s.fr.length):0)+(s.cq?.03:0)+Math.min(.05,(R.park||0)*.0015)+(R.has&&R.has.halloffame?.1:0),0,1.1)}
 function fateKey(s){if(s.why&&SPORTS[s.why])return s.why;if(s.team&&s.at>=65&&rnd()<.6)return s.team;return s.m}
 const PLV=['Standard','Funded','Strong','Renowned','Elite','Flagship'];
 const pgL=k=>(S&&S.pg&&S.pg[k])||0;
@@ -458,7 +464,7 @@ function buildMap(){
 function occ(){const g=new Int32Array(MW*MH);for(const o of S.objs){const d=dimOf(o);for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++)g[(o.y+j)*MW+o.x+i]=o.id}OCC=g;return g}
 const objAt=(x,y)=>{if(!OCC)occ();const id=OCC[y*MW+x];return id?S.objs.find(o=>o.id===id):null};
 function canPlace(t,x,y,rot,self){const d=rot?dimOf({t,rot}):DEF[t];for(let j=0;j<d.h;j++)for(let i=0;i<d.w;i++){const X=x+i,Y=y+j;if(!interior(X,Y))return false;if(tileAt(X,Y)!==0)return false;const o=objAt(X,Y);if(o&&o!==self&&!(o.t==='tree'&&t!=='tree'))return false}return true}
-function mkStu(yr,q,o){o=o||{};const st={id:S.nid++,n:pick(FN)+' '+pick(LN),sk:ri(0,5),hs:ri(0,5),hc:ri(0,6),sc:ri(0,7),m:o.m||pickDept(),why:o.why||null,yr,sm:clamp(Math.round(q+(rnd()-.5)*44),5,99),at:o.at||clamp(Math.round(20+rnd()*60+(rnd()<.15?25:0)),5,99),so:ri(15,95),cr:(yr-1)*30,gq:0,ns:0,gpa:0,lg:null,lp:0,h:62,pr:0,team:null,club:null,hd:1,fd:1};st.ht=rollTown();Object.assign(st,genName(st.ht));st.pot=o.pot||rollPot(st.sm,st.why);st.dv=0;st.sw=0;ensureSoc(st);return st}
+function mkStu(yr,q,o){o=o||{};const st={id:S.nid++,n:pick(FN)+' '+pick(LN),sk:ri(0,5),hs:ri(0,5),hc:ri(0,6),sc:ri(0,7),m:o.m||pickDept(),why:o.why||null,yr,sm:clamp(Math.round(q+(rnd()-.5)*44),5,99),at:o.at||clamp(Math.round(20+rnd()*60+(rnd()<.15?25:0)),5,99),so:ri(15,95),cr:(yr-1)*30,gq:0,ns:0,gpa:0,lg:null,lp:0,h:62,pr:0,team:null,club:null,hd:1,fd:1};st.ht=rollTown();Object.assign(st,genName(st.ht));st.pot=o.pot||rollPot(st.sm,st.why);st.dv=0;st.sw=0;ensureSoc(st);st.log=[{t:yr===1?`Arrived from ${st.ht} to study ${DEPTS[st.m].n}${st.why&&isSport(st.why)?` and play ${SPORTS[st.why].n.toLowerCase()}`:''}.`:`Already a ${yrName(yr).toLowerCase()} when you took office.`,d:`${phase(S.wk).n} · Y${S.yr}`}];return st}
 function pickDept(){const st=C||(S&&S.objs.length?stats():null);if(!st)return'hum';const ds=Object.keys(DEPTS).filter(k=>st.seats[k]>0);if(!ds.length)return'hum';let tot=0;const w=ds.map(k=>{const v=(Math.max(4,st.seats[k]-(st.inDept[k]||0)*.8)+st.seats[k]*.2)*(1+.35*pgL(k));tot+=v;return v});let r=rnd()*tot;for(let i=0;i<ds.length;i++){r-=w[i];if(r<=0)return ds[i]}return ds[0]}
 function mkProf(dept,lv){lv=lv||clamp(Math.round(1+rnd()*2.2+S.rep*.45+pgL(dept)*.3+(rnd()<.12?1:0)),1,5);return{id:S.nid++,n:'Dr. '+pick(FN)+' '+pick(LN),dept,lv,sal:Math.round((48+36*lv)*(.9+rnd()*.2)),sk:ri(0,5),hs:ri(0,5),hc:rnd()<.45?5:ri(0,6),sc:ri(0,7),gl:rnd()<.6}}
 function refreshCand(){const st=C||stats();const ds=Object.keys(DEPTS).filter(k=>st.seats[k]>0);S.cand=[];for(let i=0;i<4;i++)S.cand.push(mkProf(ds.length?(i<2?ds[ri(0,ds.length-1)]:wpick(ds,k=>1+pgL(k))):'hum'))}
@@ -469,7 +475,7 @@ function stats(){
  for(const o of S.objs){const d=DEF[o.t],m=1+.6*(o.l-1);R.upkeep+=(d.up||0)*(1+.5*(o.l-1));if(o.bt>0)continue;R.has[o.t]=(R.has[o.t]||0)+1;R.lv[o.t]=Math.max(R.lv[o.t]||0,o.l);
   if(d.beds)R.beds+=Math.round(d.beds*m);if(d.meals)R.meals+=Math.round(d.meals*m);if(d.seats)R.seats[d.dept]+=Math.round(d.seats*m);if(d.study)R.study+=o.l;if(d.fun)R.fun+=d.fun*m;
   if(d.rp)R.rp+=d.rp*m;if(d.park)R.park+=d.park;if(d.cat==='decor')R.decor+=d.pres||0;else R.pres+=(d.pres||0)*m}
- R.pres+=Math.min(18,R.decor);R.park=Math.min(40,R.park);
+ if(R.has.halloffame)R.pres+=Math.min(12,(S.fame||[]).length*.6);R.pres+=Math.min(18,R.decor);R.park=Math.min(40,R.park);
  for(const s of S.stu)R.inDept[s.m]=(R.inDept[s.m]||0)+1;
  R.rp+=R.study*2+(R.has.lab?2:0);for(const p of S.prof){R.rp+=.8+.5*p.lv;R.cap[p.dept]+=12+4*p.lv;R.plv[p.dept]+=p.lv;R.pn[p.dept]++}
  for(const k in DEPTS){const n=Math.max(1,R.inDept[k]);const staff=Math.min(1,(R.cap[k]+4)/n),crowd=Math.min(1,R.seats[k]/n),lv=R.pn[k]?R.plv[k]/R.pn[k]:0;
@@ -487,12 +493,13 @@ function weekTick(){
  money(-C.sal,'salaries');money(-Math.round(C.upkeep),'upkeep');if(C.prog)money(-C.prog,'programs');
  for(const o of S.objs)if(o.bt>0){o.bt--;if(o.bt===0){news(`${DEF[o.t].n} is complete!`,'hammer');burstAt(o,'confetti');mapDirty=true}}
  C=stats();setNeeds(C);assignTeams();fillClubs();socialTick();
+ for(const s of S.stu){if(s.team&&s.team!==s.tl)slog(s,`Made the ${SPORTS[s.team].n.toLowerCase()} team.`);s.tl=s.team;if(s.club&&s.club!==s.cl)slog(s,`Joined the ${CLUBS[s.club].n}.`);s.cl=s.club}
  const gone=[],lpm=buffLP();
  for(const s of S.stu){const tg=happyTarget(s,C);s.h+=(tg-s.h)*(ph.sem?.25:.35);
   if(ph.sem){s.sw=(s.sw||0)+1;s.dv=(s.dv||0)+devRate(s,C)}
   if(ph.sem)s.lp+=(C.q[s.m]??.2)*(.55+s.sm/110)*(.75+rnd()*.5)*(.75+.25*s.h/100)*(s.team?.96:1)*(s.rv?1.04:1)*(s.pt?.98:1)*lpm;
   if(s.h<22&&rnd()<.04)gone.push(s)}
- if(gone.length){removeStu(gone);news(gone.length===1?`${gone[0].n} dropped out, unhappy with campus life.`:`${gone.length} unhappy students dropped out.`,'heart')}
+ if(gone.length){for(const s of gone)if(s.fav)toast(`★ ${callName(s)} dropped out.`,'heart');removeStu(gone);news(gone.length===1?`${gone[0].n} dropped out, unhappy with campus life.`:`${gone.length} unhappy students dropped out.`,'heart')}
  if(ph.sem)playGames(ph);
  if(ph.sem&&ph.wk===12)clubComps(ph);
  if(S.res.cur){const id=S.res.cur,r=RES[id];S.res.p[id]=(S.res.p[id]||0)+C.rp;if(S.res.p[id]>=r.cost){S.res.done[id]=1;S.res.cur=null;delete S.res.p[id];C=stats();news(`Research complete: ${r.n}!`,'flask');
@@ -522,13 +529,44 @@ function alumniNews(){const due=S.fut.filter(f=>f.due<=S.yr);if(!due.length)retu
 function startSemester(k,quiet){const tu=S.stu.length*S.tuition;money(tu,'tuition');if(!quiet)toast(`${k==='fall'?'Fall':'Spring'} semester begins: ${fmt(tu)} in tuition.`,'coin');refreshCand();
  for(const id in S.teams)if(SPORTS[id].sem===k)schedule(id)}
 function endSemester(label){let sum=0,deans=0,prob=0,best=null;const dis=[];
- for(const s of S.stu){const avg=s.lp/15;const g=Math.round(clamp(4*Math.pow(Math.max(0,avg),.9)+(rnd()-.5)*.6,0,4)*100)/100;s.lg=g;s.gq+=g;s.ns++;s.gpa=s.gq/s.ns;s.lp=0;if(g>=1)s.cr+=15;if(g<1.7){s.pr++;prob++}else s.pr=0;if(s.pr>=2)dis.push(s);if(g>=3.5)deans++;sum+=g;if(!best||g>best.lg||(g===best.lg&&s.sm>best.sm))best=s}
+ for(const s of S.stu){const avg=s.lp/15;const g=Math.round(clamp(4*Math.pow(Math.max(0,avg),.9)+(rnd()-.5)*.6,0,4)*100)/100;s.lg=g;s.gq+=g;s.ns++;s.gpa=s.gq/s.ns;s.lp=0;if(g>=1)s.cr+=15;if(g<1.7){s.pr++;prob++;slog(s,`Placed on academic probation (${g.toFixed(2)}).`)}else s.pr=0;if(s.pr>=2)dis.push(s);if(g>=3.5){deans++;slog(s,`Made the Dean’s list with a ${g.toFixed(2)}.`)}sum+=g;if(!best||g>best.lg||(g===best.lg&&s.sm>best.sm))best=s}
  removeStu(dis);const n=S.stu.length+dis.length;
  S.lastSem={label,yr:S.yr,avg:n?sum/n:0,deans,prob,dis:dis.length,n};
  modal({title:`${label} Semester Report`,body:`<div class="kv"><div><small>Average grade</small><b>${(n?sum/n:0).toFixed(2)}</b></div><div><small>Dean’s list</small><b>${deans}</b></div><div><small>On probation</small><b>${prob}</b></div><div><small>Dismissed</small><b>${dis.length}</b></div></div>${best?`<p class="big" style="margin-top:12px"><img src="${portrait(best)}" alt=""><span>Top of the class: <b class="hl">${esc(best.n)}</b><br><span class="small">${yrName(best.yr)} · ${DEPTS[best.m].n} · ${best.lg.toFixed(2)}</span></span></p>`:''}<p class="small">Grades come from teaching quality (seats and professors per department), the Library, each student’s smarts, and their happiness.</p>`,choices:[{t:'Onward',cls:'gold'}]})}
+/* yearbook, weddings, legacies */
+function yearbook(grads,vale){if(!grads.length)return;const by=new Map(S.stu.map(s=>[s.id,s])),G=[...grads],sup=[];const best=(f,L=G)=>L.reduce((b,s)=>f(s)>(b?f(b):-1e9)?s:b,null);
+ const add=(t,s,x)=>{if(s)sup.push([t,mini(s),x||''])};
+ add('Valedictorian',vale,vale?`GPA ${vale.gpa.toFixed(2)}`:'');
+ add('Most likely to succeed',best(s=>s.pot*nurt(s)+(s.id===(vale&&vale.id)?-9:0)));
+ const cl=G.filter(s=>hasT(s,'clown'));add('Class clown',cl.length?best(s=>s.fr.length,cl):null);
+ const at=G.filter(s=>s.team);add('Best athlete',at.length?best(s=>s.at,at):null,at.length?SPORTS[best(s=>s.at,at).team].n:'');
+ add('Social butterfly',best(s=>s.fr.length+s.so/100),`${best(s=>s.fr.length+s.so/100).fr.length} close friends`);
+ const cp=G.find(s=>s.pt&&by.get(s.pt));if(cp){const p=by.get(cp.pt);sup.push(['Cutest couple',mini(cp),`with ${p.n}`,mini(p)])}
+ const sp=G.filter(s=>s.club&&s.team);add('Most spirited',sp.length?best(s=>s.h,sp):best(s=>s.h));
+ const nk=G.filter(s=>s.nick);if(nk.length){const x=pick(nk);add('Best nickname',x,`“${x.nick}”`)}
+ const hi=S.news.filter(n=>n.d&&n.d.endsWith('Year '+S.yr)&&['trophy','star','heart','flag'].includes(n.i)).slice(0,6).map(n=>n.t);
+ if(!S.yb)S.yb=[];S.yb.unshift({yr:S.yr,n:G.length,hon:G.filter(s=>s.gpa>=3.5).length,ph:G.slice().sort((a,b)=>b.gpa-a.gpa).slice(0,24).map(s=>({...mini(s),nick:s.nick})),sup,hi,tr:S.trophies.filter(t=>t.yr===S.yr).map(t=>t.n)});if(S.yb.length>30)S.yb.length=30}
+function weddings(grads){const gi=new Set(grads.map(s=>s.id)),by=new Map(S.stu.map(s=>[s.id,s]));
+ for(const s of grads){if(s.exPt&&rnd()<.35)S.later.push({at:aw()+42*ri(1,2)+ri(0,20),k:'wed',a:s.exPt,b:mini(s)});
+  const p=s.pt&&by.get(s.pt);if(!p)continue;if(gi.has(p.id)){if(s.id<p.id&&rnd()<.4)S.later.push({at:aw()+42*ri(1,2)+ri(0,20),k:'wed',a:mini(s),b:mini(p)})}else p.exPt=mini(s)}}
+function laterWed(x){if(!S.wed)S.wed=[];S.wed.unshift({a:x.a,b:x.b,yr:S.yr});if(S.wed.length>40)S.wed.length=40;const g=Math.round((1200+S.rep*600)/100)*100;money(g,'donations');fxNight(S.objs.find(o=>o.t==='oldhall'));
+ news(`Alumni ${x.a.n} and ${x.b.n} married on the Old Hall steps. They gave ${fmt(g)}.`,'heart')}
+function legacies(smr){const out=[];for(const f of S.fame)if(!f.kid&&S.yr-f.cls>=3&&rnd()<.3){f.kid=1;out.push({n:f.n,what:f.what,cls:f.cls,ht:f.ht,ln:f.ln||f.n.split(' ').pop(),sk:f.sk,hc:f.hc,k:f.k})}
+ for(const w of S.wed||[])if(!w.kid&&S.yr-w.yr>=3&&rnd()<.3){w.kid=1;out.push({n:`${w.a.n} & ${w.b.n}`,cls:w.a.cls,ht:w.a.ht,ln:w.a.ln||w.a.n.split(' ').pop(),sk:w.a.sk,hc:w.b.hc,wed:1})}
+ return out.map(L=>{const p={sm:smr(10),leg:L};if(L.k&&isSport(L.k)&&S.teams[L.k]){p.why=L.k;p.at=clamp(70+ri(0,25),5,99)}else if(L.k&&DEPTS[L.k])p.m=L.k;return p})}
+function legacyFix(s,L){if(L.ht&&NAMES[townReg(L.ht)]){s.ht=L.ht;const g=genName(L.ht);s.fn=g.fn}s.ln=L.ln;s.n=s.fn+' '+s.ln;s.sk=L.sk??s.sk;if(rnd()<.6)s.hc=L.hc??s.hc;s.leg={n:L.n,what:L.what||'',cls:L.cls,wed:L.wed||0};s.log=[{t:`Arrived as a legacy, following ${L.wed?'parents':'parent'} ${L.n} (class of Y${L.cls}).`,d:`${phase(S.wk).n} · Y${S.yr}`}];PCACHE.delete('s'+s.id+S.ci)}
+function ybPhoto(p){return`<figure data-yp="1"><img src="${portrait(p)}" alt="">${esc(p.nick?`“${p.nick}”`:p.n.split(' ')[0])}<br><span style="opacity:.7">${esc(p.n.split(' ').slice(1).join(' '))}</span></figure>`}
+function ybPage(i){const y=S.yb[i];return{title:`Class of Year ${y.yr}`,body:`<p class="small" style="margin-top:0">${y.n} graduates · ${y.hon} with honors${y.tr.length?` · ${y.tr.length} trophies`:''}</p><div class="ybg">${y.ph.map(ybPhoto).join('')}</div>${y.n>y.ph.length?`<p class="small">…and ${y.n-y.ph.length} more.</p>`:''}
+ <h4>Superlatives</h4>${y.sup.map(([t,p,x,q])=>`<div class="sup"><img src="${portrait(p)}" alt="">${q?`<img src="${portrait(q)}" alt="">`:''}<div><b>${t}</b>${esc(p.n)}${x?`<br><span class="small">${esc(x)}</span>`:''}</div></div>`).join('')}
+ ${y.tr.length?`<h4>Trophies</h4><p class="small">${y.tr.map(esc).join(' · ')}</p>`:''}${y.hi.length?`<h4>Highlights</h4><ul class="log">${y.hi.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}`,
+ choices:[{t:'All yearbooks',cls:'dk',keep:1,fn:()=>{MODAL.cur=null;MODAL.q.unshift(ybList());nextModal()}},{t:'Close',cls:'gold'}]}}
+function ybList(){const Y=S.yb||[];return{title:'Yearbooks',body:Y.length?`<div class="list">${Y.map((y,i)=>`<div class="li" data-yb="${i}"><img class="pt" src="${portrait(y.sup[0]?y.sup[0][1]:y.ph[0])}" alt=""><div class="t">Class of Year ${y.yr}<small>${y.n} graduates${y.sup[0]?` · Valedictorian ${esc(y.sup[0][1].n)}`:''}</small></div><div class="v">›</div></div>`).join('')}</div>`:'<p>No yearbooks yet. One is printed each commencement.</p>',
+ choices:[{t:'Close',cls:'gold'}],onShow:()=>{$('#mbox .mb').onclick=e=>{const t=e.target.closest('[data-yb]');if(!t)return;MODAL.cur=null;MODAL.q.unshift(ybPage(+t.dataset.yb));nextModal()}}}}
+function alumPage(f){return{title:esc(f.n),body:`<div class="big"><img src="${portrait(f)}" alt=""><div>${SPORTS[f.k]?SPORTS[f.k].n:DEPTS[f.m].n} · class of Y${f.cls}${f.ht?`<br><span class="small">from ${esc(f.ht)}</span>`:''}<br><b class="hl">${esc(f.what||'')}</b></div></div><p class="small">${f.$?`Gave back ${fmt(f.$)} · `:''}+${f.g} glory</p>${f.log&&f.log.length?`<h4>Their story</h4><ul class="log">${f.log.slice().reverse().map(l=>`<li>${esc(l.t)}<small>${esc(l.d)}</small></li>`).join('')}</ul>`:''}`,choices:[{t:'Close',cls:'gold'}]}}
 function graduation(){const grads=S.stu.filter(s=>s.cr>=120);const vale=grads.reduce((b,s)=>!b||s.gpa>b.gpa?s:b,null);const hon=grads.filter(s=>s.gpa>=3.5).length;
  let dest=0;for(const s of grads){const Rz=s.pot*nurt(s)*(.75+.25*s.gpa/4);s.rz=Rz;const pch=Math.pow(clamp((Rz-1.2)/3.2,0,.9),1.35);if(rnd()<pch){const k=fateKey(s),tier=Rz>=3.8?1:0,[mw,gw]=FATE[k][1];dest++;
-  S.fut.push({id:s.id,n:s.n,sk:s.sk,hs:s.hs,hc:s.hc,sc:s.sc,m:s.m,k,tier,pot:s.pot,cls:S.yr,due:S.yr+(SPORTS[k]?1:ri(1,3)),$:Math.round((tier?25000:6000)*mw*(.8+rnd()*.5)/100)*100,g:Math.round((tier?25:8)*gw)})}}
+  S.fut.push({id:s.id,n:s.n,sk:s.sk,hs:s.hs,hc:s.hc,sc:s.sc,m:s.m,ht:s.ht,ln:s.ln,log:(s.log||[]).slice(-14),k,tier,pot:s.pot,cls:S.yr,due:S.yr+(SPORTS[k]?1:ri(1,3)),$:Math.round((tier?25000:6000)*mw*(.8+rnd()*.5)/100)*100,g:Math.round((tier?25:8)*gw)})}}
+ for(const s of grads)slog(s,`Graduated with a ${s.gpa.toFixed(2)} GPA.`);yearbook(grads,vale);weddings(grads);
  removeStu(grads);S.alumni+=grads.length;for(const s of S.stu)s.yr=Math.min(5,s.yr+1);
  if(!grads.length)return;{const oh=S.objs.find(o=>o.t==='oldhall');burstAt(oh,'fire');burstAt(oh,'caps');fxNight(oh)}
  news(`${grads.length} students graduated. Caps in the air!`,'cap');
@@ -538,12 +576,13 @@ function applicants(){const b=appBreak();return b.gen+Object.values(b.by).reduce
 function admissions(){const st=stats();C=st;const br=appBreak(),jit=()=>.9+rnd()*.2,mean=34+8*S.rep,smr=b=>clamp(Math.round(mean+b+(rnd()+rnd()+rnd()-1.5)*34),5,99);const pool=[];
  for(let i=Math.round(br.gen*jit());i>0;i--)pool.push({sm:smr(0)});const drawn={};
  for(const k in br.by){const L=pgL(k),c=Math.round(br.by[k]*jit());drawn[k]=c;for(let i=0;i<c;i++)pool.push(isSport(k)?{sm:smr(-4),why:k,at:clamp(Math.round(58+6*L+rnd()*22),5,99)}:{sm:smr(4+3*L),why:k,m:k})}
- for(const p of pool){p.pot=rollPot(p.sm,p.why);p.sc=p.sm+(p.why?10+3*pgL(p.why):0)}pool.sort((a,b)=>b.sc-a.sc);const A=pool.length;const dk=Object.keys(drawn).filter(k=>drawn[k]).sort((a,b)=>drawn[b]-drawn[a]);
+ const lg=legacies(smr);pool.push(...lg);
+ for(const p of pool){p.pot=rollPot(p.sm,p.why);if(p.leg)p.pot=Math.min(5,p.pot+1);p.sc=p.sm+(p.why?10+3*pgL(p.why):0)+(p.leg?14:0)}pool.sort((a,b)=>b.sc-a.sc);const A=pool.length;const dk=Object.keys(drawn).filter(k=>drawn[k]).sort((a,b)=>drawn[b]-drawn[a]);
  const free=st.beds-S.stu.length;let k=clamp(Math.max(free+8,Math.round(A*.5)),0,A);
- const info=()=>{const avg=k?Math.round(pool.slice(0,k).reduce((a,b)=>a+b.sm,0)/k):0;const rc=pool.slice(0,k).filter(p=>p.why).length,hp=pool.slice(0,k).filter(p=>p.pot>=4).length;const bf=free-k;return`Admit <b class="hl num">${k}</b> of ${A}<br><span class="small">Class smarts: <b>${avg}</b> · High potential: <b>${hp}</b>${dk.length?` · For your programs: <b>${rc}</b>`:''} · Beds left: <b class="${bf<0?'bad':'good'}">${bf}</b> · Tuition: ${fmt(k*S.tuition)}/semester</span>`};
- modal({title:'Admissions Day',body:`<p>${A} hopefuls applied to ${esc(S.name)}. Take the best, or take more?</p>${dk.length?`<p class="small">${br.gen} general applicants. Drawn by your programs: ${dk.map(k=>`${pgName(k)} <b>${drawn[k]}</b>`).join(' · ')}</p>`:''}<p id="admI">${info()}</p><input type="range" id="admR" min="0" max="${A}" value="${k}" aria-label="Students to admit"><p class="small">More reputation, glory and majors bring more applicants. Lower tuition does too. Funded programs draw their own fans, and they jump to the front of the line.</p>`,
+ const info=()=>{const avg=k?Math.round(pool.slice(0,k).reduce((a,b)=>a+b.sm,0)/k):0;const rc=pool.slice(0,k).filter(p=>p.why).length,hp=pool.slice(0,k).filter(p=>p.pot>=4).length;const bf=free-k;return`Admit <b class="hl num">${k}</b> of ${A}<br><span class="small">Class smarts: <b>${avg}</b> · High potential: <b>${hp}</b>${dk.length?` · For your programs: <b>${rc}</b>`:''}${lg.length?` · Legacies: <b>${pool.slice(0,k).filter(p=>p.leg).length}</b>`:''} · Beds left: <b class="${bf<0?'bad':'good'}">${bf}</b> · Tuition: ${fmt(k*S.tuition)}/semester</span>`};
+ modal({title:'Admissions Day',body:`<p>${A} hopefuls applied to ${esc(S.name)}. Take the best, or take more?</p>${lg.length?`<p class="small">${ic('heart','sm')} ${lg.length} legacy applicant${lg.length>1?'s':''}: children of your alumni. They jump the line.</p>`:''}${dk.length?`<p class="small">${br.gen} general applicants. Drawn by your programs: ${dk.map(k=>`${pgName(k)} <b>${drawn[k]}</b>`).join(' · ')}</p>`:''}<p id="admI">${info()}</p><input type="range" id="admR" min="0" max="${A}" value="${k}" aria-label="Students to admit"><p class="small">More reputation, glory and majors bring more applicants. Lower tuition does too. Funded programs draw their own fans, and they jump to the front of the line.</p>`,
   onShow:()=>{const r=$('#admR');r.oninput=()=>{k=+r.value;$('#admI').innerHTML=info();numify($('#admI'))}},
-  choices:[{t:'Send acceptance letters',cls:'gold',fn:()=>{let fr=0;for(let i=0;i<k;i++){const p=pool[i];if(p.why)fr++;S.stu.push(mkStu(1,p.sm,p))}C=stats();assignTeams();if(k)news(`${k} freshmen accepted their offers${fr?`, ${fr} of them for your programs`:''}.`,'cap')}}]})}
+  choices:[{t:'Send acceptance letters',cls:'gold',fn:()=>{let fr=0;for(let i=0;i<k;i++){const p=pool[i];if(p.why)fr++;const ns=mkStu(1,p.sm,p);if(p.leg){legacyFix(ns,p.leg);news(`${ns.n}, child of alum ${p.leg.n}, is joining the freshman class.`,'heart')}S.stu.push(ns)}C=stats();assignTeams();if(k)news(`${k} freshmen accepted their offers${fr?`, ${fr} of them for your programs`:''}.`,'cap')}}]})}
 /* sports */
 function assignTeams(){for(const s of S.stu)s.team=s.why&&S.teams[s.why]?s.why:null;const order=['football','soccer','bball','swim'].filter(id=>S.teams[id]);for(const id of order){const sz=SPORTS[id].size,have=S.stu.filter(s=>s.team===id).sort((a,b)=>b.at-a.at);for(const s of have.slice(sz))s.team=null;const free=S.stu.filter(s=>!s.team&&!(s.why&&S.teams[s.why]&&s.why!==id&&have.length)).sort((a,b)=>b.at-a.at).slice(0,Math.max(0,sz-have.length));for(const s of free)s.team=id}}
 function teamRating(id){const sp=SPORTS[id],tm=S.teams[id];const ros=S.stu.filter(s=>s.team===id);const fill=Math.min(1,ros.length/sp.size);const at=ros.length?ros.reduce((a,s)=>a+s.at,0)/ros.length:0;const fac=S.objs.find(o=>o.t===sp.fac&&!o.bt);return Math.round(at*(.55+.45*fill)*(1+.1*pgL(id))*(fac?1+.08*(fac.l-1):.6)*(done('sportsci')?1.08:1))}
@@ -559,13 +598,13 @@ function playGames(ph){for(const id in S.teams){const tm=S.teams[id],sp=SPORTS[i
    if(g.h){const crowd=Math.round(S.stu.length*.45+S.glory*.8+40);money(crowd*(id==='football'?9:4),'tickets')}
    news(`${sp.n} ${draw?'drew with':win?'beat':'lost to'} ${RIVALS[g.o]} ${g.r[0]}–${g.r[1]}${g.h?' at home':''}.`,'ball')}
   if(ph.wk===14&&!tm.fin&&tm.games.length>=4&&tm.games.every(g=>g.r)){const pts=tm.w*2+tm.d;if(pts>=tm.games.length*2*.6){const oi=RSTR.indexOf(Math.max(...RSTR));const us=teamRating(id),th=rivalStr(oi,id)+4;const win=rnd()<1/(1+Math.exp(-(us-th)/7));const sc=gameScore(id,win,false);tm.fin={o:oi,r:sc,win};
-    if(win){S.glory+=15;const tr={k:'sport',id,n:`${sp.n} Champions`,yr:S.yr};S.trophies.push(tr);burstAt(S.objs.find(o=>o.t===sp.fac)||S.objs.find(o=>o.t==='oldhall'),'fire');news(`${sp.n} won the Conference Championship!`,'trophy');modal({title:'Champions!',body:`<p class="big"><img src="${IC.trophy}" alt=""><span>The ${esc(S.name)} ${sp.n.toLowerCase()} team beat ${RIVALS[oi]} <b class="hl">${sc[0]}–${sc[1]}</b> in the final.</span></p><p class="small">+15 glory. The trophy joins the cabinet in the Athletics office.</p>`,choices:[{t:'Ring the bells!',cls:'gold'}]})}
+    if(win){S.glory+=15;const tr={k:'sport',id,n:`${sp.n} Champions`,yr:S.yr};S.trophies.push(tr);for(const x of S.stu)if(x.team===id)slog(x,`Won the ${sp.n} Conference Championship!`);burstAt(S.objs.find(o=>o.t===sp.fac)||S.objs.find(o=>o.t==='oldhall'),'fire');news(`${sp.n} won the Conference Championship!`,'trophy');modal({title:'Champions!',body:`<p class="big"><img src="${IC.trophy}" alt=""><span>The ${esc(S.name)} ${sp.n.toLowerCase()} team beat ${RIVALS[oi]} <b class="hl">${sc[0]}–${sc[1]}</b> in the final.</span></p><p class="small">+15 glory. The trophy joins the cabinet in the Athletics office.</p>`,choices:[{t:'Ring the bells!',cls:'gold'}]})}
     else{S.glory+=4;news(`${sp.n} lost the championship final to ${RIVALS[oi]} ${sc[0]}–${sc[1]}.`,'ball')}}}}}
 /* clubs */
 function clubCap(){const st=C||stats();return 8+4*(st.lv.union||1)}
 function fillClubs(){const cap=clubCap();for(const id in S.clubs){const cl=CLUBS[id];let mem=S.stu.filter(s=>s.club===id).length;if(mem>=cap)continue;const cand=S.stu.filter(s=>!s.club).map(s=>[s,s[cl.st]+(cl.dept&&s.m===cl.dept?18:0)+rnd()*35]).sort((a,b)=>b[1]-a[1]);for(let i=0;i<Math.min(2,cap-mem,cand.length);i++)cand[i][0].club=id}}
 function clubComps(ph){for(const id in S.clubs){const cl=CLUBS[id],mem=S.stu.filter(s=>s.club===id);if(!mem.length)continue;const sc=mem.reduce((a,s)=>a+s[cl.st],0)/mem.length*(.6+.4*Math.min(1,mem.length/8))+rnd()*22;let place=1;for(let i=0;i<7;i++)if(38+rnd()*45+S.yr*1.5>sc)place++;S.clubs[id].last={p:place,n:`${ph.n} Y${S.yr}`};
-  if(place===1){S.glory+=8;S.trophies.push({k:'club',id,n:`${cl.n}: 1st`,yr:S.yr});news(`${cl.n} won the regional championship!`,'trophy')}
+  if(place===1){S.glory+=8;for(const x of mem)slog(x,`Won regionals with the ${cl.n}.`);S.trophies.push({k:'club',id,n:`${cl.n}: 1st`,yr:S.yr});news(`${cl.n} won the regional championship!`,'trophy')}
   else{if(place<=3)S.glory+=3;news(`${cl.n} placed ${ord(place)} of 8 at regionals.`,'flag')}}}
 const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 /* ================= events, weather, dilemmas ================= */
@@ -590,7 +629,7 @@ const evNow=()=>S.ev&&S.ev.yr===S.yr&&S.wk>=S.ev.wk&&S.wk<S.ev.wk+(S.ev.len||1)?
 function fxNight(o,wk){if(o)S.fx.push({id:o.id,wk:wk??S.wk,yr:S.yr})}
 function startEv(k,len){const o=evObj(k);S.ev={k,wk:S.wk,yr:S.yr,len:len||1,o:o?o.id:0,dogs:0,grand:0};return S.ev}
 function pay(c){money(-c,'events')}
-function couples(n){const L=S.stu,by=new Map(L.map(s=>[s.id,s]));let made=0;for(const a of shuffle([...L])){if(made>=n)break;if(a.pt||a.hb)continue;const b=a.fr.map(i=>by.get(i)).find(b=>b&&!b.pt&&!b.hb);if(b){a.pt=b.id;b.pt=a.id;made++}}return made}
+function couples(n){const L=S.stu,by=new Map(L.map(s=>[s.id,s]));let made=0;for(const a of shuffle([...L])){if(made>=n)break;if(a.pt||a.hb)continue;const b=a.fr.map(i=>by.get(i)).find(b=>b&&!b.pt&&!b.hb);if(b){a.pt=b.id;b.pt=a.id;made++;slog(a,`Fell for ${b.n} at the Spring Formal.`);slog(b,`Fell for ${a.n} at the Spring Formal.`)}}return made}
 function donation(f){return Math.round((S.alumni*(6+S.rep*3)+S.glory*6+400)*f/50)*50}
 function calendar(){const w=S.wk,ph=phase(w);
  if(w===5){const e=startEv('homecoming',1),d=donation(1);
@@ -624,6 +663,7 @@ const CORP=['Glimmer Labs','Vexon Dynamics','NutriSoda','Quantico Systems','Bumb
 const PRANK=['a vintage car','a rowboat','a life-size cow statue','forty rubber ducks','a grand piano'],GRIPE=['dining hall food','dorm wifi','tuition','early lectures','parking'];
 const STUNT={debate:'roasting a rival team',chess:'playing blindfolded speed chess',choir:'singing in the dining hall',theatre:'flash-mob Shakespeare',sciol:'egg-drop from the bell tower',robot:'battle-bot duel',orch:'surprise concert in the rain',trial:'courtroom drama',hack:'app that rates dining hall food'};
 const LATER={
+ wed:laterWed,
  scandal(x){S.glory=Math.max(0,S.glory-x.g);S.pr-=x.p;news(`The recruiting scandal leaked to the press. ${x.g} glory lost.`,'x');modal({title:'Scandal!',body:`<p>Reporters uncovered the ${esc(x.sp)} recruiting payments you tried to bury.</p><p class="small">−${x.g} glory and a hit to your reputation.</p>`,choices:[{t:'Ouch',cls:'dk'}]})},
  raccoons(){buff(-4,1,'Raccoon raid');news('Your raccoon mascots raided the dining hall pantry. Again.','x')}};
 const DIL=[
@@ -1270,6 +1310,7 @@ const TABS={
   if(d.sport)info+=`<p class="note">Home of ${SPORTS[d.sport].n}. ${S.teams[d.sport]?'Team founded.':'Found the team in Athletics.'}</p>`;
   if(d.fun)info+=`<p class="note">Adds fun for every student${o.t==='union'?' and sets club size':''}.</p>`;
   if(d.pres)info+=`<p class="note">+${d.pres} prestige toward campus reputation.</p>`;
+  if(d.hof)info+=`<p class="note">+${Math.min(12,S.fame.length*.6).toFixed(1)} prestige from ${S.fame.length} legend${S.fame.length===1?'':'s'}, and students here dream bigger (+10% potential growth).</p><div class="list">${S.fame.slice(0,20).map((f,i)=>`<div class="li" data-a="alum" data-id="${i}"><img class="pt" src="${portrait(f)}" alt=""><div class="t">${esc(f.n)}<small>${esc(f.what)} · class of Y${f.cls}</small></div></div>`).join('')||'<p class="note">The pedestals are empty. Your first legends are still out there.</p>'}</div>${(S.wed||[]).length?`<h3>Alumni weddings</h3><div class="list">${S.wed.slice(0,10).map(w=>`<div class="li" style="cursor:default"><img class="pt" src="${portrait(w.a)}" alt=""><img class="pt" src="${portrait(w.b)}" alt=""><div class="t">${esc(w.a.n)} & ${esc(w.b.n)}<small>Married in Year ${w.yr}</small></div></div>`).join('')}</div>`:''}`;
   if(d.study)info+=`<p class="note">Each library level raises teaching quality in every department.</p>`;
   if(d.park)info+=`<p class="note">A park spot: students come here to read and study, which lifts grades and moods. Campus park score ${Math.round(C.park)}/40.</p>`;
   const cust=d.st?`<h3>Customize</h3><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm gold" data-a="rename">✎ Rename</button>${canRot(o.t)?`<button class="btn sm dk" data-a="rot" ${o.bt?'disabled':''}>⟳ Rotate · ${fmt(Math.round(d.cost*.1))}</button>`:''}</div>
@@ -1281,12 +1322,13 @@ const TABS={
   const housed=S.stu.filter(s=>s.hd).length,fed=S.stu.filter(s=>s.fd).length,funv=Math.min(14,C.fun*.6+C.pres*.22)/14;let qa=0;for(const s of S.stu)qa+=C.q[s.m]??.2;qa=n?qa/n:0;
   const sorted=[...S.stu].sort(stuSort==='gpa'?(a,b)=>b.gpa-a.gpa:stuSort==='h'?(a,b)=>a.h-b.h:stuSort==='at'?(a,b)=>b.at-a.at:stuSort==='pot'?(a,b)=>b.pot-a.pot||nurt(b)-nurt(a):(a,b)=>a.yr-b.yr).slice(0,80);
   return['Students',`<div class="kv"><div><small>Enrolled</small><b>${n}</b></div><div><small>Average GPA</small><b>${avgG.toFixed(2)}</b></div><div><small>Happiness</small><b>${Math.round(avgH)}%</b></div><div><small>Alumni</small><b>${S.alumni}</b></div></div>
+  ${(()=>{const fv=S.stu.filter(s=>s.fav);return fv.length?`<h3>Following (${fv.length})</h3><div class="ports">${fv.map(s=>`<img src="${portrait(s)}" alt="${esc(s.n)}" data-a="stu" data-id="${s.id}" style="cursor:pointer;width:36px;height:36px">`).join('')}</div>`:''})()}
   <h3>Class years</h3>${[1,2,3,4,5].filter(y=>y<5||by[5]).map(y=>mrow(yrPl[y],n?by[y]/n:0,by[y],'w')).join('')}
   <h3>What students think</h3>${mrow('Housing',n?housed/n:1,`${Math.min(n,C.beds)}/${n}`)}${mrow('Dining',n?fed/n:1,`${Math.min(n,C.meals)}/${n}`)}${mrow('Fun & campus',funv,Math.round(funv*100)+'%')}${mrow('Parks & green',Math.min(1,(C.park||0)/30),Math.round(Math.min(1,(C.park||0)/30)*100)+'%')}${mrow('Teaching',qa,Math.round(qa*100)+'%')}
   <p class="note">${n>C.beds?`${n-C.beds} students commute because there aren’t enough beds. `:''}${n>C.meals?`${n-C.meals} have no dining plan. `:''}Very unhappy students (around 20%) may drop out. Tap any student, here or walking on campus, to see their page.</p>
   <h3>Potential</h3>${(()=>{const hi=S.stu.filter(s=>s.pot>=4),av=n?S.stu.reduce((a,s)=>a+nurt(s),0)/n:0;return mrow('Thriving',av,Math.round(av*100)+'%')+`<p class="note">${hi.length} student${hi.length===1?' has':'s have'} ★4 or better potential. Students who thrive here go on to great things after graduation and give back in money and glory.</p>`})()}
   <h3>Cliques (${Object.keys(S.cq||{}).length})</h3>${(()=>{const cs=Object.entries(S.cq||{}).map(([id,c])=>[c,S.stu.filter(s=>s.cq==id)]).sort((a,b)=>b[1].length-a[1].length);return cs.length?`<div class="list">${cs.slice(0,10).map(([c,m])=>`<div class="li" style="cursor:default"><div class="t">${esc(c.n)}<small>${esc(cqDesc(c))} · ${m.length} members</small><div class="ports">${m.slice(0,9).map(s=>`<img src="${portrait(s)}" alt="${esc(s.n)}" data-a="stu" data-id="${s.id}" style="cursor:pointer">`).join('')}</div></div></div>`).join('')}</div>`:'<p class="note">No cliques yet. Friend groups form as students meet in dorms, clubs, teams and classes.</p>'})()}
-  <h3>Notable alumni (${S.fame.length})</h3>${S.fame.length?`<div class="list">${S.fame.slice(0,12).map(f=>`<div class="li" style="cursor:default"><img class="pt" src="${portrait(f)}" alt=""><div class="t">${esc(f.n)}<small>${esc(f.what)} · class of Y${f.cls}</small></div><div class="v">${f.$?fmtK(f.$):''}<br>+${f.g}</div></div>`).join('')}</div>`:'<p class="note">None yet. Your first graduates’ stories are still being written.</p>'}${S.fut.length?`<p class="note">${S.fut.length} graduate${S.fut.length>1?'s are':' is'} on the rise.</p>`:''}
+  <h3>Notable alumni (${S.fame.length})</h3>${S.fame.length?`<div class="list">${S.fame.slice(0,12).map((f,i)=>`<div class="li" data-a="alum" data-id="${i}"><img class="pt" src="${portrait(f)}" alt=""><div class="t">${esc(f.n)}<small>${esc(f.what)} · class of Y${f.cls}</small></div><div class="v">${f.$?fmtK(f.$):''}<br>+${f.g}</div></div>`).join('')}</div>`:'<p class="note">None yet. Your first graduates’ stories are still being written.</p>'}${S.fut.length?`<p class="note">${S.fut.length} graduate${S.fut.length>1?'s are':' is'} on the rise.</p>`:''}
   <h3>Departments</h3>${Object.keys(DEPTS).filter(k=>C.seats[k]||C.inDept[k]).map(k=>`<div class="li" style="cursor:default"><div class="t">${DEPTS[k].n}<small>${C.inDept[k]||0} majors · ${C.seats[k]} seats · ${C.pn[k]} professor${C.pn[k]===1?'':'s'}</small></div><div class="v">Teaching<br>${Math.round((C.q[k]||0)*100)}%</div></div>`).join('')}
   <h3>Roster</h3><div class="cats">${[['gpa','Top GPA'],['pot','Potential'],['h','Least happy'],['at','Athletes']].map(([k,l])=>`<button class="btn sm ${stuSort===k?'gold':'dk'}" data-a="ssort" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="list">${sorted.map(s=>`<div class="li" data-a="stu" data-id="${s.id}"><img class="pt" src="${portrait(s)}" alt=""><div class="t">${esc(dispName(s))}${s.why?' '+ic('star','sm'):''}<small>${'★'.repeat(s.pot)} · ${yrName(s.yr)} · ${DEPTS[s.m].n}${s.team?' · '+SPORTS[s.team].n:''}${s.club?' · '+CLUBS[s.club].n:''}</small></div><div class="v">${s.ns?s.gpa.toFixed(2):'new'}<br><span class="${s.h<35?'bad':s.h>70?'good':''}">${Math.round(s.h)}%</span></div></div>`).join('')}</div>${S.stu.length>80?`<p class="note">Showing 80 of ${S.stu.length}.</p>`:''}`]},
@@ -1334,6 +1376,7 @@ const TABS={
   ${officeCal()}
   <h3>This year’s books</h3><div class="list">${rows.map(([k,l])=>`<div class="li" style="cursor:default"><div class="t">${l}</div><div class="v ${(led[k]||0)<0?'bad':(led[k]||0)>0?'good':''}">${fmt(led[k]||0)}</div></div>`).join('')}</div>
   <h3>Reputation ${S.rep.toFixed(2)} → ${rt.v.toFixed(2)}</h3>${Object.entries(rt.parts).map(([k,v])=>mrow(k,Math.abs(v)/({Academics:1.2,Faculty:.7,Campus:1,Glory:1.2,Alumni:.8,Size:.3,Programs:.5,Honors:.15,Fame:.4,Press:.4}[k]),(v<0?'−':'+')+Math.abs(v).toFixed(2),v<0?'b':'w')).join('')}<p class="note">Reputation drifts toward its target each week. It unlocks buildings and brings applicants.</p>
+  <h3>Alumni archive</h3><div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm gold" data-a="ybs">${ic('book','sm')}Yearbooks (${(S.yb||[]).length})</button></div>${(S.wed||[]).length?`<p class="note">${S.wed.length} alumni couple${S.wed.length>1?'s have':' has'} married on the Old Hall steps.</p>`:''}
   <h3>Bulletin</h3><div class="list">${S.news.slice(0,14).map(n=>`<div class="li" style="cursor:default">${n.i&&IC[n.i]?ic(n.i):''}<div class="t">${esc(n.t)}<small>${esc(n.d)}</small></div></div>`).join('')||'<p class="note">No news yet.</p>'}</div>
   <div class="row" style="margin-top:14px"><button class="btn dk sm" data-a="reset">Found a new university</button></div>`]}};
 $('#shB').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.id;
@@ -1350,6 +1393,8 @@ $('#shB').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!
  else if(a==='rs'){const k=b.dataset.id2;if(!RES[k]||done(k))return;S.res.cur=k;S.res.nag=0;toast(`Scholars are now researching ${RES[k].n}.`,'flask');dirty=true;renderSheet()}
  else if(a==='ssort'){stuSort=b.dataset.k;renderSheet()}
  else if(a==='stu'){const s=S.stu.find(s=>s.id===id);if(s)stuModal(s)}
+ else if(a==='alum'){const f=S.fame[id];if(f)modal(alumPage(f))}
+ else if(a==='ybs'){modal(ybList())}
  else if(a==='hire'){const p=S.cand.find(p=>p.id===id);if(!p)return;S.cand=S.cand.filter(q=>q!==p);S.prof.push(p);const ds=Object.keys(DEPTS).filter(k=>C.seats[k]>0);S.cand.push(mkProf(ds.length?wpick(ds,k=>1+pgL(k)):'hum'));toast(`${p.n} joins the ${DEPTS[p.dept].n} faculty.`,'book');dirty=true;renderSheet()}
  else if(a==='fire'){const p=S.prof.find(p=>p.id===id);if(!p)return;modal({title:'Release professor?',body:`<p>${esc(p.n)} will leave with ${fmt(p.sal*2)} in severance.</p>`,choices:[{t:'Keep',cls:'dk'},{t:'Release',fn:()=>{S.prof=S.prof.filter(q=>q!==p);money(-p.sal*2,'salaries')}}]})}
  else if(a==='adv'){if(S.money<300)return;money(-300,'programs');refreshCand();renderSheet()}
@@ -1375,15 +1420,16 @@ function stuPage(s){ensureSoc(s);const by=id=>S.stu.find(x=>x.id===id),fn=x=>x?c
  const cq=s.cq&&S.cq[s.cq],cm=cq?S.stu.filter(x=>x.cq===s.cq):[];const th=thoughts(s);
  const rrow=([x,l,k])=>`<div class="ri" data-sid="${x.id}"><img src="${portrait(x)}" alt=""><span>${esc(dispName(x))}<small>${yrName(x.yr)} · ${DEPTS[x.m].n}</small></span><b class="lb r-${k}">${l}</b></div>`;
  const body=`<div class="big"><img src="${portrait(s)}" alt=""><div>${yrName(s.yr)} · ${DEPTS[s.m].n}<br><span class="small">Age ${17+s.yr} · from ${esc(s.ht)}</span>${s.nick?`<br><span class="small">Goes by <b class="hl">“${esc(s.nick)}”</b></span>`:''}<div style="margin-top:4px">${s.tr.map(t=>`<span class="trt">${TRAITS[t]}</span>`).join('')}</div></div></div>
- ${s.nick?`<p class="small" style="margin:6px 0 0">${esc(s.nkw.startsWith('Earned')?'Nickname e'+s.nkw.slice(1):s.nkw)} (Year ${s.nky}).</p>`:''}${th.length?`<div class="thk">${th.map(([t,c])=>`<p class="${c}">“${esc(t)}”</p>`).join('')}</div>`:''}
+ ${s.leg?`<p class="small" style="margin:6px 0 0">${ic('heart','sm')} Legacy: child of <b class="hl">${esc(s.leg.n)}</b> (class of Y${s.leg.cls})${s.leg.what?`, who ${esc(s.leg.what)}`:''}.</p>`:''}${s.nick?`<p class="small" style="margin:6px 0 0">${esc(s.nkw.startsWith('Earned')?'Nickname e'+s.nkw.slice(1):s.nkw)} (Year ${s.nky}).</p>`:''}${th.length?`<div class="thk">${th.map(([t,c])=>`<p class="${c}">“${esc(t)}”</p>`).join('')}</div>`:''}
  <h4>Profile</h4>${mrow('Smarts',s.sm/100,s.sm,'w')}${mrow('Athletics',s.at/100,s.at,'w')}${mrow('Social',s.so/100,s.so,'w')}${mrow('Happiness',s.h/100,Math.round(s.h)+'%')}${mrow('Thriving',nurt(s),s.sw?Math.round(nurt(s)*100)+'%':'new')}
  <div class="row" style="margin-top:6px"><span class="small sp">Potential</span>${potStars(s.pot)}</div>
  <h4>Academics</h4><p class="small" style="margin:2px 0">${s.ns?`GPA <b>${s.gpa.toFixed(2)}</b>${s.lg!=null?` · last term ${s.lg.toFixed(2)}`:''}`:'First semester'} · ${s.cr}/120 credits${s.lg>=3.5?' · Dean’s list':''}${s.pr?' · <span class="bad">On academic probation</span>':''}</p>${mrow('Degree',s.cr/120,s.cr+' cr','w')}${mrow('Teaching',Math.min(1,C.q[s.m]??.2),Math.round((C.q[s.m]??.2)*100)+'%')}
  <h4>Campus life</h4><p class="small" style="margin:2px 0">${s.hd?'Lives in a dorm':'Commutes from town'} · ${s.fd?'On a dining plan':'No dining plan'}${s.team?` · Plays ${SPORTS[s.team].n}`:''}${s.club?` · ${CLUBS[s.club].n}`:''}${s.why?` · Came for the ${pgName(s.why)} program${pgL(s.why)?'':' (since cut)'}`:''}</p>
  <h4>Clique</h4>${cq?`<div class="cqb"><b>${esc(cq.n)}</b><small>${esc(cqDesc(cq))} · ${cm.length} members</small><div class="ports">${cm.filter(x=>x!==s).slice(0,12).map(x=>`<img src="${portrait(x)}" alt="${esc(x.n)}" title="${esc(dispName(x))}" data-sid="${x.id}">`).join('')}</div></div>`:`<p class="small" style="margin:2px 0">${s.fr.length?'Not part of a clique yet.':'Keeps to themself for now.'}</p>`}
- <h4>Relationships (${rels.length})</h4>${rels.length?`<div class="rel">${rels.map(rrow).join('')}</div>`:'<p class="small" style="margin:2px 0">No close friends yet. Clubs, teams and dorms help students connect.</p>'}`;
- const ch=[];if(STUHIST.length)ch.push({t:'Back',cls:'dk',keep:1,fn:()=>{const id=STUHIST.pop();const x=by(id);if(x){MODAL.cur=null;MODAL.q.unshift(stuPage(x));nextModal()}}});ch.push({t:'Close',cls:'gold',fn:()=>{STUHIST.length=0;selW=0}});
- return{title:esc(s.n),stu:s.id,body,choices:ch,onShow:()=>{$('#mbox .mb').onclick=e=>{const t=e.target.closest('[data-sid]');if(!t)return;const x=by(+t.dataset.sid);if(!x)return;STUHIST.push(s.id);MODAL.cur=null;MODAL.q.unshift(stuPage(x));nextModal();$('#mbox .mb').scrollTop=0}}}}
+ <h4>Relationships (${rels.length})</h4>${rels.length?`<div class="rel">${rels.map(rrow).join('')}</div>`:'<p class="small" style="margin:2px 0">No close friends yet. Clubs, teams and dorms help students connect.</p>'}
+ <h4>Story so far</h4><ul class="log">${(s.log||[]).slice().reverse().slice(0,14).map(l=>`<li>${esc(l.t)}<small>${esc(l.d)}</small></li>`).join('')}</ul>`;
+ const ch=[];if(STUHIST.length)ch.push({t:'Back',cls:'dk',keep:1,fn:()=>{const id=STUHIST.pop();const x=by(id);if(x){MODAL.cur=null;MODAL.q.unshift(stuPage(x));nextModal()}}});ch.push({t:s.fav?'★ Following':'☆ Follow',cls:s.fav?'gold':'dk',keep:1,fn:()=>{s.fav=s.fav?0:1;dirty=true;MODAL.cur=null;MODAL.q.unshift(stuPage(s));nextModal();toast(s.fav?`Following ${callName(s)}. You’ll hear about their big moments.`:`Stopped following ${callName(s)}.`,'heart')}});ch.push({t:'Close',cls:'gold',fn:()=>{STUHIST.length=0;selW=0}});
+ return{title:esc(s.n)+(s.fav?' ★':''),stu:s.id,body,choices:ch,onShow:()=>{$('#mbox .mb').onclick=e=>{const t=e.target.closest('[data-sid]');if(!t)return;const x=by(+t.dataset.sid);if(!x)return;STUHIST.push(s.id);MODAL.cur=null;MODAL.q.unshift(stuPage(x));nextModal();$('#mbox .mb').scrollTop=0}}}}
 function thoughts(s){const t=[],by=id=>S.stu.find(x=>x.id===id),fn=id=>{const x=by(id);return x?callName(x):'someone'};
  if(s.hb>0)t.push(['Still getting over the breakup.','bad']);
  if(s.pt)t.push([`Can’t stop thinking about ${fn(s.pt)}.`,'good']);
