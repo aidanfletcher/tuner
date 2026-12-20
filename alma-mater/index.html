@@ -636,18 +636,53 @@ function spawnWalker(){const h=hourOf();if(!S.stu.length)return;
  else if(h<18){A=D(rnd()<.5?acad:food.length?food:acad);B=D(rnd()<.5?fun:acad)}
  else{A=D(rnd()<.5?acad:fun);B=rnd()<.7?D(dorms):gate}
  if(A===B)return;const p=findPath(A,B);if(!p||p.length<2)return;const s=pick(S.stu);
- WK.push({p,i:0,f:0,x:(p[0]%MW)*16+8,y:((p[0]/MW)|0)*16+10,sp:13+rnd()*7,off:(rnd()-.5)*7,an:rnd()*4,sk:SKIN[s.sk],hc:HAIR[s.hc],sc:s.team?pc():SHIRT[s.sc],pt:pick(['#3a3a4a','#2a3a5a','#5a4a3a','#2a2a2e']),dir:0})}
-function updWalkers(dt){const mult=Math.min(2,Math.max(1,S.speed||1));for(let k=WK.length-1;k>=0;k--){const a=WK[k];const n=a.p[a.i+1];if(n===undefined){WK.splice(k,1);continue}
-  const tx=(n%MW)*16+8,ty=((n/MW)|0)*16+10,cx=(a.p[a.i]%MW)*16+8,cy=((a.p[a.i]/MW)|0)*16+10;const horiz=ty===cy;const ox=horiz?0:a.off,oy=horiz?a.off*.6:0;
-  a.f+=dt*a.sp*mult/16;if(a.f>=1){a.f-=1;a.i++}const f=Math.min(1,a.f);a.x=lerp(cx,tx,f)+ox;a.y=lerp(cy,ty,f)+oy;a.dir=tx>cx?1:tx<cx?2:ty<cy?3:0;a.an+=dt*a.sp*mult*.35}
- const h=hourOf(),busy=h>=7&&h<22?1:.25,target=Math.min(70,8+S.stu.length*.35)*busy;spawnT-=dt;if(WK.length<target&&spawnT<=0){spawnWalker();spawnT=.15+rnd()*.3/busy}}
-function drawWalker(L,a,ox,oy){const x=Math.round(a.x-ox)-2,y=Math.round(a.y-oy)-10,fr=Math.floor(a.an)%4,st=fr===1?1:fr===3?-1:0;
- L.fillStyle='rgba(18,14,40,.3)';L.fillRect(x,y+10,5,1);L.fillRect(x+1,y+11,3,1);
- L.fillStyle=a.pt;if(a.dir===0||a.dir===3){L.fillRect(x+1,y+7,1,3+(st>0?0:-1)+1);L.fillRect(x+3,y+7,1,3+(st<0?0:-1)+1)}else{L.fillRect(x+1+(st>0?1:0),y+7,1,3);L.fillRect(x+3-(st>0?1:0),y+7,1,3)}
- L.fillStyle=a.sc;L.fillRect(x+1,y+4,3,3);L.fillStyle=a.sk;if(a.dir<=1||a.dir===3){L.fillRect(x,y+4+(st>0?1:0),1,2);L.fillRect(x+4,y+4+(st<0?1:0),1,2)}
- L.fillStyle=a.sk;L.fillRect(x+1,y+1,3,3);L.fillStyle=a.hc;L.fillRect(x+1,y,3,1);
- if(a.dir===3)L.fillRect(x+1,y+1,3,2);else if(a.dir===1)L.fillRect(x+1,y+1,1,2);else if(a.dir===2)L.fillRect(x+3,y+1,1,2);else{L.fillRect(x+1,y+1,1,1);L.fillRect(x+3,y+1,1,1)}
- if(a.dir===3){L.fillStyle='#5a3a2a';L.fillRect(x+1,y+4,3,2)}}
+ WK.push({id:++wkId,p,i:0,f:0,x:-99,y:-99,sp:14+rnd()*6,lx:Math.round((rnd()-.5)*8),ly:Math.round((rnd()-.5)*4),px:0,py:0,dist:rnd()*14,age:0,left:9,dir:0,slow:0,ds:A!==gate,de:B!==gate,
+  spr:walkSheet(SKIN[s.sk],HAIR[s.hc],s.team?pc():SHIRT[s.sc],pick(PANTS),s.hs===1||s.hs===2)})}
+let wkId=0;
+const PANTS=['#3a3e52','#2a3a5a','#5a4a3a','#2a2a30','#4a5a3a','#6a5a48'];
+const WSHEET=new Map(),WCW=9,WCH=13;
+/* 4 directions (down, up, right, left) x 4 walk frames, outlined */
+function walkSheet(sk,hc,sc,pt,lh){const key=sk+hc+sc+pt+lh;let c=WSHEET.get(key);if(c)return c;
+ const pb=new PB(WCW*4,WCH*4),shd=sh(sc,-.28),ptd=sh(pt,-.3),skd=sh(sk,-.18),hcl=sh(hc,.18),shoe='#2a1c18',eye='#1a1220',bag='#5a3a2a';
+ for(let dir=0;dir<3;dir++)for(let f=0;f<4;f++){const X=f*WCW,Y=dir*WCH,p=(x,y,col)=>pb.s(X+x,Y+y,col),step=f===1?1:f===3?-1:0;
+  if(dir<2){
+   const ll=step===-1?-1:0,rl=step===1?-1:0;
+   for(let y=9;y<=11+ll;y++)p(3,y,y===11+ll?shoe:pt);for(let y=9;y<=11+rl;y++)p(5,y,y===11+rl?shoe:ptd);p(4,9,pt);
+   for(let y=6;y<=8;y++)for(let x=2;x<=6;x++)p(x,y,x===6?shd:sc);
+   if(dir===1)for(let y=6;y<=8;y++)for(let x=3;x<=5;x++)p(x,y,y===6?sh(bag,.15):bag);
+   const la=dir===0?-step:step;
+   p(1,6,sc);p(1,7,la>0?sc:sk);if(la>0)p(1,8,sk);else if(la===0)p(1,8,sk);
+   p(7,6,shd);p(7,7,la<0?shd:skd);if(la<0)p(7,8,skd);else if(la===0)p(7,8,skd);
+   for(let x=3;x<=5;x++)p(x,1,hc);for(let x=2;x<=6;x++)p(x,2,x<4?hcl:hc);
+   if(dir===0){p(2,3,hc);for(let x=3;x<=5;x++)p(x,3,sk);p(6,3,hc);for(let x=2;x<=6;x++)p(x,4,x===6?skd:sk);p(3,4,eye);p(5,4,eye);for(let x=3;x<=5;x++)p(x,5,skd);if(lh){p(2,4,hc);p(6,4,hc);p(2,5,hc);p(6,5,hc)}}
+   else{for(let x=2;x<=6;x++){p(x,3,x<4?hcl:hc);p(x,4,hc)}for(let x=3;x<=5;x++)p(x,5,lh?hc:skd);if(lh){p(2,5,hc);p(6,5,hc)}}
+  }else{
+   if(step===0){for(let y=9;y<=11;y++)p(4,y,y===11?shoe:pt);p(5,9,ptd);p(5,10,ptd);p(5,11,shoe)}
+   else{p(4,9,pt);p(5,9,ptd);p(3,10,step>0?ptd:pt);p(2,11,shoe);p(5,10,step>0?pt:ptd);p(6,11,shoe)}
+   for(let y=6;y<=8;y++)for(let x=3;x<=5;x++)p(x,y,x===5?shd:sc);p(2,6,bag);p(2,7,bag);p(2,8,sh(bag,-.2));
+   if(step===0){p(4,7,shd);p(4,8,sk)}else if(step>0){p(5,7,shd);p(6,8,sk)}else{p(3,7,shd);p(3,8,sk)}
+   for(let x=3;x<=5;x++)p(x,1,hc);for(let x=2;x<=6;x++)p(x,2,x<4?hcl:hc);
+   p(2,3,hc);p(3,3,hc);p(4,3,sk);p(5,3,sk);p(6,3,sk);p(2,4,hc);p(3,4,lh?hc:sk);p(4,4,sk);p(5,4,eye);p(6,4,sk);p(3,5,lh?hc:skd);p(4,5,skd);p(5,5,skd)}}
+ pb.outline('#1a1220');
+ for(let f=0;f<4;f++)for(let y=0;y<WCH;y++)for(let x=0;x<WCW;x++)pb.d[(3*WCH+y)*pb.w+f*WCW+x]=pb.d[(2*WCH+y)*pb.w+f*WCW+(WCW-1-x)];
+ c=pb.cv();WSHEET.set(key,c);return c}
+function updWalkers(dt){const mult=Math.min(2,Math.max(1,S.speed||1));
+ for(let k=WK.length-1;k>=0;k--){const a=WK[k];a.age+=dt;const v=a.sp*mult*(a.slow?.3:1)*dt;a.slow=0;a.f+=v/16;a.dist+=v;
+  while(a.f>=1){a.f-=1;a.i++}
+  if(a.i>=a.p.length-1){WK.splice(k,1);continue}
+  const c0=a.p[a.i],c1=a.p[a.i+1],cx=(c0%MW)*16+8,cy=((c0/MW)|0)*16+10,tx=(c1%MW)*16+8,ty=((c1/MW)|0)*16+10,f=a.f;
+  a.dir=ty>cy?0:ty<cy?1:tx>cx?2:3;
+  let dy=0;if(a.ds&&a.i===0)dy-=(1-f)*7;if(a.de&&a.i===a.p.length-2)dy-=f*7;
+  a.px*=1-Math.min(1,dt*.35);a.py*=1-Math.min(1,dt*.35);
+  a.x=lerp(cx,tx,f)+a.lx+a.px;a.y=lerp(cy,ty,f)+a.ly+a.py+dy;a.left=a.p.length-2-a.i+(1-f)}
+ for(let i=0;i<WK.length;i++){const a=WK[i];for(let j=i+1;j<WK.length;j++){const b=WK[j],dx=b.x-a.x,dy=b.y-a.y;if(dx>7||dx<-7||dy>6||dy<-6)continue;
+   const d=Math.hypot(dx,dy)||.1;if(d>=7)continue;const k2=(7-d)*dt*4,sx=dx>.5?1:dx<-.5?-1:(a.id%2?1:-1),sy=dy>.5?1:dy<-.5?-1:(a.id%2?1:-1);
+   if(a.dir<2)a.px-=sx*k2;else a.py-=sy*k2*.7;if(b.dir<2)b.px+=sx*k2;else b.py+=sy*k2*.7;
+   a.px=clamp(a.px,-5,5);a.py=clamp(a.py,-3,3);b.px=clamp(b.px,-5,5);b.py=clamp(b.py,-3,3)}}
+ const h=hourOf(),busy=h>=7&&h<22?1:.25,target=Math.min(50,6+S.stu.length*.28)*busy;spawnT-=dt;if(WK.length<target&&spawnT<=0){spawnWalker();spawnT=.35+rnd()*.5/busy}}
+function drawWalker(L,a,ox,oy){const al=Math.min(1,a.age/.3,a.left*2.2);if(al<=0)return;const x=Math.round(a.x-ox),y=Math.round(a.y-oy),fr=Math.floor(a.dist/3.5)%4;
+ L.globalAlpha=al;L.fillStyle='rgba(18,14,40,.32)';L.fillRect(x-3,y,7,1);L.fillRect(x-2,y+1,5,1);
+ L.drawImage(a.spr,fr*WCW,a.dir*WCH,WCW,WCH,x-4,y-12,WCW,WCH);L.globalAlpha=1}
 
 /* ================= particles ================= */
 const PT=[];
@@ -701,7 +736,7 @@ function draw(dt){
   items.push({y:d.cat==='decor'?o.y*T+14:(o.y+d.h)*T,o,r,sx,sy,d})}
  const gs=gateSprite(sea),gx=12*T-28,gy=(MH-4)*T+8-gs.oy;items.push({y:(MH-4)*T+8,gate:1,r:gs,sx:gx,sy:gy});
  for(const a of WK)items.push({y:a.y,w:a});
- items.sort((a,b)=>a.y-b.y);
+ items.sort((a,b)=>a.y-b.y||(a.w?a.w.id:0)-(b.w?b.w.id:0));
  L.fillStyle='rgba(22,16,48,.28)';
  for(const it of items){if(!it.o)continue;const o=it.o,d=it.d,fx=o.x*T-ox,fy=(o.y+d.h)*T-oy;
   if(d.cat==='decor'){if(o.t==='tree'){L.beginPath();L.ellipse(fx+9,o.y*T+14-oy,8,3,0,0,6.283);L.fill()}else if(o.t==='fountain'){L.beginPath();L.ellipse(fx+19,fy-8,15,8,0,0,6.283);L.fill()}else L.fillRect(fx+3,o.y*T+13-oy,11,2)}
