@@ -143,7 +143,7 @@ body.photo #hud,body.photo #tabs,body.photo #sheet,body.photo #toasts,body.photo
 .swb i{display:block;width:26px;height:7px;border-radius:2px}.swb i+i{height:4px;margin-top:-3px}
 .swb.on{border-color:var(--gold);color:var(--gold3)}
 .mb h4{margin:18px 0 8px;font:600 11.5px var(--sans);color:var(--gold);text-transform:uppercase;letter-spacing:.09em;border-bottom:1px solid var(--line2);padding-bottom:6px}
-.trt{display:inline-block;margin:4px 4px 0 0;padding:2px 9px;font-size:12px;font-weight:500;background:rgba(255,255,255,.07);color:var(--parch);border-radius:999px}
+.trt{display:inline-block;margin:4px 4px 0 0;padding:2px 9px;font-size:12px;font-weight:500;background:rgba(255,255,255,.07);color:var(--parch);border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}.trt:hover,.trt:active{background:rgba(255,255,255,.14)}.trt::after{content:'?';display:inline-block;margin-left:5px;width:12px;height:12px;line-height:12px;text-align:center;font-size:9px;font-weight:700;border-radius:50%;background:rgba(255,255,255,.12);opacity:.7;vertical-align:1px}#tipPop{position:fixed;z-index:100000;background:rgba(18,34,26,.97);border:1px solid rgba(232,194,106,.45);border-radius:12px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);color:var(--parch);font-size:13px;line-height:1.4;opacity:0;transform:translateY(-4px);transition:opacity .12s,transform .12s;pointer-events:none}#tipPop.in{opacity:1;transform:none}#tipPop b{font-family:Fraunces,serif;color:var(--gold3);font-size:15px}#tipPop p{margin:4px 0 0}#tipPop .tm{opacity:.65;font-size:12px}
 .thk p{margin:6px 0 0;padding:7px 10px;font-size:14px;font-style:italic;background:rgba(0,0,0,.2);border-radius:0 8px 8px 0;box-shadow:inset 3px 0 0 var(--gold2)}.thk p.bad{box-shadow:inset 3px 0 0 #c0473a}.thk p.good{box-shadow:inset 3px 0 0 #5aa83a}
 .rel{display:flex;flex-direction:column;gap:5px}.rel .ri{display:flex;align-items:center;gap:10px;padding:5px 10px 5px 5px;background:var(--surf);border:1px solid var(--line2);border-radius:10px;cursor:pointer}
 .rel .ri img{width:36px;height:36px;image-rendering:pixelated;border-radius:8px}.rel .ri span{font-size:14px;line-height:1.25;font-weight:500}.rel .ri small{display:block;font-size:12px;color:var(--mut);font-weight:400}
@@ -2910,7 +2910,7 @@ function profStory(p){const L=[];L.push([p.hy||1,`Joined the ${DEPTS[p.dept].n} 
  for(const e of p.log||[])L.push([e.yr,e.t]);return L.sort((a,b)=>b[0]-a[0])}
 function profPage(p){const yrs=Math.max(0,S.yr-(p.hy||1)),cs=profCourses(p),maj=S.stu.filter(s=>s.m===p.dept),top=maj.filter(s=>s.ns).sort((a,b)=>b.gpa-a.gpa).slice(0,4);
  const v=p.rv&&profBy(p.rv),l=p.lo&&profBy(p.lo);const pr=(q,lab)=>`<div class="ri" data-pid="${q.id}"><img src="${portrait(q,1)}" alt=""><span>${esc(q.n)}<small>${DEPTS[q.dept].n}</small></span><b class="lb r-${lab==='Rival'?'rv':'pt'}">${lab}</b></div>`;
- const body=`<div class="big"><img src="${portrait(p,1)}" alt=""><div>${DEPTS[p.dept].n} · ${'★'.repeat(p.lv)}${'☆'.repeat(5-p.lv)}<br><span class="small">${staffFrom(p)}</span><br><span class="small">${yrs?`${yrs} year${yrs>1?'s':''} on the faculty`:'New this year'} · ${fmt(p.sal)}/wk</span>${p.chair?'<br><span class="small"><b class="hl">Department chair</b></span>':''}<div style="margin-top:4px">${p.pers?`<span class="trt" title="${esc(PERS[p.pers][1])}">${PERS[p.pers][0]}</span>`:''}${p.ten?'<span class="trt">Tenured</span>':''}${onSab(p)?'<span class="trt">On sabbatical</span>':''}${p.nob?'<span class="trt" style="background:rgba(232,194,106,.2);color:var(--gold3)">Nobel laureate</span>':''}</div></div></div>
+ const body=`<div class="big"><img src="${portrait(p,1)}" alt=""><div>${DEPTS[p.dept].n} · ${'★'.repeat(p.lv)}${'☆'.repeat(5-p.lv)}<br><span class="small">${staffFrom(p)}</span><br><span class="small">${yrs?`${yrs} year${yrs>1?'s':''} on the faculty`:'New this year'} · ${fmt(p.sal)}/wk</span>${p.chair?'<br><span class="small"><b class="hl">Department chair</b></span>':''}<div style="margin-top:4px">${p.pers?`<span class="trt">${PERS[p.pers][0]}</span>`:''}${p.ten?'<span class="trt">Tenured</span>':''}${onSab(p)?'<span class="trt">On sabbatical</span>':''}${p.nob?'<span class="trt" style="background:rgba(232,194,106,.2);color:var(--gold3)">Nobel laureate</span>':''}</div></div></div>
  ${p.pers?`<p class="small" style="margin:6px 0 0">${esc(PERS[p.pers][1])}.</p>`:''}
  <h4>Teaching</h4>${onSab(p)?'<p class="small" style="margin:2px 0">Away on sabbatical this term.</p>':cs.length?`<div class="list">${cs.map(c=>`<div class="li" style="cursor:default"><div class="t">${esc(c.n)}<small>${DCODE[p.dept]||''} · ${c.st} student${c.st===1?'':'s'} enrolled</small></div></div>`).join('')}</div>`:'<p class="small" style="margin:2px 0">No classes this term.</p>'}
  <p class="small" style="margin:4px 0 0">${maj.length} ${DEPTS[p.dept].n} major${maj.length===1?'':'s'} on campus. ${p.lv>=4?'A sought-after scholar.':p.lv>=2?'A solid teacher and researcher.':'Still finding their feet.'}${!p.ten&&p.hy!=null?` Tenure review in Year ${Math.max(S.yr+(S.wk>28?1:0),p.hy+4)}.`:''}</p>
@@ -2926,7 +2926,7 @@ function coachOf(id){if(!S.coach)S.coach={};if(S.teams[id]&&!S.coach[id]){S.coac
 const coachBy=cid=>Object.values(S.coach||{}).find(c=>c.id===cid);
 function coachMult(id){const c=S.coach&&S.coach[id];return c?1+.035*(c.lv-1):1}
 function coachPage(c){const sp=SPORTS[c.sport],yrs=Math.max(0,S.yr-c.hy),pct=c.w+c.l+c.d?Math.round((c.w+c.d*.5)/(c.w+c.l+c.d)*100):0;
- const body=`<div class="big"><img src="${portrait(c,1)}" alt=""><div>Head coach · ${esc(sp.n)}<br><span class="small">${staffFrom(c)}</span><br><span class="small">${'★'.repeat(c.lv)}${'☆'.repeat(5-c.lv)} · ${yrs?`${yrs+1} years here`:'First year here'} · ${fmt(c.sal)}/wk</span><div style="margin-top:4px"><span class="trt" title="${esc(COACHSTY[c.sty][1])}">${COACHSTY[c.sty][0]}</span></div></div></div>
+ const body=`<div class="big"><img src="${portrait(c,1)}" alt=""><div>Head coach · ${esc(sp.n)}<br><span class="small">${staffFrom(c)}</span><br><span class="small">${'★'.repeat(c.lv)}${'☆'.repeat(5-c.lv)} · ${yrs?`${yrs+1} years here`:'First year here'} · ${fmt(c.sal)}/wk</span><div style="margin-top:4px"><span class="trt">${COACHSTY[c.sty][0]}</span></div></div></div>
  <p class="small" style="margin:6px 0 0">${esc(COACHSTY[c.sty][1])}. Each coaching star adds about 3.5% to the team rating.</p>
  <h4>Record at ${esc(S.name)}</h4><div class="kpis"><div><small>Wins</small><b>${c.w}</b></div><div><small>Losses</small><b>${c.l}</b></div>${c.d?`<div><small>Draws</small><b>${c.d}</b></div>`:''}<div><small>Win %</small><b>${pct}%</b></div><div><small>Conference titles</small><b>${c.ct}</b></div><div><small>National titles</small><b>${c.nt}</b></div></div>
  ${(c.log||[]).length?`<h4>Career</h4><ul class="log">${c.log.slice().reverse().map(e=>`<li>${esc(e.t)}<small>Year ${e.yr}</small></li>`).join('')}</ul>`:''}`;
@@ -3411,6 +3411,46 @@ function genderFix(){if(!S||!S.stu)return;for(const s of S.stu){if(!s.g)s.g=gOf(
 {const _l=loadState;loadState=function(){const r=_l.apply(this,arguments);try{genderFix()}catch(e){console.error(e)}return r}}
 {const _n=newGame;newGame=function(){const r=_n.apply(this,arguments);try{genderFix()}catch(e){console.error(e)}return r}}
 let stuG='';
+
+/* ===== tappable trait chips: a little popup explaining each one ===== */
+const TDESC={
+ owl:'Up until all hours. Dorms full of night owls keep their lights on long past midnight, and night owls don’t get along well with early risers.',
+ lark:'Up before the sun. Their dorm windows light up at dawn, and early risers rub night owls the wrong way.',
+ book:'Always has a book open. Bookworms bond with other bookworms, and a friend group full of them gets a bookish name.',
+ clown:'Keeps everyone laughing and makes friends about 25% faster. A favourite for the Class Clown yearbook superlative.',
+ amb:'Already planning an empire. Ambitious students are more likely to end up with a rival on their team, club or major.',
+ shy:'Slow to open up: makes friends about 40% more slowly, and two shy students take longer still.',
+ comp:'Hates losing. Two competitive students clash, and they’re more likely to make rivals.',
+ crea:'Doodles on every surface. Creative students click with each other, and a friend group full of them gets an arty name.',
+ chill:'Never once stressed. Gets along easily with other laid-back students.',
+ kind:'Nice to absolutely everyone: gets along better with every student they meet, and is a top pick to be a dorm RA.',
+ lead:'Takes charge of everything. Makes friends about 25% faster and gets a big boost in student-body elections.',
+ drama:'Turns everything into a performance. Two dramatic students clash, they make rivals more easily, and they get a small boost in elections.',
+ world:'Came back from studying abroad with a suitcase of stories and a bump to their social skills. Earned by studying abroad.'};
+const TIPX={
+ 'Founding class':'One of the 48 students who enrolled the year the university opened. Their graduation is a big day for the whole campus.',
+ 'Tenured':'A permanent post: other universities can’t poach them, and they can take sabbaticals.',
+ 'On sabbatical':'Away on research this term. They come back either sharper (a level up) or with a finished book that adds prestige.',
+ 'Nobel laureate':'Won the Nobel Prize while teaching here, a big boost to your reputation and glory.',
+ 'Conference MVP':'Voted the best player in the conference for the season.',
+ 'Rookie of the Year':'The best first-year player in the conference that season.',
+ 'Finals MVP':'The standout player of the conference final.',
+ 'National Finals MVP':'The standout player of the national final.',
+ 'All-Conference':'Named to the season’s All-Conference team, one of the best at their position.',
+ 'Coach of the Year':'Named the conference’s best coach for the season.'};
+function tipFor(label){label=String(label||'').trim();const yr=label.replace(/\s+Y\d+$/,'');
+ for(const k in TRAITS)if(TRAITS[k]===label)return[label,TDESC[k]||'A personality trait.','Students who share a trait get along better.'];
+ for(const k in PERS)if(PERS[k][0]===label)return[label,PERS[k][1]+'.','A professor’s reputation on campus.'];
+ for(const k in COACHSTY)if(COACHSTY[k][0]===label)return[label,COACHSTY[k][1]+'.','This coach’s style.'];
+ if(TIPX[label])return[label,TIPX[label]];if(TIPX[yr])return[label,TIPX[yr]];return null}
+function tipHide(){const t=document.getElementById('tipPop');if(t)t.remove()}
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.trt');const open=document.getElementById('tipPop');
+ if(!c){if(open){tipHide();e.stopPropagation();e.preventDefault()}return}const T=tipFor(c.textContent);if(!T)return;e.stopPropagation();
+ if(open&&open._for===c){tipHide();return}tipHide();
+ const d=document.createElement('div');d.id='tipPop';d._for=c;d.innerHTML=`<b>${esc(T[0])}</b><p>${esc(T[1])}</p>${T[2]?`<p class="tm">${esc(T[2])}</p>`:''}`;document.body.appendChild(d);
+ const r=c.getBoundingClientRect(),W=Math.min(280,innerWidth-16);d.style.width=W+'px';let x=r.left+r.width/2-W/2;x=Math.max(8,Math.min(innerWidth-W-8,x));let y=r.bottom+8;
+ if(y+d.offsetHeight>innerHeight-8)y=r.top-8-d.offsetHeight;d.style.left=x+'px';d.style.top=y+'px';d.classList.add('in')},true);
+addEventListener('scroll',tipHide,true);addEventListener('resize',tipHide);
 
 function uiWeek(){if(sheetTab)renderSheet()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;if(sheetTab===t)closeSheet();else{endMode();openSheet(t)}});
