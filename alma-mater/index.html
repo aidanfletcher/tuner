@@ -3306,7 +3306,7 @@ function flagURL(k){if(FLAGC[k])return FLAGC[k];const W=16,H=10,cv=document.crea
   case'ke':f(0,0,W,3,'#1a1a1a');f(0,3,W,1,Wt);f(0,4,W,2,R);f(0,6,W,1,Wt);f(0,7,W,3,'#1f7a3a');f(7,2,2,6,R);f(7,4,2,2,'#1a1a1a');break;
   case'pe':f(0,0,5,H,R);f(5,0,6,H,Wt);f(11,0,5,H,R);break;
   case'ph':f(0,0,W,5,'#1f3a9a');f(0,5,W,5,R);for(let x=0;x<8;x++){const hh=Math.round(5*(1-x/8));f(x,5-hh,1,hh*2,Wt)}f(2,4,2,2,Y);break;
-  default:f(0,0,W,H,'#888')}
+  default:if(FLAGX[k])FLAGX[k](f,disc);else f(0,0,W,H,'#888')}
  L.strokeStyle='rgba(0,0,0,.55)';L.lineWidth=1;L.strokeRect(.5,.5,W+1,H+1);return FLAGC[k]=cv.toDataURL()}
 const flagOf=ht=>{if(!ht)return'';const k=cnOf(ht);return`<img class="flag" src="${flagURL(k)}" alt="${CNAME[k]}" title="${CNAME[k]}">`};
 const intl=s=>cnOf(s.ht)!==homeC();
@@ -3335,6 +3335,57 @@ function rosterHTML(){const by=new Map(S.stu.map(s=>[s.id,s]));let L=S.stu.filte
   (n?`<div class="list">${sorted.slice(0,80).map(s=>`<div class="li" data-a="stu" data-id="${s.id}"><img class="pt" src="${portrait(s)}" alt=""><div class="t">${esc(dispName(s))}${s.why?' '+ic('star','sm'):''}<small>${sub(s)}</small></div><div class="v">${val(s)}</div></div>`).join('')}</div>${n>80?`<p class="note">Showing 80 of ${n}.</p>`:''}`:'<p class="note">No students match.</p>')}
 {const st=document.createElement('style');st.textContent=`img.flag,.big img.flag,#mbox img.flag{width:18px!important;height:12px!important;min-width:0!important;image-rendering:pixelated;vertical-align:-1px;margin:0 0 0 5px!important;padding:0!important;border:0!important;border-radius:1px!important;box-shadow:none!important;background:none!important;display:inline-block!important;flex:none!important}.li.cpl .pt+.pt{margin-left:-14px;box-shadow:0 0 0 2px var(--felt,#173a2a)}.li.cpl .pt{cursor:pointer}
 .idg.cn .ido img{width:36px;height:24px;image-rendering:pixelated}`;document.head.appendChild(st)}
+
+/* ===== more countries for international students ===== */
+Object.assign(NAMES,{
+ 'Mexico City':[['Sofía','Emiliano','Regina','Leonardo','Fernanda','Iker','Valeria','Alejandro','Renata','Rodrigo','Itzel','Mauricio','Paola'],['Hernández','López','Martínez','González','Ramírez','Sánchez','Morales','Jiménez','Vargas','Castillo','Ortega','Mendoza']],
+ 'São Paulo':[['Gabriela','Thiago','Larissa','Pedro','Isabela','Felipe','Júlia','Gustavo','Vinícius','Letícia','Caio','Bruna'],['Oliveira','Souza','Pereira','Carvalho','Almeida','Ribeiro','Barbosa','Rocha','Nascimento','Araújo','Moreira','Teixeira']],
+ 'Buenos Aires':[['Agustín','Martina','Facundo','Florencia','Tomás','Milagros','Nicolás','Agustina','Lautaro','Candela','Franco','Delfina'],['Fernández','Rodríguez','Gómez','Díaz','Romero','Álvarez','Benítez','Acosta','Medina','Herrera','Sosa','Ruiz']],
+ 'Bogotá':[['Andrés','Manuela','Simón','Isabella','Esteban','Salomé','Camilo','Laura','Julián','Natalia','Sergio','Valentina'],['Restrepo','Cárdenas','Moreno','Rojas','Pardo','Arango','Ospina','Vélez','Mejía','Castaño','Salazar','Duarte']],
+ Berlin:[['Lukas','Hannah','Felix','Lena','Jonas','Marie','Paul','Mila','Leon','Emilia','Moritz','Greta'],['Müller','Schmidt','Schneider','Fischer','Weber','Becker','Hoffmann','Wagner','Schulz','Koch','Richter','Wolf']],
+ Paris:[['Louis','Manon','Hugo','Camille','Jules','Chloé','Arthur','Inès','Théo','Léonie','Raphaël','Margaux'],['Martin','Bernard','Dubois','Robert','Petit','Durand','Leroy','Moreau','Laurent','Girard','Fontaine','Lefèvre']],
+ Rome:[['Francesco','Giulia','Alessandro','Sofia','Lorenzo','Aurora','Matteo','Chiara','Riccardo','Bianca','Edoardo','Ginevra'],['Rossi','Russo','Ferrari','Esposito','Bianchi','Romano','Colombo','Ricci','Marino','Greco','Bruno','Conti']],
+ Madrid:[['Pablo','Carmen','Álvaro','Paula','Javier','Elena','Adrián','Alba','Marcos','Noa','Héctor','Irene'],['Navarro','Serrano','Molina','Delgado','Ortiz','Rubio','Marín','Iglesias','Garrido','Santana','Prieto','Calvo']],
+ Stockholm:[['Elsa','Oscar','Astrid','William','Alice','Freja','Axel','Saga','Elias','Wilma','Viktor','Ebba'],['Andersson','Johansson','Karlsson','Nilsson','Eriksson','Larsson','Olsson','Persson','Svensson','Lindqvist','Berg','Lund']],
+ Warsaw:[['Zofia','Jakub','Maja','Kacper','Zuzanna','Szymon','Hanna','Filip','Julia','Antoni','Oliwia','Wojciech'],['Nowak','Wójcik','Woźniak','Mazur','Krawczyk','Kaczmarek','Zając','Król','Wieczorek','Pawlak','Walczak','Sikora']],
+ Kyiv:[['Oleksandr','Daryna','Andriy','Sofiia','Maksym','Anastasiia','Bohdan','Yana','Dmytro','Viktoriia','Taras','Iryna'],['Shevchenko','Bondarenko','Kovalenko','Tkachenko','Kravchenko','Boyko','Melnyk','Lysenko','Marchenko','Savchenko','Rudenko','Moroz']],
+ Cairo:[['Omar','Nour','Youssef','Mariam','Ahmed','Salma','Karim','Farida','Mostafa','Habiba','Hassan','Laila'],['Mahmoud','Ibrahim','El-Sayed','Abdelrahman','Fahmy','Soliman','Mansour','Naguib','Saleh','Gamal','Hamdy','Zaki']],
+ Istanbul:[['Emir','Zeynep','Mehmet','Elif','Yusuf','Defne','Kerem','Ecem','Arda','Ayşe','Burak','Selin'],['Yılmaz','Kaya','Demir','Şahin','Çelik','Yıldız','Aydın','Öztürk','Arslan','Doğan','Koç','Kurt']],
+ Accra:[['Kwame','Ama','Kofi','Akosua','Kwabena','Efua','Yaw','Abena','Kojo','Adwoa','Kwesi','Esi'],['Mensah','Boateng','Owusu','Asante','Osei','Agyeman','Addo','Ofori','Appiah','Darko','Antwi','Amoah']],
+ 'Cape Town':[['Thabo','Lerato','Sipho','Naledi','Johan','Anika','Lwazi','Zanele','Pieter','Thandiwe','Bongani','Lindiwe'],['Nkosi','Dlamini','Venter','Botha','Ndlovu','Khumalo','Pretorius','Mokoena','Naidoo','Jacobs','Mahlangu','Steyn']],
+ Beijing:[['Wei','Xinyi','Hao','Yuxin','Jun','Meiling','Zihan','Ruoxi','Yichen','Jiayi','Haoran','Xiaoyu'],['Wang','Li','Zhang','Liu','Chen','Yang','Zhao','Huang','Zhou','Wu','Xu','Sun']],
+ Hanoi:[['Minh','Linh','Anh','Trang','Duc','Huong','Quang','Thao','Tuan','Mai','Khoa','Ngoc'],['Nguyen','Tran','Le','Pham','Hoang','Vu','Dang','Bui','Do','Ho','Ngo','Duong']],
+ Jakarta:[['Rizky','Putri','Adi','Ayu','Bagus','Dewi','Fajar','Sari','Arif','Intan','Dimas','Nadia'],['Pratama','Saputra','Wijaya','Santoso','Hidayat','Kusuma','Setiawan','Nugroho','Halim','Siregar','Gunawan','Lestari']],
+ Bangkok:[['Somchai','Ploy','Nattapong','Mali','Krit','Pim','Thanawat','Kanya','Arthit','Nok','Chaiwat','Siriporn'],['Saetang','Chaiyaporn','Srisuk','Wongsakul','Rattanakorn','Boonmee','Thongchai','Kaewmanee','Phromma','Suwannarat','Jaidee','Sukprasert']],
+ London:[['Oliver','Amelia','George','Harry','Poppy','Alfie','Freya','Imogen','Evie','Rory','Zara','Tobias'],['Smith','Jones','Taylor','Wilson','Evans','Roberts','Wright','Hughes','Khan','Edwards','Ali','Green']],
+ Sydney:[['Matilda','Lachlan','Sienna','Cooper','Indi','Riley','Mackenzie','Hamish','Tahlia','Bailey','Jasmine','Darcy'],['Kelly','Murray','Ryan','Clarke','Mitchell','Thompson','Morgan','Fraser','Doyle','Hart','Burke','Tran']],
+ Auckland:[['Aroha','Nikau','Mere','Tane','Kiri','Wiremu','Ngaio','Ari','Manaia','Hemi','Anahera','Tama'],['Ngata','Parata','Tipene','Harris','Tapsell','Paora','Campbell','Reid','Waititi','Henare','Rāwiri','Stewart']],
+ Chicago:[['Madison','Tyler','Brooklyn','Jaden','Aaliyah','Mason','Kayla','DeShawn','Brianna','Carter','Destiny','Marcus'],['Johnson','Williams','Davis','Miller','Anderson','Jackson','Robinson','Lewis','Young','Allen','Washington','Kowalczyk']]});
+TOWNS.push(...['Mexico City','São Paulo','Buenos Aires','Bogotá','Berlin','Paris','Rome','Madrid','Stockholm','Warsaw','Kyiv','Cairo','Istanbul','Accra','Cape Town','Beijing','Hanoi','Jakarta','Bangkok','London','Sydney','Auckland','Chicago']);
+Object.assign(SHORT,{Alejandro:'Alex',Emiliano:'Emi',Fernanda:'Fer',Mauricio:'Mau',Gabriela:'Gabi',Isabela:'Bela',Gustavo:'Guga',Vinícius:'Vini',Agustín:'Agus',Florencia:'Flor',Milagros:'Mili',Facundo:'Facu','Simón':'JP',Isabella:'Isa',Alessandro:'Ale',Francesco:'Cesco',Riccardo:'Ricky',Javier:'Javi',Wojciech:'Wojtek',Oleksandr:'Sasha',Anastasiia:'Nastia',Viktoriia:'Vika',Abdelrahman:'Abdo',Mostafa:'Moss',Kwabena:'Kobby',Thandiwe:'Thandi',Bongani:'Bongi',Nattapong:'Nat',Thanawat:'Tan',Mackenzie:'Kenzie',Lachlan:'Lachie',Anahera:'Ana'});
+Object.assign(TCN,{'Mexico City':'mx','São Paulo':'br','Buenos Aires':'ar','Bogotá':'co',Berlin:'de',Paris:'fr',Rome:'it',Madrid:'es',Stockholm:'se',Warsaw:'pl',Kyiv:'ua',Cairo:'eg',Istanbul:'tr',Accra:'gh','Cape Town':'za',Beijing:'cn',Hanoi:'vn',Jakarta:'id',Bangkok:'th',London:'gb',Sydney:'au',Auckland:'nz',Chicago:'us'});
+Object.assign(CNAME,{mx:'Mexico',br:'Brazil',ar:'Argentina',co:'Colombia',de:'Germany',fr:'France',it:'Italy',es:'Spain',se:'Sweden',pl:'Poland',ua:'Ukraine',eg:'Egypt',tr:'Türkiye',gh:'Ghana',za:'South Africa',cn:'China',vn:'Vietnam',id:'Indonesia',th:'Thailand'});
+Object.assign(CITIES,{'Bogotá':[-74,5],'Rome':[12,42],'Madrid':[-4,40],'Stockholm':[18,59],'Warsaw':[21,52],'Kyiv':[31,50],'Istanbul':[29,41],'Accra':[0,6],'Beijing':[116,40],'Hanoi':[106,21],'Jakarta':[107,-6],'Bangkok':[101,14],'Auckland':[175,-37],'Vienna':[16,48],'Nashville':[-87,36],'Boston':[-71,42],'Athens':[24,38]});
+const FLAGX={
+ mx:(f,d)=>{f(0,0,5,10,'#1f7a4a');f(5,0,6,10,'#f4f1ea');f(11,0,5,10,'#c8283a');f(7,4,2,2,'#8a5a2a')},
+ br:(f,d)=>{f(0,0,16,10,'#1f8a4a');for(let y=0;y<10;y++){const hw=Math.round(7*(1-Math.abs(y+.5-5)/5));f(8-hw,y,hw*2,1,'#f0c830')}d(8,5,2.4,'#1f3a8a')},
+ ar:(f,d)=>{f(0,0,16,3,'#74b4e4');f(0,3,16,4,'#f4f1ea');f(0,7,16,3,'#74b4e4');d(8,5,1.4,'#e8b030')},
+ co:(f,d)=>{f(0,0,16,5,'#f0c830');f(0,5,16,3,'#1f3a8a');f(0,8,16,2,'#c8283a')},
+ de:(f,d)=>{f(0,0,16,3,'#1a1a1a');f(0,3,16,4,'#d0282a');f(0,7,16,3,'#f0c030')},
+ fr:(f,d)=>{f(0,0,5,10,'#1f3a8a');f(5,0,6,10,'#f4f1ea');f(11,0,5,10,'#c8283a')},
+ it:(f,d)=>{f(0,0,5,10,'#1f8a4a');f(5,0,6,10,'#f4f1ea');f(11,0,5,10,'#c8283a')},
+ es:(f,d)=>{f(0,0,16,10,'#c8283a');f(0,3,16,4,'#f0c030');f(3,4,2,2,'#a8282a')},
+ se:(f,d)=>{f(0,0,16,10,'#1f5aa0');f(5,0,2,10,'#f0c830');f(0,4,16,2,'#f0c830')},
+ pl:(f,d)=>{f(0,0,16,5,'#f4f1ea');f(0,5,16,5,'#d0283a')},
+ ua:(f,d)=>{f(0,0,16,5,'#1f5ab0');f(0,5,16,5,'#f0c830')},
+ eg:(f,d)=>{f(0,0,16,3,'#c8283a');f(0,3,16,4,'#f4f1ea');f(0,7,16,3,'#1a1a1a');f(7,4,2,2,'#c8a030')},
+ tr:(f,d)=>{f(0,0,16,10,'#d0283a');d(5.6,5,3,'#f4f1ea');d(6.8,5,2.4,'#d0283a');f(9,4,1,3,'#f4f1ea');f(8,5,3,1,'#f4f1ea')},
+ gh:(f,d)=>{f(0,0,16,3,'#c8283a');f(0,3,16,4,'#f0c030');f(0,7,16,3,'#1f7a4a');f(7,4,2,2,'#1a1a1a');f(7,3,2,1,'#1a1a1a')},
+ za:(f,d)=>{for(let y=0;y<10;y++)for(let x=0;x<16;x++){const yc=Math.abs(y+.5-5),c=Math.max(0,5*(1-x/6.5)),dd=Math.abs(yc-c);let col=y<5?'#d0283a':'#1f3a8a';if(yc<c-1.2)col=yc>c-2.2?'#f0c030':'#1a1a1a';else if(dd<1.05)col='#1f7a4a';else if(dd<1.7)col='#f4f1ea';f(x,y,1,1,col)}},
+ cn:(f,d)=>{f(0,0,16,10,'#d0283a');f(2,1,2,4,'#f0d030');f(1,2,4,2,'#f0d030');f(5,1,1,1,'#f0d030');f(6,2,1,1,'#f0d030');f(6,4,1,1,'#f0d030');f(5,5,1,1,'#f0d030')},
+ vn:(f,d)=>{f(0,0,16,10,'#d0283a');f(7,2,2,1,'#f0d030');f(5,4,6,1,'#f0d030');f(6,3,4,3,'#f0d030');f(6,6,1,1,'#f0d030');f(9,6,1,1,'#f0d030')},
+ id:(f,d)=>{f(0,0,16,5,'#d0283a');f(0,5,16,5,'#f4f1ea')},
+ th:(f,d)=>{f(0,0,16,10,'#d0283a');f(0,2,16,6,'#f4f1ea');f(0,3,16,4,'#1f2a6a')}};
 
 function uiWeek(){if(sheetTab)renderSheet()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;if(sheetTab===t)closeSheet();else{endMode();openSheet(t)}});
