@@ -406,7 +406,7 @@ function devNick(s,by){if(s.nick||s.fr.length<2||s.sw<6||rnd()>.007)return;const
  const used=new Set(S.stu.map(x=>x.nick).filter(Boolean));const ok=opt.filter(o=>!used.has(o[0]));if(!ok.length)return;const o=wpick(ok,x=>x[2]);s.nick=o[0];s.nkw=o[1];s.nkb=f?f.id:0;s.nky=S.yr;slog(s,`Became known as “${s.nick}”.`);if(rnd()<.25)news(`${s.n} is now known around campus as “${s.nick}”.`,'heart')}
 function slog(s,t){if(!s)return;if(!s.log)s.log=[];s.log.push({t,d:`${phase(S.wk).n} · Y${S.yr}`});if(s.log.length>24)s.log.splice(1,1);if(s.fav)toast(`★ ${callName(s)}: ${t}`,'heart')}
 const mini=s=>({id:s.id,n:s.n,sk:s.sk,hs:s.hs,hc:s.hc,sc:s.sc,m:s.m,ht:s.ht,ln:s.ln,cls:S.yr});
-function ensureSoc(s){if(!s.tr){const k=Object.keys(TRAITS);const a=pick(k);let b=pick(k);while(b===a)b=pick(k);s.tr=[a,b]}if(!s.ht)s.ht=rollTown();if(!s.fr)s.fr=[];if(s.bf===undefined){s.bf=0;s.pt=0;s.rv=0;s.cq=0;s.hb=0}}
+function ensureSoc(s){if(!s.tr){const k=TROLL();const a=pick(k);let b=pick(k);while(b===a)b=pick(k);s.tr=[a,b]}if(!s.ht)s.ht=rollTown();if(!s.fr)s.fr=[];if(s.bf===undefined){s.bf=0;s.pt=0;s.rv=0;s.cq=0;s.hb=0}}
 const hasT=(s,t)=>s.tr.includes(t);
 function compat(a,b){let c=0;for(const t of a.tr)if(b.tr.includes(t))c+=1;if(a.m===b.m)c+=.4;if(a.yr===b.yr)c+=.3;if(Math.abs(a.so-b.so)<20)c+=.3;if(hasT(a,'comp')&&hasT(b,'comp'))c-=1.2;if(hasT(a,'drama')&&hasT(b,'drama'))c-=.8;if(hasT(a,'owl')&&hasT(b,'lark')||hasT(a,'lark')&&hasT(b,'owl'))c-=.6;if(hasT(a,'kind')||hasT(b,'kind'))c+=.3;return c}
 function socialTick(quiet){const L=S.stu;if(L.length<2)return;const by=new Map(L.map(s=>[s.id,s]));
@@ -415,14 +415,14 @@ function socialTick(quiet){const L=S.stu;if(L.length<2)return;const by=new Map(L
  for(let t=0;t<tries;t++){const a=pick(L),r=rnd();let pool;
   if(r<.2&&a.team)pool=L.filter(s=>s.team===a.team);else if(r<.4&&a.club)pool=L.filter(s=>s.club===a.club);else if(r<.5&&a.rm&&by.get(a.rm))pool=[by.get(a.rm)];else if(r<.62&&a.fr.length)pool=by.get(pick(a.fr)).fr.map(i=>by.get(i)).filter(Boolean);else if(r<.82)pool=L.filter(s=>s.m===a.m||s.yr===a.yr);else pool=L;
   const b=pool.length?pick(pool):null;if(!b||b===a)continue;const c=compat(a,b),fr=a.fr.includes(b.id);
-  if(!fr){const shy=(hasT(a,'shy')?.6:1)*(hasT(b,'shy')?.6:1),warm=(hasT(a,'lead')||hasT(a,'clown')?1.25:1);
+  if(!fr){const shy=(hasT(a,'shy')?.6:1)*(hasT(b,'shy')?.6:1),warm=(hasT(a,'lead')||hasT(a,'clown')?1.25:1)*(hasT(a,'party')?1.3:1)*(hasT(a,'prank')?1.15:1);
    if(a.rv!==b.id&&a.fr.length<6&&b.fr.length<6&&rnd()<clamp(.22+c*.14,.04,.7)*(.45+(a.so+b.so)/200)*shy*warm){a.fr.push(b.id);b.fr.push(a.id)}
-   else if(!a.rv&&!b.rv&&c<.6&&(a.team&&a.team===b.team||a.club&&a.club===b.club||a.m===b.m)&&rnd()<((hasT(a,'comp')||hasT(a,'amb')||hasT(a,'drama'))?.06:.01)){a.rv=b.id;b.rv=a.id;if(!quiet){slog(a,`Became bitter rivals with ${b.n}.`);slog(b,`Became bitter rivals with ${a.n}.`)}if(!quiet&&rnd()<.3)news(`${a.n} and ${b.n} are now bitter rivals.`,'x')}}
+   else if(!a.rv&&!b.rv&&c<.6&&(a.team&&a.team===b.team||a.club&&a.club===b.club||a.m===b.m)&&rnd()<((hasT(a,'comp')||hasT(a,'amb')||hasT(a,'drama')||hasT(a,'prank'))?.06:.01)){a.rv=b.id;b.rv=a.id;if(!quiet){slog(a,`Became bitter rivals with ${b.n}.`);slog(b,`Became bitter rivals with ${a.n}.`)}if(!quiet&&rnd()<.3)news(`${a.n} and ${b.n} are now bitter rivals.`,'x')}}
   else{
    if(a.pt===b.id){if(rnd()<.025-(c>1?.01:0)){a.pt=b.pt=0;a.hb=b.hb=5;if(rnd()<.5){a.fr=a.fr.filter(i=>i!==b.id);b.fr=b.fr.filter(i=>i!==a.id);if(a.bf===b.id){a.bf=b.bf=0}}if(!quiet){slog(a,`Broke up with ${b.n}.`);slog(b,`Broke up with ${a.n}.`);news(`${a.n} and ${b.n} broke up. The whole dorm heard.`,'heart')}}}
-   else if(!a.pt&&!b.pt&&!a.hb&&!b.hb&&rnd()<.035*(a.so+b.so)/110*(c>0?1:.4)){a.pt=b.id;b.pt=a.id;if(!quiet){slog(a,`Started dating ${b.n}.`);slog(b,`Started dating ${a.n}.`)}if(!quiet&&rnd()<.5)news(`${a.n} and ${b.n} are officially dating.`,'heart')}
+   else if(!a.pt&&!b.pt&&!a.hb&&!b.hb&&rnd()<.035*(a.so+b.so)/110*(c>0?1:.4)*(hasT(a,'rom')||hasT(b,'rom')?2:1)){a.pt=b.id;b.pt=a.id;if(!quiet){slog(a,`Started dating ${b.n}.`);slog(b,`Started dating ${a.n}.`)}if(!quiet&&rnd()<.5)news(`${a.n} and ${b.n} are officially dating.`,'heart')}
    else if(!a.bf&&!b.bf&&rnd()<.08+Math.max(0,c)*.05){a.bf=b.id;b.bf=a.id;if(!quiet){slog(a,`Became best friends with ${b.n}.`);slog(b,`Became best friends with ${a.n}.`)}}
-   else if(a.bf!==b.id&&rnd()<.012){a.fr=a.fr.filter(i=>i!==b.id);b.fr=b.fr.filter(i=>i!==a.id)}}
+   else if(a.bf!==b.id&&!hasT(a,'loyal')&&!hasT(b,'loyal')&&rnd()<.012){a.fr=a.fr.filter(i=>i!==b.id);b.fr=b.fr.filter(i=>i!==a.id)}}
   if(a.rv&&rnd()<.01){const x=by.get(a.rv);if(x){x.rv=0}a.rv=0}}
  for(const s of L)devNick(s,by);
  formCliques(by)}
@@ -555,7 +555,7 @@ function weekTick(){
  const gone=[],lpm=buffLP();
  for(const s of S.stu){const tg=happyTarget(s,C);s.h+=(tg-s.h)*(ph.sem?.25:.35);
   if(ph.sem){s.sw=(s.sw||0)+1;s.dv=(s.dv||0)+devRate(s,C)}
-  if(ph.sem)s.lp+=(C.q[s.m]??.2)*(.55+s.sm/110)*(.75+rnd()*.5)*(.75+.25*s.h/100)*(s.team?.96:1)*(s.rv?1.04:1)*(s.pt?.98:1)*lpm;
+  if(ph.sem)s.lp+=(C.q[s.m]??.2)*(.55+s.sm/110)*(.75+rnd()*.5)*(.75+.25*s.h/100)*(s.team?.96:1)*(s.rv?1.04:1)*(s.pt?.98:1)*trLP(s)*lpm;
   if(s.h<22&&rnd()<.04)gone.push(s)}
  if(gone.length){for(const s of gone)if(s.fav)toast(`★ ${callName(s)} dropped out.`,'heart');removeStu(gone);news(gone.length===1?`${gone[0].n} dropped out, unhappy with campus life.`:`${gone.length} unhappy students dropped out.`,'heart')}
 
@@ -682,7 +682,7 @@ function sgDem(){const R=C||stats(),n=S.stu.length;return{
  study:{n:'Better study spaces',d:'Build or expand a library',st:()=>(C||stats()).study,ok:(b,v)=>v>b},
  concert:{n:'A spring concert',d:'Fund it from the Office ($3,000)',st:()=>S.sg&&S.sg.paid?1:0,ok:(b,v)=>v>0}}}
 const SGC=sgDem;
-function sgElect(){if(S.stu.length<20)return;const pool=S.stu.filter(s=>s.yr>=2&&s.yr<=4);if(!pool.length)return;const w=pool.map(s=>[s,s.so+(hasT(s,'lead')?40:0)+(hasT(s,'drama')?10:0)+s.fr.length*4+rnd()*30]).sort((a,b)=>b[1]-a[1]),p=w[0][0];
+function sgElect(){if(S.stu.length<20)return;const pool=S.stu.filter(s=>s.yr>=2&&s.yr<=4);if(!pool.length)return;const w=pool.map(s=>[s,s.so+(hasT(s,'lead')?40:0)+(hasT(s,'activ')?25:0)+(hasT(s,'drama')?10:0)+s.fr.length*4+rnd()*30]).sort((a,b)=>b[1]-a[1]),p=w[0][0];
  const D=SGC(),keys=shuffle(Object.keys(D).filter(k=>!(k==='team'&&!Object.keys(SPORTS).some(id=>!S.teams[id]&&(C||stats()).has[SPORTS[id].fac])))).slice(0,2);
  S.sg={id:p.id,n:p.n,yr:S.yr,dem:keys.map(k=>({k,b:D[k].st()})),paid:0,done:0};slog(p,'Elected student body president!');
  modal({title:'Student Elections',body:`<p class="big"><img src="${portrait(p)}" alt=""><span><b class="hl">${esc(dispName(p))}</b> (${yrName(p.yr)}, ${DEPTS[p.m].n}) won the student body presidency.</span></p><p>Their platform:</p><ul class="log">${keys.map(k=>`<li>${D[k].n}<small>${D[k].d}</small></li>`).join('')}</ul><p class="small">Deliver by the end of spring and campus will love you. Ignore them and expect protests.</p>`,choices:[{t:'Congratulations',cls:'gold'}]})}
@@ -3451,6 +3451,61 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
  const r=c.getBoundingClientRect(),W=Math.min(280,innerWidth-16);d.style.width=W+'px';let x=r.left+r.width/2-W/2;x=Math.max(8,Math.min(innerWidth-W-8,x));let y=r.bottom+8;
  if(y+d.offsetHeight>innerHeight-8)y=r.top-8-d.offsetHeight;d.style.left=x+'px';d.style.top=y+'px';d.classList.add('in')},true);
 addEventListener('scroll',tipHide,true);addEventListener('resize',tipHide);
+
+/* ===== more student traits ===== */
+Object.assign(TRAITS,{gym:'Gym rat',foodie:'Foodie',nature:'Nature lover',hsick:'Homesick',party:'Party animal',perf:'Perfectionist',curious:'Curious',rom:'Hopeless romantic',loyal:'Loyal',optim:'Optimist',gamer:'Gamer',music:'Music lover',activ:'Activist',prank:'Prankster'});
+const TROLL=()=>Object.keys(TRAITS).filter(k=>k!=='world');
+Object.assign(TDESC,{
+ gym:'Lives at the gym and slowly gets more athletic every semester. Happier once you’ve built a Gymnasium.',
+ foodie:'Plans the whole day around meals. Much happier with a dining hall seat, and much grumpier without one.',
+ nature:'Happiest outside. Gets a bigger boost from parks, gardens and green space than anyone else.',
+ hsick:'Misses home. Unhappy in their first year, a little better in their second, and over it after that.',
+ party:'Knows everyone and makes friends about 30% faster, but their grades slip a little. Loves a fun campus.',
+ perf:'Grades a little higher than they should be, at a cost: always a bit stressed, and miserable during finals week.',
+ curious:'Sits in on classes outside their major. Grows toward their potential faster and learns a little more.',
+ rom:'Twice as likely to start dating. Over the moon while in love, and takes breakups harder.',
+ loyal:'Once you’re their friend, you’re their friend for life: their friendships never drift apart.',
+ optim:'Sees the bright side of everything: noticeably happier, whatever’s going on.',
+ gamer:'Up late in a raid. Happier with a Student Union to hang out in; grades slip a touch.',
+ music:'Always has headphones in. Happier with a Conservatory or an outdoor stage on campus, and grumpy without.',
+ activ:'Has a petition for everything. Gets a big boost in student-body elections.',
+ prank:'Nobody can prove it was them. Makes friends faster, but more likely to make a rival or two.'});
+Object.assign(NICKT,{gym:['Biceps','Reps'],foodie:['Snacks','Chef'],nature:['Sprout','Willow'],party:['DJ','Wildcard'],perf:['Gold Star','Precise'],curious:['Questions','Why'],rom:['Casanova','Cupid'],loyal:['Rock','Ride-or-die'],optim:['Sunbeam','Smiles'],gamer:['Pixel','Player One'],music:['Tunes','Encore'],activ:['Rally','Megaphone'],prank:['Trickster','Gremlin']});
+Object.assign(NICKWHY,{gym:'for never missing leg day',foodie:'for knowing every menu by heart',nature:'for studying in a tree',party:'for running every party on campus',perf:'for redoing assignments that were already perfect',curious:'for asking every professor one more question',rom:'for falling in love about weekly',loyal:'for always, always showing up',optim:'for finding the bright side of a fire drill',gamer:'for a legendary all-night raid',music:'for never taking their headphones off',activ:'for starting a petition about petitions',prank:'for the Great Rubber Duck Incident'});
+Object.assign(CQN,{gym:['The Iron Club','The Protein Shakers'],foodie:['The Brunch Bunch','The Snack Pack'],nature:['The Treehuggers','The Trail Crew'],party:['The Party Wing','The Night Shift'],gamer:['The LAN Party','The Respawn Crew'],music:['The Mixtape','The Front Row'],activ:['The Picket Line','The Changemakers'],prank:['The Mischief Makers','The Gremlins']});
+const FINW=[13,14,31,32];
+function trHappy(s){if(!s.tr)return 0;const R=C||stats();let h=0;
+ if(hasT(s,'gym'))h+=R.has.gym?3:-2;
+ if(hasT(s,'foodie'))h+=s.fd?4:-6;
+ if(hasT(s,'nature'))h+=Math.min(8,(R.park||0)*.2)-2;
+ if(hasT(s,'hsick'))h+=s.yr<=1?-7:s.yr===2?-3:0;
+ if(hasT(s,'party'))h+=Math.min(5,(R.fun||0)*.2);
+ if(hasT(s,'perf'))h+=FINW.includes(S.wk)?-9:-3;
+ if(hasT(s,'rom'))h+=(s.pt?4:0)+(s.hb>0?-5:0);
+ if(hasT(s,'optim'))h+=6;
+ if(hasT(s,'gamer'))h+=R.has.union?3:0;
+ if(hasT(s,'music'))h+=(R.has.conserv||R.has.stage)?4:-1;
+ return h}
+function trLP(s){if(!s.tr)return 1;let m=1;if(hasT(s,'perf'))m*=1.07;if(hasT(s,'party'))m*=.94;if(hasT(s,'curious'))m*=1.03;if(hasT(s,'gamer'))m*=.97;return m}
+{const _x=xHappy;xHappy=function(s){return _x.apply(this,arguments)+trHappy(s)}}
+{const _d=devRate;devRate=function(s,R){let v=_d.apply(this,arguments);if(s.tr){if(hasT(s,'curious'))v+=.06;if(hasT(s,'gym')&&s.team)v+=.02}return Math.min(1.2,v)}}
+XWEEK.push(w=>{if(!phase(w).sem)return;for(const s of S.stu)if(s.tr&&hasT(s,'gym'))s.at=Math.min(99,s.at+.35)});
+{const _t=thoughts;thoughts=function(s){let r=_t.apply(this,arguments);if(!s.tr||hash(s.id,S.wk,41)<.35)return r;const R=C||stats(),bf=s.bf&&S.stu.find(x=>x.id===s.bf);const L=[];
+ if(hasT(s,'gym'))L.push(R.has.gym?['Leg day. Every day is leg day.','good']:['Where am I supposed to lift around here?','bad']);
+ if(hasT(s,'foodie'))L.push(s.fd?['The dining hall did tacos today. I could cry.','good']:['I’d do anything for a real meal.','bad']);
+ if(hasT(s,'nature'))L.push((R.park||0)>12?['Found a new favourite tree today.','good']:['This campus needs more green.','bad']);
+ if(hasT(s,'hsick')&&s.yr<=2)L.push(['I miss home. I call my family every night.','bad']);
+ if(hasT(s,'party'))L.push(['Who’s throwing the party this weekend?','']);
+ if(hasT(s,'perf'))L.push(FINW.includes(S.wk)?['One more practice exam. Then sleep. Maybe.','bad']:['An A-minus? I guess I’ll live.','']);
+ if(hasT(s,'rom')&&!s.pt)L.push(['Maybe this is the semester I meet someone.','']);
+ if(hasT(s,'optim'))L.push(['Honestly? Every day here is a good day.','good']);
+ if(hasT(s,'gamer'))L.push(['Up till 3 a.m. on a raid. Worth it.','']);
+ if(hasT(s,'music'))L.push(R.has.conserv||R.has.stage?['Caught a recital tonight. Wow.','good']:['This place really needs a concert hall.','bad']);
+ if(hasT(s,'activ'))L.push(['My petition’s at 200 signatures. Change is coming.','']);
+ if(hasT(s,'loyal')&&bf)L.push([`I’d do anything for ${callName(bf)}.`,'good']);
+ if(hasT(s,'prank'))L.push(['Nobody can prove it was me.','']);
+ if(hasT(s,'curious'))L.push(['Sat in on a class outside my major. Again.','good']);
+ if(!L.length)return r;r=r.slice();r.splice(1,0,L[Math.floor(hash(s.id,S.yr,43)*L.length)]);return r.slice(0,2)}}
 
 function uiWeek(){if(sheetTab)renderSheet()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;if(sheetTab===t)closeSheet();else{endMode();openSheet(t)}});
