@@ -1485,8 +1485,8 @@ function walkSheet(sk,hc,sc,pt,lh){const key=sk+hc+sc+pt+lh;let c=WSHEET.get(key
  pb.outline('#1a1220');
  for(let f=0;f<4;f++)for(let y=0;y<WCH;y++)for(let x=0;x<WCW;x++)pb.d[(3*WCH+y)*pb.w+f*WCW+x]=pb.d[(2*WCH+y)*pb.w+f*WCW+(WCW-1-x)];
  c=pb.cv();WSHEET.set(key,c);return c}
-function updWalkers(dt){const mult=Math.min(2,Math.max(1,S.speed||1));
- for(let k=WK.length-1;k>=0;k--){const a=WK[k];a.age+=dt;if(a.sitting){a.sit-=dt*Math.max(1,S.speed||1);if(a.swim){const w=a.swim;w.x+=w.vx*dt*mult;if(w.x<w.x0){w.x=w.x0;w.vx=Math.abs(w.vx)}if(w.x>w.x1){w.x=w.x1;w.vx=-Math.abs(w.vx)}a.x=w.x;a.y=w.y;a.dir=w.vx>0?2:3}if(a.sit<=0)WK.splice(k,1);continue}const v=a.sp*mult*(a.slow?.3:1)*(S.wx==='storm'?1.7:1)*dt;a.slow=0;a.f+=v/16;a.dist+=v;
+function updWalkers(dt){const mult=Math.min(2,Math.max(1.5,S.speed||1));
+ for(let k=WK.length-1;k>=0;k--){const a=WK[k];a.age+=dt;if(a.sitting){a.sit-=dt*Math.max(1,S.speed||1)*60/DAY_SEC;if(a.swim){const w=a.swim;w.x+=w.vx*dt*mult;if(w.x<w.x0){w.x=w.x0;w.vx=Math.abs(w.vx)}if(w.x>w.x1){w.x=w.x1;w.vx=-Math.abs(w.vx)}a.x=w.x;a.y=w.y;a.dir=w.vx>0?2:3}if(a.sit<=0)WK.splice(k,1);continue}const v=a.sp*mult*(a.slow?.3:1)*(S.wx==='storm'?1.7:1)*dt;a.slow=0;a.f+=v/16;a.dist+=v;
   while(a.f>=1){a.f-=1;a.i++}
   if(a.i>=a.p.length-1){if(a.sit>0){a.sitting=1;a.dir=0;a.left=1;if(a.swim){a.x=a.swim.x;a.y=a.swim.y}continue}WK.splice(k,1);continue}
   const c0=a.p[a.i],c1=a.p[a.i+1],cx=(c0%MW)*16+8,cy=((c0/MW)|0)*16+10,tx=(c1%MW)*16+8,ty=((c1/MW)|0)*16+10,f=a.f;
@@ -1540,9 +1540,9 @@ function winLit(o,i,h){if(o.bt)return false;const hi=S.wk*24+Math.floor(h);const
  return r<p}
 function homeGame(){const ph=phase(S.wk);if(!ph.sem||(S.day||0)!==5)return null;const h=hourOf();if(h<10||h>22)return null;for(const id in S.teams){const tm=S.teams[id];if(SPORTS[id].sem!==ph.k)continue;const g=tm.games&&tm.games.find(g=>g.w===S.wk&&g.h);if(g)return id}return null}
 function frame(ts){
- const dt0=Math.min(.05,(ts-last)/1000||0);last=ts;rtime=ts;const dt=S&&S.speed===0&&!PHOTO.on?0:dt0;perf+=dt*1000;
+ const dt0=Math.min(.05,(ts-last)/1000||0);last=ts;rtime=ts;const dt=S&&(S.speed===0||MODAL.cur)&&!PHOTO.on?0:dt0;perf+=dt*1000;
  if(S){
-  if(!MODAL.cur&&S.speed>0){S.t+=dt*S.speed/DAY_SEC;if(S.t>=1){S.t-=1;S.day=(S.day||0)+1;if(S.day>=7){S.day=0;weekTick()}else dayTick()}}
+  if(!MODAL.cur&&S.speed>0){S.t+=dt*S.speed/DAY_SEC;if(S.t>=1){S.t-=1;S.day=(S.day||0)+1;TICK=1;try{if(S.day>=7){S.day=0;weekTick()}else dayTick()}finally{TICK=0}}}
   if(!mapDirty&&GROUND&&GSEA===season(S.wk)&&TDIRTY.size){if(!patchGround())mapDirty=true;else{occ();buildWalk()}TDIRTY.clear()}
   if(mapDirty||!GROUND||GSEA!==season(S.wk)){if(GSEA!==season(S.wk)){for(const k in THUMB)delete THUMB[k]}renderGround();occ();buildWalk();mapDirty=false;if(sheetTab==='build')renderSheet()}
   try{draw(dt)}catch(e){console.error(e)}
@@ -1668,7 +1668,7 @@ function hudTick(ts){if(ts-hudLast<250)return;hudLast=ts;$('#hMoney').textConten
 $('#snd').onclick=()=>{const m=(AU.mode+1)%3;auMode(m);toast(m===0?'Music and sound on.':m===1?'Sound effects only.':'Sound off.',m===2?'mute':'snd')};
 $('#sp0').onclick=()=>{S.speed=0};$('#sp1').onclick=()=>{S.speed=1};$('#sp2').onclick=()=>{S.speed=S.speed===2?5:S.speed===5?10:S.speed===10?30:2};document.querySelector('.ttl').onclick=()=>{if(S&&!MODAL.cur)calModal()};
 /* ================= clock, timetables & calendar ================= */
-const DAY_SEC=60,DAYN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DAYF=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const DAY_SEC=20,DAYN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DAYF=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const fmtH=h=>{h=((h%24)+24)%24;let H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){H=(H+1)%24;M=0}const ap=H<12?'AM':'PM',h12=H%12||12;return`${h12}:${String(M).padStart(2,'0')} ${ap}`};
 function clockStr(){const h=hourOf(),r=Math.floor(h*6)/6;return`${DAYN[S.day||0]} ${fmtH(r)}`}
 const DCODE={hum:'HUM',sci:'SCI',art:'ART',eng:'ENG',his:'HIS',lit:'LIT',phi:'PHI',mus:'MUS',bus:'BUS',law:'LAW',cs:'CS',med:'MED'};
@@ -2879,7 +2879,7 @@ function gtShow(t){gtCur=t;const s=gtSeen();if(!s.includes(t[0]))s.push(t[0]);co
  el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');const tb=$('#toasts');if(tb)tb.style.top=`calc(env(safe-area-inset-top,0px) + ${126+el.offsetHeight}px)`}
 function gtHide(){gtCur=null;gtLast=performance.now();const el=$('#gtip');if(el)el.hidden=true;const tb=$('#toasts');if(tb)tb.style.top=''}
 function gtGo(t){const s=t[6];if(s.tab){openSheet(s.tab);return}if(s.land){buildCat='land';openSheet('build');return}if(s.fn){s.fn();return}const o=s.obj&&s.obj();if(o){const m=dimOf(o);closeSheet();cam.x=(o.x+(m.w||1)/2)*T-devW/Z/2;cam.y=(o.y+(m.h||1)/2)*T-devH/Z/2;clampCam();if(typeof burstAt==='function')try{burstAt(o,'dust')}catch(e){}}}
-setInterval(()=>{try{if(gtCur&&!gtShowOk()){const el=$('#gtip');if(el)el.hidden=true}else if(gtCur){const el=$('#gtip');if(el&&el.hidden)el.hidden=false}gtTick()}catch(e){}},700);
+setInterval(()=>{try{if(gtCur&&!gtShowOk())gtHide();gtTick()}catch(e){}},700);
 function guideModal(){const seen=gtSeen();const L=GT.filter(t=>seen.includes(t[0]));
  const body=`<p class="note" style="margin-top:0">Tips appear the first time you run into something new. You’ve met <b>${L.length}</b> of ${GT.length} so far. Everything you’ve seen is collected here.</p><div class="gbk">${L.map(t=>`<details><summary>${ic(t[1],'sm')}${t[2]}</summary><p>${t[3]}</p></details>`).join('')||'<p class="note">Nothing yet.</p>'}</div>`;
  modal({title:'Guide',body,choices:[{t:S.gtOff?'Turn tips on':'Turn tips off',cls:'dk',fn:()=>{S.gtOff=S.gtOff?0:1;if(sheetTab)renderSheet()}},{t:'Replay all tips',cls:'dk',fn:()=>{S.gts=[];S.gtOff=0;gtLast=0}},{t:'Close',cls:'gold'}]})}
@@ -3276,6 +3276,10 @@ if(typeof GT!=='undefined')GT.push(['recruit','cap','Recruiting season','Each sp
  ['hc','heart','Homecoming','Homecoming week brings alumni back, a parade on Saturday morning, a homecoming court and a big home game with extra home advantage.',()=>!!(S.hc&&S.hc.yr===S.yr)],
  ['hof','trophy','Athletics Hall of Fame','Once you’ve built the Hall of Fame, it inducts up to two former athletes each summer. The greatest also become famous alumni you can honour with statues.',()=>(S.alA||[]).length>0&&S.yr>=3]);
 
+/* ===== auto-pause on important moments ===== */
+var TICK=0;
+const IMPORTANT=/Semester Report|Sports Awards|Champions!|^Commencement$|Founding Class Graduates|Admissions Day|Signing Day|Hall of Fame Induction|^Invitation:|National Rankings|Year-end board review|Board of Trustees|Nobel|Lumen Prize|Breakthrough|Scandal|Cover-up|Anniversary|Finals Week/;
+{const _m=modal;modal=function(m){if(TICK&&S&&S.speed>0&&m&&IMPORTANT.test(String(m.title||'').replace(/<[^>]*>/g,''))){S.speed=0;setTimeout(()=>toast('Paused so you can look things over. Press play to carry on.','star'),50)}return _m.apply(this,arguments)}}
 function uiWeek(){if(sheetTab)renderSheet()}
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{const t=b.dataset.tab;if(sheetTab===t)closeSheet();else{endMode();openSheet(t)}});
 $('#shX').onclick=()=>closeSheet();
