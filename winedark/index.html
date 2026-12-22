@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#1d0f24">
 <title>Winedark</title>
-<meta name="claude:search" content="Winedark is an Ancient Greek island city-state sim. Raise a small polis of named citizens, choose who trains as a soldier and who studies as a philosopher, settle research by debate, and sail against rival islands. Battles are won by where you place each fighter in the line, then you watch them play out. Detailed pixel art with seasons, day and night, like a cozy city builder crossed with an auto-battler.">
+<meta name="claude:search" content="Winedark is an Ancient Greek island city-state sim. Raise a small polis of named citizens, choose who trains as a soldier and who studies as a philosopher, settle research by debate, and sail against rival islands. Battles are won by where you place each fighter in the line, and where you aim a god’s blessing, then you watch them play out. The Greek gods, real philosophers and invented ones all live here. Detailed pixel art with seasons, day and night, like a cozy city builder crossed with an auto-battler.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
 <style>
@@ -43,8 +43,8 @@ img{image-rendering:pixelated}
 .toast.out{opacity:0;transition:opacity .4s}
 @keyframes tin{from{transform:translateY(-10px);opacity:0}}
 #tabs{position:absolute;left:0;right:0;bottom:0;z-index:5;background:rgba(29,15,36,.97);border-top:1px solid var(--line);padding:5px 6px calc(env(safe-area-inset-bottom,0px) + 6px)}
-#tabs>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;max-width:620px;margin:0 auto}
-#tabs button{position:relative;border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 5px;font:500 13px var(--sans);cursor:pointer;min-height:56px;border-radius:12px}
+#tabs>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;max-width:620px;margin:0 auto}
+#tabs button{position:relative;border:0;background:transparent;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 5px;font:500 clamp(11.5px,3.15vw,13.5px) var(--sans);cursor:pointer;min-height:56px;border-radius:12px}
 #tabs img{width:26px;height:26px}
 #tabs button.on{background:rgba(240,189,128,.16);color:var(--ink);font-weight:600}
 #tabs button.dot::after{content:'';position:absolute;top:5px;left:calc(50% + 12px);width:9px;height:9px;border-radius:50%;background:var(--clay);box-shadow:0 0 0 2px var(--deep)}
@@ -124,6 +124,8 @@ input[type=text]{width:100%;font:500 17px var(--sans);color:var(--ink);backgroun
 .sw button{width:46px;height:46px;border-radius:12px;border:2px solid transparent;cursor:pointer;padding:0;background:rgba(0,0,0,.25);display:grid;place-items:center}
 .sw button.on{border-color:var(--ink)}
 .sw img{width:34px;height:34px}
+.pgr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:8px}.pgr button{border:2px solid transparent;border-radius:11px;background:rgba(0,0,0,.25);padding:4px 0;cursor:pointer;display:grid;justify-items:center;font-size:clamp(9.5px,2.65vw,13px);letter-spacing:-.02em;font-weight:500;overflow:hidden}.pgr button.on{border-color:var(--bronze);background:var(--surf2)}.pgr img{width:48px;height:48px;border-radius:8px}
+.tight{gap:5px}.tight .btn{padding:8px 4px;font-size:14px}
 /* battle */
 body.battle #hud,body.battle #tabs,body.battle #sheet,body.battle #goal{display:none!important}
 #bt{position:absolute;left:0;right:0;top:0;z-index:8;max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 0}
@@ -232,6 +234,11 @@ function mkIcons(){
  skull:g=>{disc(g,8,7,5.6,5.6,'#efe3cf');R(g,5,11,6,4,'#d9c8b0');R(g,4,6,3,3,'#40203a');R(g,9,6,3,3,'#40203a');R(g,7,13,1,2,'#40203a');R(g,9,13,1,2,'#40203a')},
  eye:g=>{disc(g,8,8,7,4,'#fff2d8');disc(g,8,8,3,3,'#2f8f94');disc(g,8,8,1.5,1.5,'#2c1430')},
  star:g=>poly(g,[[8,0],[10,6],[16,6],[11,10],[13,16],[8,12],[3,16],[5,10],[0,6],[6,6]],'#ffd268'),
+ bolt:g=>poly(g,[[10,0],[3,9],[8,9],[5,16],[13,6],[8,6],[12,0]],'#ffe27a'),
+ trident:g=>{line(g,8,5,8,15,'#e8c25a',1);R(g,3,6,11,1,'#e8c25a');for(const x of[3,8,13]){R(g,x,1,1,6,'#fff0b0');R(g,x-1,2,1,1,'#e8c25a')}},
+ grapes:g=>{for(const[x,y]of[[5,5],[8,5],[11,5],[6,8],[10,8],[8,11],[8,8]])disc(g,x,y,2,2,(x+y)%2?'#9a4fa4':'#c47ad0');R(g,8,0,1,3,'#8a5433');disc(g,11,2,3,1.5,'#7fae4c')},
+ wing:g=>{for(let i=0;i<5;i++)line(g,2+i,13-i*2,14-i,2+i*2,i%2?'#cfc4dc':'#fffaf0',2);R(g,1,12,4,3,'#e0be74')},
+ gods:g=>{for(let i=0;i<8;i++){const a=i/8*6.283;line(g,8,8,8+Math.cos(a)*7,8+Math.sin(a)*7,'#e8a84a')}disc(g,8,8,4.4,4.4,'#ffe08a');disc(g,7.6,7.6,3,3,'#fff6d0');R(g,6,7,1,2,OUT);R(g,9,7,1,2,OUT)},
  hammer:g=>{line(g,3,14,10,6,'#a8733c',2);poly(g,[[6,2],[10,0],[15,6],[12,9]],'#b9bdc6')},
  };
  for(const k in D){const[c,g]=mk(18,18);g.translate(1,1);D[k](g);outline(c,OUT);IC[k]=c.toDataURL()}
@@ -318,14 +325,14 @@ const ART={
  temple(g,v,s,L){ // the crown of the island; it grows from a small shrine
   if(!v){R(g,14,50,54,4,dark(MARB,.18));R(g,18,46,46,4,dark(MARB,.06));R(g,18,46,46,1,lit(MARB,.4));for(const[x,h]of[[22,14],[34,8],[46,17],[56,5]]){R(g,x,46-h,4,h,MARB);R(g,x+3,46-h,1,h,dark(MARB,.3));R(g,x,46-h,1,h,lit(MARB,.5))}R(g,37,40,8,6,dark(MARB,.1));R(g,37,40,8,1,lit(MARB,.4));L.push([41,37,16,1]);bush(g,66,49,4,s,1);bush(g,14,50,3,s,2);return}
   R(g,2,50,78,4,dark(MARB,.2));R(g,5,47,72,3,dark(MARB,.08));R(g,5,47,72,1,lit(MARB,.4));R(g,2,50,78,1,lit(MARB,.3));R(g,12,20,58,27,'#74486a');R(g,34,27,14,20,'#3a1c30');disc(g,41,36,3,7,BRZ);disc(g,41,29,2.4,2.4,lit(BRZ,.4));L.push([41,38,24,1]);
-  for(let i=0;i<6;i++)col(g,9+i*12,20,27,v>1?lit(MARB,.3):MARB);pedi(g,5,2,72,13,MARB,v>1?'#a83a34':'#3b78a5');disc(g,41,12,3,2.6,BRZ);R(g,33,13,4,2,MARB);R(g,45,13,4,2,MARB);if(v>1){R(g,40,-1,3,3,BRZ);R(g,4,14,3,3,BRZ);R(g,75,14,3,3,BRZ);torch(g,1,42,L);torch(g,79,42,L)}},
+  for(let i=0;i<6;i++)col(g,9+i*12,20,27,v>1?lit(MARB,.3):MARB);pedi(g,5,2,72,13,MARB,GOD[S&&S.pat||'athena'].d);disc(g,41,12,3,2.6,BRZ);R(g,33,13,4,2,MARB);R(g,45,13,4,2,MARB);if(v>1){R(g,40,-1,3,3,BRZ);R(g,4,14,3,3,BRZ);R(g,75,14,3,3,BRZ);torch(g,1,42,L);torch(g,79,42,L)}},
  harbor(g,v,s,L){ // boat shed, quay and lamp
   R(g,0,47,90,7,'#c4a47e');for(let i=0;i<90;i+=7){R(g,i,47,1,7,'#97795c')}R(g,0,47,90,1,'#ecd2a8');R(g,0,50,90,1,'#a58566');roof(g,0,26,40,8);R(g,2,34,36,13,'#5a3548');for(const x of[2,13,24,34])col(g,x,34,13);L.push([20,41,14]);pot(g,44,42);pot(g,49,42,'#d98a52');R(g,54,41,7,6,'#b0763c');R(g,54,41,7,1,'#d9a05a');R(g,57,41,1,6,'#7c4d2c');
   if(v>1){R(g,78,20,8,27,MARB);R(g,78,20,2,27,lit(MARB,.5));R(g,84,20,2,27,dark(MARB,.3));R(g,76,18,12,2,dark(MARB,.1));R(g,80,12,4,6,BRZ);L.push([82,13,30,1])}else torch(g,82,39,L);if(v>2){roof(g,40,30,20,5);R(g,42,35,16,6,'#5a3548')}},
 };
 const WIDE={agora:78,temple:82,harbor:90};
 const bC={};
-function bSprite(k,v=1,s=1){const id=[k,v,s,cs(),ce()].join();if(bC[id])return bC[id];const w=WIDE[k]||44,[c,g]=mk(w+2,58),L=[];g.translate(1,3);ART[k](g,v,s,L);if(k!=='plot')outline(c,OUT);c.L=L;return bC[id]=c}
+function bSprite(k,v=1,s=1){const id=[k,v,s,cs(),ce(),k==='temple'&&S?S.pat:''].join();if(bC[id])return bC[id];const w=WIDE[k]||44,[c,g]=mk(w+2,58),L=[];g.translate(1,3);ART[k](g,v,s,L);if(k!=='plot')outline(c,OUT);c.L=L;return bC[id]=c}
 
 // ───────────────────────── ships ─────────────────────────
 const shC={};
@@ -380,7 +387,7 @@ function paintIsland(season){const[c,g]=mk(W,H);islL=[];
  return c}
 // ───────────────────────── people ─────────────────────────
 const SKIN=['#f0be92','#dda274','#c4865a','#a56c48'],HAIR=['#2f1c2c','#4c2c2a','#7a4a2e','#b07a3c','#5e3040'],GREY='#d9d2cc';
-const hairOf=p=>p.age>56||p.nk&&NOT[p.nk].st?GREY:p.age>47?mix(HAIR[p.hc],GREY,.45):HAIR[p.hc];
+const hairOf=p=>p.age>56||p.nk&&NOT[p.nk].st&&NOT[p.nk].age>43?GREY:p.age>47?mix(HAIR[p.hc],GREY,.45):HAIR[p.hc];
 const robeOf=p=>p.role==='soldier'?cs():p.role==='scholar'?['#f3ead8','#6fa3c4','#cdb4dc','#e8d9a0'][p.id%4]:p.role==='artisan'?'#8c6a86':['#d99a54','#c97a5a','#93a862','#d8bf8c','#7fb0a8'][p.id%5];
 const wkC={};
 function walker(p,fr,dir){ // 10×15 figure for the island view
@@ -396,10 +403,10 @@ function walker(p,fr,dir){ // 10×15 figure for the island view
 
 // ── portraits, 32×32 ──
 const ptC={};
-function portrait(p){const kid=p.age<16,k=[p.sex,p.sk,hairOf(p),robeOf(p),p.role,kid,p.beard&&p.age>22,p.hs,p.nk||'',p.age>47,cs(),ce(),p.kit].join();if(ptC[k])return ptC[k];
+function portrait(p){const kid=p.age<16,k=[p.sex,p.sk,hairOf(p),robeOf(p),p.role,kid,p.beard&&p.age>22,p.hs,p.nk||'',p.age>47,cs(),ce(),p.kit,p.god].join();if(ptC[k])return ptC[k];
  const[c,g]=mk(32,32),s=SKIN[p.sk],r=robeOf(p),h=hairOf(p),sh=dark(s,.24),hi=lit(s,.34),f=p.sex==='f';
  const bg=p.nk?['#a8683a','#d99a54']:p.role==='soldier'?['#6b2f3e','#99485a']:p.role==='scholar'?['#2f6470','#4f909a']:['#6b4a63','#91697f'];for(let y=0;y<32;y++)for(let x=0;x<32;x++)R(g,x,y,1,1,mix(bg[1],bg[0],clamp((y+x*.4)/40+(bay(x,y)-.5)*.2,0,1)));
- if(p.nk)for(let i=0;i<12;i++){const a=i/12*6.283;line(g,16+Math.cos(a)*13,14+Math.sin(a)*13,16+Math.cos(a)*18,14+Math.sin(a)*18,'#f3cf82')}
+ if(p.nk||p.god)for(let i=0;i<12;i++){const a=i/12*6.283;line(g,16+Math.cos(a)*13,14+Math.sin(a)*13,16+Math.cos(a)*18,14+Math.sin(a)*18,p.god?GOD[p.god].c:'#f3cf82')}
  if(f&&!p.bald){disc(g,16,15,p.hs%2?10:9,p.hs%2?12:10,dark(h,.3));if(p.hs%3===0)disc(g,16,3,4,3.4,h)}
  // shoulders and dress
  poly(g,[[2,32],[5,26],[12,23],[20,23],[27,26],[30,32]],r);R(g,24,26,5,6,dark(r,.24));line(g,6,26,3,31,lit(r,.4));
@@ -415,7 +422,7 @@ function portrait(p){const kid=p.age<16,k=[p.sex,p.sk,hairOf(p),robeOf(p),p.role
  if(!p.bald){disc(g,16,7,w+1,4.6,h);R(g,16-w-1|0,7,2,f?9:6,h);R(g,16+w-1|0,7,2,f?9:6,dark(h,.25));for(let i=0;i<14;i++){const x=9+hash(i,p.hs,2)*13,y=3+hash(p.hs,i,2)*5;R(g,x,y,2,1,i%2?lit(h,.28):dark(h,.25))}if(!f)for(let x=10;x<22;x+=2)R(g,x+(p.hs%2),9,1,1,h);if(f&&p.role!=='soldier'){R(g,9,6,14,1,BRZ);R(g,9,6,5,1,lit(BRZ,.5))}}
  if(p.role==='soldier'&&!kid){ // helmet pushed back off the face
   const B=p.kit>1?'#e8b850':BRZ;disc(g,16,6,8.4,5,B);R(g,8,6,17,2,B);R(g,20,3,4,5,dark(B,.24));R(g,8,8,17,1,dark(B,.42));disc(g,12.5,4,3.2,1.8,lit(B,.6));if(p.kit)for(let x=9;x<24;x+=3)R(g,x,7,1,1,lit(B,.7));for(let x=7;x<26;x++){const q=4.4-Math.pow((x-16)/9.5,2)*4;if(q>0)R(g,x,1.6-q/2,1,q+1,x%3?cs():lit(cs(),.28))}}
- if(p.role==='scholar'&&!f&&(p.lv>=4||p.nk&&p.nk!=='Diogenes')){for(let i=0;i<6;i++){disc(g,8+i*.8,10-i*1.5,1.6,1.1,i%2?'#8fbc5a':'#6d9a44');disc(g,24-i*.8,10-i*1.5,1.6,1.1,i%2?'#6d9a44':'#547f3a')}}
+ if(p.role==='scholar'&&!f&&(p.lv>=4||p.nk&&p.nk!=='Diogenes'&&NOT[p.nk].st)){for(let i=0;i<6;i++){disc(g,8+i*.8,10-i*1.5,1.6,1.1,i%2?'#8fbc5a':'#6d9a44');disc(g,24-i*.8,10-i*1.5,1.6,1.1,i%2?'#6d9a44':'#547f3a')}}
  return ptC[k]=c}
 const urlC=new Map();
 const url=c=>{let u=urlC.get(c);if(!u)urlC.set(c,u=c.toDataURL());return u};
@@ -480,7 +487,7 @@ const BLD={
 };
 const FIXD={
  agora:{n:'Agora',c:160,d:'Market, gossip and argument.',fx:v=>`2 traders, +${v*10}% trade`,job:()=>2},
- temple:{n:'Temple of Athena',c:260,d:'The crown of the island.',fx:v=>v?`+${v*6} happiness. A seer reads the omens before battle`:'In ruins. Rebuild it to win a seer and happier people'},
+ temple:{get n(){return'Temple of '+GOD[S&&S.pat||'athena'].n},c:260,d:'The crown of the island.',fx:v=>v?`+${v*6} happiness. The gods hear your prayers, and a seer reads the omens before battle`:'In ruins. Rebuild it so the gods can answer prayers and a seer can read the omens'},
  harbor:{n:'Harbor',c:180,d:'Your trireme and the fishing boats.',fx:v=>`2 fishers, +${v*10}% catch`+(v>1?', sails one day sooner':''),job:()=>2},
 };
 const defOf=k=>BLD[k]||FIXD[k];
@@ -551,7 +558,7 @@ function person(o={}){const sex=o.sex||pick(['m','f']);const used=new Set(S.ppl.
  if(!p.st){p.st={};STK.forEach(k=>p.st[k]=ri(2,5));const T={brave:'cour',steady:'guard',fierce:'might',clever:'wit',silver:'voice',dreamer:'wit',stubborn:'voice',keen:'might'};for(const t of p.tr)if(T[t])p.st[T[t]]+=2;if(p.tr.includes('timid'))p.st.cour=2}
  return p}
 function addPerson(o){const p=person(o);S.ppl.push(p);return p}
-function addNotable(n){const d=NOT[n];const p=addPerson({n,nk:n,sex:d.sex,age:d.age,hs:d.hs,bald:d.bald,beard:true,role:'scholar',school:d.sc,lv:4,xp:LVX.scholar[3],tr:n==='Socrates'?['stubborn','clever']:n==='Diogenes'?['silver','brave']:['clever','dreamer'],since:S.day});STK.forEach((k,i)=>p.st[k]=d.st[i]);note(p,'Came to live in the city.');log(`${n} came to live among us.`,'owl');dirtyIsle();return p}
+function addNotable(n){const d=NOT[n];const p=addPerson({n,nk:n,sex:d.sex,age:d.age,hs:d.hs,hc:d.hs%5,bald:d.bald,beard:!!d.beard,ep:d.ep||'',role:'scholar',school:d.sc,lv:4,xp:LVX.scholar[3],tr:n==='Socrates'?['stubborn','clever']:n==='Diogenes'?['silver','brave']:n==='Hesperos'?['stubborn','silver']:n==='Thrasos'?['brave','fierce']:n==='Kymothea'?['clever','keen']:['clever','dreamer'],since:S.day});STK.forEach((k,i)=>p.st[k]=d.st[i]);note(p,'Came to live in the city.');log(`${full(p)} came to live among us.`,'owl');dirtyIsle();return p}
 function note(p,t){p.jr.push([S.day,t]);if(p.jr.length>24)p.jr.splice(1,1)}
 function log(t,i){S.log.unshift([S.day,t,i||'']);if(S.log.length>120)S.log.pop()}
 const bondK=(a,b)=>(a.bonds[b.id]||0);
@@ -562,15 +569,10 @@ function dies(p,why){S.ppl=S.ppl.filter(q=>q!==p);for(const q of S.ppl){if(q.men
 
 function levelUp(p){const L=LVX[p.role];while(L&&p.lv<5&&p.xp>=L[p.lv]){p.lv++;const main=p.role==='soldier'?STK[p.focus]:pick(['wit','voice']);p.st[main]=Math.min(12,p.st[main]+1);const o=p.role==='soldier'?pick(['might','guard','cour']):pick(['wit','voice']);p.st[o]=Math.min(12,p.st[o]+1);
   note(p,`Rose to ${LVN[p.role][p.lv-1].toLowerCase()}.`);toast(`${first(p)} is now a ${LVN[p.role][p.lv-1].toLowerCase()}.`,url(portrait(p)));
-  if(p.role==='scholar'&&p.lv===2&&!p.school)askSchool(p);if(p.role==='scholar'&&p.lv===4&&!p.nk)crown(p);
+  if(p.role==='scholar'&&p.lv===2&&!p.school)askSchool(p);if(p.role==='scholar'&&p.lv===4&&!p.nk&&!p.doc)crown(p);
   if(p.role==='soldier'&&p.lv===4&&!p.ep){p.ep=pick(p.tr.includes('fierce')?['the Lion','the Boar']:p.tr.includes('steady')?['the Wall','the Oak']:p.tr.includes('swift')?['Fleetfoot','the Swallow']:['the Bold','the Bronze','the Unbroken']);log(`${first(p)} is now called ${full(p)}.`,'shield')}}}
 function askSchool(p){const m=by(p.mentor);const o=['arms','civic','nature','mind'];const c=[...new Set([m&&m.school,...o.sort(()=>rnd()-.5)].filter(Boolean))].slice(0,3);
  modal({who:p,t:`What will ${first(p)} study?`,b:`${first(p)} has learned the basics${m?` from ${first(m)}`:''}. A scholar argues for ideas from ${his(p)} own field in debates.`,ch:c.map(k=>({t:SCH[k].n,s:SCH[k].d+(m&&m.school===k?`, like ${first(m)}`:''),f:()=>{p.school=k;note(p,`Chose the study of ${SCH[k].n.toLowerCase()}.`)}}))})}
-function crown(p){ // a home-grown scholar becomes a philosopher; pupils of the famous take famous names
- const m=by(p.mentor),h=m&&m.nk&&HEIR[m.nk]&&HEIR[m.nk][p.sex];S.kleos+=15;
- if(h&&!notable(h)&&!S.dead.some(d=>d.nk===h)){const old=p.n;p.n=h;p.nk=h;p.ep='';if(!p.school)p.school=m.school;note(p,`Took the name ${h}, pupil of ${m.n}.`);log(`${old}, pupil of ${m.n}, is now known as ${h}.`,'owl');modal({who:p,t:`${old} is now ${h}`,b:`Years beside ${m.n} have made a great mind. All Greece will know this one as <b>${h}</b>.`,b2:NOT[h].q,ch:[{t:'A proud day'}]})}
- else{p.ep=p.ep||pick(['the Wise','of the Porch','the Questioner','the Far-seeing']);log(`${full(p)} is a philosopher of our city.`,'owl');modal({who:p,t:`${full(p)}`,b:`${first(p)} has become a philosopher, and people cross the sea to listen. ${m&&m.nk?'':'A student whose teacher is famous can grow into someone famous too.'}`,ch:[{t:'Wonderful'}]})}}
-
 // ───────────────────────── the city, day by day ─────────────────────────
 function jobs(){ // hand out workers: food first, then trade and craft
  const L=[];const add=(k,b,i)=>{const d=defOf(k);if(d.job)for(let j=0;j<d.job(b.lv);j++)L.push({k,i})};
@@ -580,37 +582,37 @@ function jobs(){ // hand out workers: food first, then trade and craft
  const open=L.slice(0,w.length),left=[];for(const p of w){const o=old.get(p),j=o?open.findIndex(q=>q.k===o.k&&q.i===o.i):-1;if(j>=0)p.job=open.splice(j,1)[0];else left.push(p)}for(const p of left)p.job=open.shift()||null;
  S.jobsOpen=Math.max(0,L.length-w.length);S.idle=Math.max(0,w.length-L.length)}
 function rates(){ // everything the city makes and spends in one day
- const s=season(),mul=(.75+S.joy/200),T=S.tech;let food=0,dr=0;const src={};const add=(k,v)=>{src[k]=(src[k]||0)+v};
+ const s=season(),mul=(.75+S.joy/200)*(notable('Philyra')?1.08:1),T=S.tech;let food=0,dr=0;const src={};const add=(k,v)=>{src[k]=(src[k]||0)+v};
  for(const p of S.ppl){if(!p.job)continue;const k=p.job.k;
-  if(k==='farm')food+=8.6*[.9,1.2,1.5,.45][s]*(T.rotation?1.3:1)*(notable('Pythagoras')?.9:1)*mul;else if(k==='harbor')food+=5.5*(1+S.fix.harbor*.1)*mul;
-  else add(k,({olive:8*[.8,.9,1.7,.7][s],vine:9*[.7,.9,1.8,.7][s],agora:8*(1+S.fix.agora*.1)*(notable('Diogenes')?.9:1),workshop:4})[k]*mul)}
+  if(k==='farm')food+=8.6*[.9,1.2,1.5,.45][s]*(T.rotation?1.3:1)*(notable('Pythagoras')?.9:1)*(pat('demeter')?1.2:1)*(1+docx('wheat'))*mul;else if(k==='harbor')food+=5.5*(1+S.fix.harbor*.1)*(notable('Kymothea')?1.3:1)*(pat('poseidon')?1.4:1)*(1+docx('fish'))*mul;
+  else add(k,({olive:8*[.8,.9,1.7,.7][s]*(1+docx('grove')),vine:9*[.7,.9,1.8,.7][s]*(1+docx('grove'))*(pat('dionysus')?1.4:1),agora:8*(1+S.fix.agora*.1)*(notable('Diogenes')?.9:1),workshop:4})[k]*mul)}
  add('odd jobs',S.idle*3);for(const k in S.isles){const q=S.isles[k];if(q.st==='subject')add('tribute',9*ISL[k].lv);else if(q.pact)add('trade pacts',6+4*ISL[k].lv)}
- for(const k in src)dr+=src[k]*=(T.coinage?1.2:1);
+ for(const k in src)dr+=src[k]*=(T.coinage?1.2:1)*(pat('hermes')?1.15:1)*(1+docx('coin'));
  const eat=S.ppl.reduce((a,p)=>a+(p.age<16?.6:1),0),pay=roles('soldier').reduce((a,p)=>a+2+(p.kit||0),0)+roles('scholar').reduce((a,p)=>a+(p.lv>3?3:1),0);
  let ins=0;const ac=bl('academy');for(const p of roles('scholar'))if(!p.wound)ins+=(1+p.lv*.8+p.st.wit*.12)*(p.tr.includes('dreamer')?1.3:1);
- ins*=(ac?.8+ac*.2:.5)*(s===3?2:1)*(1+(T.logic?.25:0)+(notable('Socrates')?.35:0)+(notable('Pythagoras')?.2:0)+(notable('Aristotle')?.25:0)+(notable('Axiothea')?.25:0)+(notable('Theano')?.2:0)+(notable('Philolaus')?.2:0));
+ ins*=(ac?.8+ac*.2:.5)*(s===3?2:1)*(1+(T.logic?.25:0)+(pat('athena')?.15:0)+(notable('Korydon')?.3:0)+docx('ins')+(notable('Socrates')?.35:0)+(notable('Pythagoras')?.2:0)+(notable('Aristotle')?.25:0)+(notable('Axiothea')?.25:0)+(notable('Theano')?.2:0)+(notable('Philolaus')?.2:0));
  return{food,eat,dr,pay,ins,src}}
 function joyParts(){const a=[['Life on the island',50]],T=S.tech;const h=housed()-room();a.push(h>0?['Crowded homes',-Math.min(20,h*4)]:['Everyone has a home',5]);
  a.push(S.food<=0?['Hunger',-30]:S.food>S.ppl.length*4?['Full storerooms',5]:['Thin storerooms',0]);
- const v=[['Theater',bl('theatre')*7],['Temple',S.fix.temple*6],['Wine',sumB('vine',v=>v*3)],['Gymnasium',bl('gym')*2],['Written law',T.law?6:0],['Democracy',T.democracy?5:0],['Socrates and his questions',notable('Socrates')?-6:0],['Arete',notable('Arete')?5:0],['Crates',notable('Crates')?5:0],['Recent events',Math.round(S.mood)]];
+ const v=[['Theater',bl('theatre')*7],['Temple',S.fix.temple*6],['Wine',sumB('vine',v=>v*3)],['Gymnasium',bl('gym')*2],['Written law',T.law?6:0],['Democracy',T.democracy?5:0],['Socrates and his questions',notable('Socrates')?-6:0],['Philyra’s early mornings',notable('Philyra')?-3:0],['Hesperos',notable('Hesperos')?4:0],['The Shared Table',docx('joy')],[GOD[S.pat||'athena'].n,pat('aphrodite')?4:pat('apollo')||pat('dionysus')?3:0],['Arete',notable('Arete')?5:0],['Crates',notable('Crates')?5:0],['Recent events',Math.round(S.mood)]];
  return a.concat(v.filter(q=>q[1]))}
-const nTech=()=>Object.keys(S.tech).length,techCost=()=>{const n=nTech();return 30+n*14+n*n*7};
+const nTech=()=>Object.keys(S.tech).length,techCost=()=>{const n=nTech();return Math.round((30+n*14+n*n*7)*(1-docx('deb')))};
 function tick(){ // one day passes
- S.day++;const s=season(),T=S.tech,newS=S.day%SPS===0;jobs();const r=rates();
+ S.day++;const s=season(),T=S.tech,newS=S.day%SPS===0;jobs();godDay();const r=rates();
  S.food=Math.min(S.ppl.length*18+150,S.food+r.food-r.eat);if(S.food<0){S.food=0;if(!S.hungry)toast('The storerooms are empty. Build wheat terraces or free up workers.',IC.food);S.hungry=1}else S.hungry=0;
  S.dr=Math.max(0,S.dr+r.dr-r.pay);S.ins=Math.min(techCost()*1.6,S.ins+r.ins);
  S.mood*=.93;const j=joyParts().reduce((a,q)=>a+q[1],0);S.joy=clamp(S.joy+clamp(j-S.joy,-4,4),0,100);
- S.b.forEach(b=>{if(b&&b.site>0){b.site-=notable('Pandrosion')?2:1;if(b.site<=0){b.site=0;toast(`${BLD[b.t].n} finished.`,IC.build);log(`We finished building: ${BLD[b.t].n.toLowerCase()}.`,'build');dirtyIsle()}}});
+ S.b.forEach(b=>{if(b&&b.site>0){b.site-=notable('Pandrosion')||notable('Anaxilla')?2:1;if(b.site<=0){b.site=0;toast(`${BLD[b.t].n} finished.`,IC.build);deed({hephaestus:3});if(b.t==='theatre')deed({dionysus:12,apollo:8});log(`We finished building: ${BLD[b.t].n.toLowerCase()}.`,'build');dirtyIsle()}}});
  // training
  const g=bl('gym'),bar=bl('barracks');for(const p of S.ppl.slice()){
-  if(p.wound>0){p.wound-=(1+bl('asklep')*.5)*(notable('Hippocrates')?2:1);if(p.wound<=0){p.wound=0;toast(`${first(p)} is back on ${his(p)} feet.`,url(portrait(p)))}continue}
-  if(p.role==='soldier'&&bar){p.xp+=(.45+.1*bar)*(1+g*.2)*(notable('Aristotle')?1.25:1);levelUp(p);const k=STK[p.focus];if(p.age<50&&p.st[k]<12&&chance(.045*(1+g*.25)*(12-p.st[k])/6)){p.st[k]++;note(p,`Drilled hard: ${STN[p.focus].toLowerCase()} ${p.st[k]}.`)}}
-  if(p.role==='scholar'&&p.lv<5){const m=by(p.mentor);p.xp+=(bl('academy')?.6+.1*bl('academy'):.25)*(m?1+m.lv*.22:.8)*(p.tr.includes('clever')?1.3:1)*(notable('Plato')&&p.nk!=='Plato'?1.25:1)*(notable('Socrates')&&p.nk!=='Socrates'?1.25:1);levelUp(p)}}
+  if(p.wound>0){p.wound-=(1+bl('asklep')*.5)*(notable('Hippocrates')?2:1)*(pat('apollo')?2:1);if(p.wound<=0){p.wound=0;toast(`${first(p)} is back on ${his(p)} feet.`,url(portrait(p)))}continue}
+  if(p.role==='soldier'&&bar){p.xp+=(.45+.1*bar)*(1+g*.2)*(notable('Aristotle')?1.25:1)*(notable('Thrasos')?1.25:1)*(pat('ares')?1.25:1)*(1+docx('drill'));levelUp(p);const k=STK[p.focus];if(p.age<50&&p.st[k]<12&&chance(.045*(1+g*.25)*(12-p.st[k])/6)){p.st[k]++;note(p,`Drilled hard: ${STN[p.focus].toLowerCase()} ${p.st[k]}.`)}}
+  if(p.role==='scholar'&&p.lv<5){const m=by(p.mentor);p.xp+=(bl('academy')?.6+.1*bl('academy'):.25)*(m?1+m.lv*.22:.8)*(p.tr.includes('clever')?1.3:1)*(notable('Plato')&&p.nk!=='Plato'?1.25:1)*(notable('Socrates')&&p.nk!=='Socrates'?1.25:1)*(1+docx('stu'));levelUp(p)}}
  const so=roles('soldier').filter(p=>!p.wound);if(so.length>1){const a=pick(so),b=pick(so);if(a!==b)addBond(a,b,4)}
  // births, settlers, old age
- const w=S.ppl.filter(p=>p.sex==='f'&&p.age>17&&p.age<43&&!p.nk);if(w.length&&chance(.16*(S.joy/55)*(housed()<room()?1:.12)*(notable('Agnodice')?1.4:1)*(S.food>0?1:0))){const m=pick(w),b=addPerson({age:0,tr:[pick(m.tr),pick(Object.keys(TR))],sk:m.sk,hc:m.hc,par:m.id});if(b.tr[0]===b.tr[1])b.tr[1]=b.tr[0]==='brave'?'clever':'brave';note(b,`Born to ${first(m)}.`);toast(`${first(m)} has a baby, ${b.n}.`,url(portrait(m)));log(`${b.n} was born to ${first(m)}.`,'heart')}
+ const w=S.ppl.filter(p=>p.sex==='f'&&p.age>17&&p.age<43&&!p.nk);if(w.length&&chance(.16*(S.joy/55)*(housed()<room()?1:.12)*(notable('Agnodice')?1.4:1)*(pat('aphrodite')?1.5:1)*(S.food>0?1:0))){const m=pick(w),b=addPerson({age:0,tr:[pick(m.tr),pick(Object.keys(TR))],sk:m.sk,hc:m.hc,par:m.id});if(b.tr[0]===b.tr[1])b.tr[1]=b.tr[0]==='brave'?'clever':'brave';note(b,`Born to ${first(m)}.`);deed({aphrodite:2});const hg=GK.filter(k=>fav(k)>=55);if(hg.length&&chance(.1)){bless(b,pick(hg));note(b,`People say the father is ${GOD[b.god].n}.`);log(`Strange lights over the house where ${b.n} was born.`,GOD[b.god].i);toast(`${b.n} was born under strange lights. A child of ${GOD[b.god].n}?`,url(godPic(b.god)))}toast(`${first(m)} has a baby, ${b.n}.`,url(portrait(m)));log(`${b.n} was born to ${first(m)}.`,'heart')}
  if(S.day%YR===0)newYear();
- if(newS&&s===3&&!T.stars)toast('The seas close for winter. Study counts double.',IC.insight);
+ if(newS&&s===3&&!seaOpen())toast('The seas close for winter. Study counts double.',IC.insight);
  if(S.voy&&S.day>=S.voy.at)arrive();
  if(!MODAL.length&&!S.battle)events(s);
  checkGoal();if(newS)dirtyIsle();dirty=true;renderHud();refresh()}
@@ -622,22 +624,22 @@ function comeOfAge(p){const f=(r,no)=>()=>{p.role='worker';if(r!=='worker')setRo
  modal({who:p,stats:1,t:`${first(p)} comes of age`,b:`${first(p)} is sixteen today. ${best(p)==='soldier'?`The drillmaster likes the look of ${him(p)}.`:`${He(p)} asks more questions than anyone can answer.`} What path will ${he(p)} take?`,ch:[{t:'The barracks',s:c('soldier')?'No bunks free':'Train as a soldier',x:c('soldier'),f:f('soldier')},{t:'The Academy',s:c('scholar')?'No seats free':'Study with a teacher',x:c('scholar'),f:f('scholar')},{t:'Work in the city',s:'Farms, groves and market',alt:1,f:f('worker')}]})}
 
 // ───────────────────────── things that happen ─────────────────────────
+const seaOpen=()=>season()!==3||!!S.tech.stars||(S.calm||0)>S.day;
 const ready=(k,d)=>(S.cd[k]||0)<=S.day&&(S.cd[k]=S.day+d,true);
-function visitor(n,b,yes,cost){S.cd['v'+n]=S.day+16;modal({who:{...person({sex:NOT[n].sex}),id:4,n,nk:n,age:NOT[n].age,hs:NOT[n].hs,bald:NOT[n].bald,beard:true,role:'scholar',lv:4},t:`${n} is in the agora`,b,q:NOT[n].say,b2:NOT[n].q,ch:[{t:yes,s:cost?`${cost} drachmae`:roles('scholar').length>=cap('scholar')?'Makes room, whatever the seats':'',x:cost>S.dr,f:()=>{if(cost)S.dr-=cost;addNotable(n)}},{t:'Not now',alt:1,s:`${n} may come back`}]})}
+function visitor(n){const d=NOT[n],c=d.c||0,nm=n+(d.ep?' '+d.ep:'');S.cd['v'+n]=S.day+16;modal({who:{...person({sex:d.sex}),id:4,n,nk:n,age:d.age,hs:d.hs,hc:d.hs%5,bald:d.bald,beard:d.beard,role:'scholar',lv:4},t:`${nm} is in the city`,b:d.b,q:d.say,b2:d.q,ch:[{t:d.yes,s:(c?`${c} drachmae. `:'')+`Great thinkers hosted: ${guests()} of ${guestCap()}`,x:c>S.dr,f:()=>{S.dr-=c;addNotable(n)}},{t:'Not now',alt:1,s:`${n} may come back`}]})}
 const canHost=n=>!notable(n)&&!S.dead.some(d=>d.nk===n)&&(S.cd['v'+n]||0)<=S.day;
 function events(s){const T=S.tech,ac=bl('academy');
  const so=notable('Socrates');if(so&&S.day-so.since>YR*3&&ready('trial',YR*3))return trial(so);
- if(ac&&S.day>5&&canHost('Diogenes')&&chance(.12))return visitor('Diogenes','A barefoot man has rolled a large clay jar into the agora and moved in. He has already insulted three merchants and a priest.','Let him stay');
- if(ac&&nTech()>=2&&roles('scholar').length>=3&&canHost('Socrates')&&chance(.14))return visitor('Socrates','An untidy old stonemason has been stopping people in the street and asking them what justice is. A crowd of students follows him.','Offer him a seat at the Academy');
- if(S.cd.fromIsle&&S.day>=S.cd.fromIsle.d){const n=S.cd.fromIsle.n;S.cd.fromIsle=0;if(canHost(n))return visitor(n,'A man in white has slipped away from Samos on a fishing boat, with six silent followers and a harp. He could not stand the tyrant any longer.','Give him a home')}
- if(bl('workshop')&&nTech()>=4&&canHost('Archimedes')&&chance(.12))return visitor('Archimedes','Somebody is drawing circles in the sand outside your workshop, and will not let the carts pass.','Give him a workbench',120);
+ if(S.cd.fromIsle&&S.day>=S.cd.fromIsle.d){const n=S.cd.fromIsle.n;S.cd.fromIsle=0;if(canHost(n)&&guests()<guestCap())return visitor(n)}
+ if(ac&&guests()<guestCap()&&chance(.2)){const L=Object.keys(COMES).filter(n=>canHost(n)&&COMES[n]());if(L.length&&ready('visit',5))return visitor(pick(L))}
+ if(godEvents())return;
  const sea=s!==3;
  if(sea&&S.day>9&&!S.voy&&roles('soldier').length>1)for(const k in S.isles){const q=S.isles[k];if(q.st==='subject'||q.pact)continue;const mad=k==='cove'?q.truce>S.day?0:.05:q.rel<-20?.045:0;if(chance(mad)&&ready('raid',7))return raided(k)}
  if(S.day>8&&S.joy>45&&housed()+2<=room()&&chance(T.democracy?.1:.06)&&ready('settle',9)){const n=Math.min(room()-housed(),ri(2,4)),a=[...Array(n)].map((_,i)=>person({id:S.nid+i,age:i<2?ri(18,32):ri(7,15)}));S.nid+=n;return modal({who:a[0],t:'Settlers at the harbor',b:`${n} people from a crowded island ask for a home: ${a.map(p=>`${p.n} (${p.age})`).join(', ')}.`,ch:[{t:'Welcome them',f:()=>{S.ppl.push(...a);a.forEach(p=>note(p,'Arrived by boat, looking for a new life.'));log(`${n} settlers joined the city.`,'people')}},{t:'We have no room',alt:1}]})}
  if(chance(.045)&&ready('misc',5))return pick(MISC)(s)}
 const MISC=[
  ()=>modal({i:'ship',t:'A merchant from Egypt',b:'He has a hold full of grain and an eye for your silver.',ch:[{t:'Buy grain',s:'60 drachmae for 90 food',x:S.dr<60,f:()=>{S.dr-=60;S.food+=90}},{t:'Sell him grain',s:'70 food for 75 drachmae',x:S.food<70,f:()=>{S.food-=70;S.dr+=75}},{t:'Send him on',alt:1}]}),
- ()=>modal({i:'joy',t:'The people want a festival',b:'It has been a long while since anyone danced until dawn.',ch:[{t:'Honor Dionysus properly',s:'70 drachmae, 40 food. Happiness +12',x:S.dr<70||S.food<40,f:()=>{S.dr-=70;S.food-=40;S.mood+=12;FX.feast=DAY;log('We held a festival for Dionysus.','joy')}},{t:'Not this year',alt:1,s:'Happiness −3',f:()=>S.mood-=3}]}),
+ ()=>modal({i:'joy',t:'The people want a festival',b:'It has been a long while since anyone danced until dawn.',ch:[{t:'Honor Dionysus properly',s:'70 drachmae, 40 food. Happiness +12',x:S.dr<70||S.food<40,f:()=>{S.dr-=70;S.food-=40;S.mood+=12;deed({dionysus:12,apollo:3});FX.feast=DAY;log('We held a festival for Dionysus.','joy')}},{t:'Not this year',alt:1,s:'Happiness −3',f:()=>S.mood-=3}]}),
  ()=>{const p=pick(roles('soldier').filter(p=>!p.wound));if(p)modal({who:p,t:`${first(p)} wants a wrestling match`,b:`${first(p)} says ${he(p)} can beat anyone on the island.`,ch:[{t:'Hold a match',s:'Might or guard +1, small risk of injury',f:()=>{if(chance(.2)){p.wound=3;toast(`${first(p)} won, and sprained an ankle.`,url(portrait(p)))}else{const k=pick(['might','guard']);p.st[k]=Math.min(12,p.st[k]+1);toast(`${first(p)} won. ${k==='might'?'Might':'Guard'} +1.`,url(portrait(p)));S.mood+=2}note(p,'Won a wrestling match in front of everyone.')}},{t:'Save it for the enemy',alt:1}]})},
  ()=>{const p=pick(roles('scholar'));if(p)modal({who:p,t:`${first(p)} has a wild idea`,b:`${first(p)} wants to measure the whole island with a stick and its shadow. It will take money and most of the olive ladders.`,ch:[{t:'Pay for it',s:'40 drachmae for 20 insight',x:S.dr<40,f:()=>{S.dr-=40;S.ins+=20;p.st.wit=Math.min(12,p.st.wit+1);note(p,'Measured the island with a stick and a shadow.')}},{t:'Use your head, it is free',alt:1}]})},
  ()=>modal({i:'food',t:'Quails, everywhere',b:'A tired flock has come down on the terraces on its way to Africa.',ch:[{t:'Fetch the nets',s:'+45 food',f:()=>S.food+=45},{t:'Let them rest',s:'Happiness +4',alt:1,f:()=>S.mood+=4}]}),
@@ -651,25 +653,28 @@ const GOALS=[
  {t:'Send a third citizen to study',ok:()=>roles('scholar').length>2,i:'insight',r:'+15 insight',f:()=>S.ins+=15},
  {t:'Hold your first debate at the Academy',ok:()=>nTech()>0,i:'insight',r:'+50 drachmae',f:()=>S.dr+=50},
  {t:'Sail to Skylla Cove and beat the pirates',ok:()=>S.wins>0,i:'ship',r:'+60 food, +60 drachmae',f:()=>{S.food+=60;S.dr+=60}},
+ {t:'Make an offering to any god',ok:()=>(S.offs||0)>0,i:'gods',r:'+15 glory',f:()=>S.kleos+=15},
  {t:'Welcome a famous philosopher',ok:()=>S.ppl.some(p=>p.nk),i:'owl',r:'+30 insight',f:()=>S.ins+=30},
- {t:'Rebuild the Temple of Athena',ok:()=>S.fix.temple>0,i:'build',r:'+20 glory',f:()=>S.kleos+=20},
+ {t:'Rebuild the great temple',ok:()=>S.fix.temple>0,i:'build',r:'+20 glory',f:()=>S.kleos+=20},
  {t:'Win a trade pact or an alliance',ok:()=>Object.values(S.isles).some(q=>q.pact||q.st==='subject'),i:'ship',r:'+80 drachmae',f:()=>S.dr+=80},
  {t:'Train a soldier to champion',ok:()=>S.ppl.some(p=>p.role==='soldier'&&p.lv>3),i:'army',r:'+30 glory',f:()=>S.kleos+=30},
+ {t:'Reach 60 favor with a god',ok:()=>GK.some(k=>fav(k)>=60),i:'gods',r:'+40 glory',f:()=>S.kleos+=40},
  {t:'Defeat Samos in battle',ok:()=>S.isles.samos.beat>0,i:'spear',r:'+40 glory',f:()=>S.kleos+=40},
- {t:'Raise a famous philosopher of your own',ok:()=>S.ppl.some(p=>p.nk&&!NOT[p.nk].st),i:'owl',r:'+50 glory',f:()=>S.kleos+=50},
+ {t:'Raise a philosopher of your own',ok:()=>S.ppl.some(p=>p.doc||p.nk&&!NOT[p.nk].st),i:'owl',r:'+50 glory',f:()=>S.kleos+=50},
  {t:'Bring Crete under your banner',ok:()=>S.isles.crete.st==='subject'||S.isles.crete.rel>=60,i:'kleos',r:'+100 glory',f:()=>S.kleos+=100},
 ];
 function checkGoal(){const g=GOALS[S.goal];if(!g||!g.ok())return;S.goal++;g.f();toast(`Goal met: ${g.r}`,IC[g.i]);log(`Goal met: ${g.t.toLowerCase()}.`,'star');renderHud();checkGoal()}
 const TIPS={
+ gods:['The gods','Every god has an opinion of your city, from −50 to 100. Offerings and deeds they like raise it; neglect and rivals lower it. Below −20, expect trouble.','At 30 favor a god can bless a battle: choose the god, then the square, row or column. At 45, a rebuilt temple lets you pray for something at home. At 60, their children may come to find you.'],
  battle:['How the line works','Each hoplite’s shield covers the fighter to the <b>left</b>. So the fighter on the <b>right end</b> has nobody covering them: put your toughest there.','Tap a fighter, then a square. Second-row hoplites push behind the first and step into gaps. Archers and thinkers are safest at the back.'],
  rider:['Riders in this battle','Riders gallop round the side of the line and hit the back row. A hoplite on the <b>edge of the second or third row</b> will stop them.','Dotted lines show where each rider will go.'],
 };
 function tip(k,then){if(S.tips[k]){then&&then();return}S.tips[k]=1;const t=TIPS[k];modal({i:k==='rider'?'horse':'shield',t:t[0],b:t[1],b2:t[2],ch:[{t:'Understood',f:then}]})}
 
 // ───────────────────────── a new city ─────────────────────────
-function newGame(name,col,emb){S={v:1,name,col,emb,day:0,tod:.3,food:140,dr:240,ins:8,kleos:0,joy:58,mood:4,b:PLOT.map(()=>null),fix:{agora:1,temple:0,harbor:1},ppl:[],nid:1,tech:{},isles:{},log:[],dead:[],tips:{},cd:{},goal:0,wins:0,voy:null,battle:null,idle:0};
+function newGame(name,col,emb,pt_='athena'){S={v:1,gv:2,name,col,emb,pat:pt_,day:0,tod:.3,food:140,dr:240,ins:8,kleos:0,joy:58,mood:4,b:PLOT.map(()=>null),fix:{agora:1,temple:0,harbor:1},ppl:[],nid:1,tech:{},isles:{},log:[],dead:[],tips:{},cd:{},goal:0,wins:0,voy:null,battle:null,idle:0};
  for(const k in ISL)S.isles[k]={rel:k==='kos'?15:k==='cove'?-40:k==='samos'?-10:0,pow:0,st:'free',beat:0};
- S.b[3]={t:'house',lv:1,site:0};S.b[2]={t:'farm',lv:1,site:0};S.b[4]={t:'barracks',lv:1,site:0};S.b[5]={t:'olive',lv:1,site:0};
+ initGods();S.b[3]={t:'house',lv:1,site:0};S.b[2]={t:'farm',lv:1,site:0};S.b[4]={t:'barracks',lv:1,site:0};S.b[5]={t:'olive',lv:1,site:0};
  for(let i=0;i<18;i++){const p=addPerson({age:ri(18,44),sex:i%2?'f':'m'});if(i<5){p.role='soldier';p.xp=i?ri(0,5):8;p.lv=i?1:2;p.arms=i===3?'archer':'hoplite';if(i<3)p.st.guard+=2}else if(i<7){p.role='scholar';p.st.wit+=2;p.school=i===5?'nature':'mind'}note(p,'Has lived here since the city was founded.')}
  const so=roles('soldier');so[1].bonds[so[2].id]=so[2].bonds[so[1].id]=55;for(let i=0;i<9;i++)addPerson({age:[15,14,13,12,10,8,6,4,2][i]});
  log(`${name} was founded.`,'build');jobs()}
@@ -678,7 +683,7 @@ function newGame(name,col,emb){S={v:1,name,col,emb,day:0,tod:.3,food:140,dr:240,
 const rowY=(side,r)=>side?2.1-r*.9:5+r*.9;
 const TER={rocks:{n:'Rocks',d:'+30% guard here'},trees:{n:'Trees',d:'half damage from arrows here'},hill:{n:'Hill',d:'archers shoot 30% harder and farther from here'},marsh:{n:'Marsh',d:'fighters here hit 25% weaker'}};
 function unitOf(p,c,r){const sage=p.role==='scholar',T=S.tech,s=p.st;return mkU({id:p.id,side:0,type:sage?'sage':p.arms,c,r,might:s.might+(p.kit||0)*.9,guard:s.guard+(p.kit||0)*1.6,cour:s.cour,lv:p.lv+(p.kit||0)*2,tr:p.tr,n:first(p),bonds:p.bonds,nk:p.nk||'',
-  hpM:T.greaves?1.15:1,atM:T.dory&&p.arms==='hoplite'?1.15:1,gdM:1+bl('workshop')*.06+(notable('Philo')?.1:0),moM:(T.ethics?1.15:1)*(notable('Diogenes')?1.15:1),look:{type:sage?'sage':p.arms,sex:p.sex,sk:p.sk,hair:hairOf(p),col:sage?robeOf(p):cs(),ink:'#fff0cf',emb:ce()}})}
+  hpM:T.greaves?1.15:1,atM:(T.dory&&p.arms==='hoplite'?1.15:1)*(pat('zeus')?1.05:1),gdM:1+bl('workshop')*.06+(notable('Philo')?.1:0)+(pat('hephaestus')?.06:0)+docx('guard'),moM:(T.ethics?1.15:1)*(notable('Diogenes')?1.15:1)*(notable('Thrasos')?1.1:1)*(1+docx('cour')),look:{type:sage?'sage':p.arms,sex:p.sex,sk:p.sk,hair:hairOf(p),col:sage?robeOf(p):cs(),ink:'#fff0cf',emb:ce()}})}
 function mkU(o){const t=o.type,has=k=>(o.tr||[]).includes(k),q=t==='sage'||t==='archer'||t==='engine';
  const hp=(t==='rider'?76:q?48:76)+o.guard*2+o.lv*2,atk=t==='archer'?8.5+o.might*.5+(has('keen')?2.5:0):t==='engine'?22+o.lv*1.5:t==='sage'?4:t==='rider'?14+o.might*.8:12+o.might*.75;
  return{...o,x:o.c,y:rowY(o.side,o.r),hx:o.c,hy:rowY(o.side,o.r),max:hp*(o.hpM||1),hp:hp*(o.hpM||1),atk:atk*(o.atM||1)*(has('fierce')?1.1:1),grd:(2+o.guard*.75)*(q?.6:1)*(has('steady')?1.25:1)*(o.gdM||1),mor:(58+o.cour*4)*(o.moM||1)*(has('brave')?1.12:1)*(has('timid')?.85:1),morX:0,cd:t==='engine'?1.2:.4+o.c*.07,st:'move',tgt:null,hit:9,charge:1,kills:0,flanks:0,th:0,walk:0,sp:(t==='rider'?1.55:t==='archer'?.4:.5)*(has('swift')?1.2:1)}}
@@ -687,27 +692,27 @@ const act=u=>u.st!=='down'&&u.st!=='flee'&&u.st!=='gone';
 const terAt=(B,u)=>{if(Math.abs(u.x-u.hx)>.45||Math.abs(u.y-u.hy)>.45)return null;return B.terr[`${u.side},${u.c},${u.r}`]||null};
 // a hoplite is covered by the shield of the neighbour on their right hand
 const rightOf=u=>u.side?-1:1;
-function coverBy(B,u){if(u.type!=='hoplite')return null;const d=rightOf(u);return B.u.find(a=>a.side===u.side&&a.type==='hoplite'&&act(a)&&Math.abs(a.x-u.x-d)<.35&&Math.abs(a.y-u.y)<.5)||null}
+function coverBy(B,u){if(u.type!=='hoplite'||u.bare)return null;const d=rightOf(u);return B.u.find(a=>a.side===u.side&&a.type==='hoplite'&&!a.bare&&act(a)&&Math.abs(a.x-u.x-d)<.35&&Math.abs(a.y-u.y)<.5)||null}
 const pals=(u,a)=>u.bonds&&(u.bonds[a.id]||0)>=40;
-function hurt(B,a,d,dmg,fl,mis){if(!act(d)&&d.st!=='flee')return;d.hp-=dmg;d.mor-=dmg*.42*(fl?1.8:1);d.hit=0;B.fx.push({k:mis?'spark':fl?'flank':'hit',x:d.x,y:d.y,t:0,cov:0});if(fl){a.flanks++;if(!B['f'+a.side]){B['f'+a.side]=1;B.ev.push({t:B.t,k:'flank',a,d})}}
+function hurt(B,a,d,dmg,fl,mis){if(!act(d)&&d.st!=='flee')return;dmg*=d.vul||1;d.hp-=dmg;d.mor-=dmg*.42*(fl?1.8:1);d.hit=0;B.fx.push({k:mis?'spark':fl?'flank':'hit',x:d.x,y:d.y,t:0,cov:0});if(fl){a.flanks++;if(!B['f'+a.side]){B['f'+a.side]=1;B.ev.push({t:B.t,k:'flank',a,d})}}
  if(d.hp<=0){d.hp=0;d.st='down';d.dt=0;a.kills++;a.mor=Math.min(a.morX,a.mor+8);B.ev.push({t:B.t,k:'down',a,d});for(const f of B.u)if(f.side===d.side&&act(f)&&Math.hypot(f.x-d.x,f.y-d.y)<1.5){if(pals(f,d)){f.mor-=16;f.rage=1;B.ev.push({t:B.t,k:'rage',a:f,d})}else f.mor-=11}}
  else if(d.mor<=0&&d.st!=='flee'){d.st='flee';a.mor=Math.min(a.morX,a.mor+5);B.ev.push({t:B.t,k:'flee',a,d});for(const f of B.u)if(f.side===d.side&&act(f)&&Math.hypot(f.x-d.x,f.y-d.y)<1.3)f.mor-=8}}
 function strike(B,u,e){const beh=u.side?u.y<e.y-.2?0:1:u.y>e.y+.2?0:1; // attacker standing behind the defender
  const fl=beh&&Math.abs(u.y-e.y)>.2||Math.abs(u.x-e.x)>.55&&e.tgt!==u&&e.type!=='rider';let m=u.atk*u.luck*(.75+B.rng()*.5);
  if(u.sup)m*=1.4;if(u.aura)m*=1.1;if(u.rage)m*=1.3;if(u.pal)m*=1.08;if(terAt(B,u)==='marsh')m*=.75;
  if((u.tr||[]).includes('glory')&&u.type==='hoplite'&&!u.cov)m*=1.25;
- if(u.charge){u.charge=0;if(u.type==='rider')m*=e.type==='hoplite'&&!fl?.6:1.9;else if(u.gone1)m*=1.35}
+ if(u.charge){u.charge=0;if(u.type==='rider')m*=e.type==='hoplite'&&!fl?.6:1.9;else if(u.gone1)m*=1.35;}
  if(u.type==='rider'&&e.type==='hoplite'&&!fl)m*=.75;if(e.type==='rider'&&u.type==='hoplite'&&!fl)m*=1.35;if(u.type==='archer'||u.type==='sage')m*=.5;
  const g=e.grd*(terAt(B,e)==='rocks'?1.3:1)*(B.hold[e.side]&&e.type==='hoplite'&&Math.abs(e.y-e.hy)<.4?1.35:1);m*=10/(10+g);const c=!fl&&e.cov;if(c)m*=.66;else if(!fl&&e.type==='hoplite')m*=1.12;if(fl)m*=1.4;if(e.sup&&!fl)m*=.82;hurt(B,u,e,m,fl);if(c)B.fx.push({k:'cover',x:(e.x+e.cov.x)/2,y:e.y,t:0});u.th=.34}
-function go(u,tx,ty,dt,k=1){const d=Math.hypot(tx-u.x,ty-u.y);if(d<.02)return;const s=Math.min(d,u.sp*k*dt);u.x+=(tx-u.x)/d*s;u.y+=(ty-u.y)/d*s;u.walk+=s;if(u.walk>.9)u.gone1=1}
+function go(u,tx,ty,dt,k=1){if(u.root>0)return;const d=Math.hypot(tx-u.x,ty-u.y);if(d<.02)return;const s=Math.min(d,u.sp*k*dt);u.x+=(tx-u.x)/d*s;u.y+=(ty-u.y)/d*s;u.walk+=s;if(u.walk>.9)u.gone1=1}
 const riderSide=(u,us)=>u.c<2?-1:u.c>2?1:(()=>{const n=s=>us.filter(e=>e.side!==u.side&&e.type==='hoplite'&&e.c===(s<0?0:4)).length;return n(-1)<n(1)?-1:1})();
 function step(B,dt){B.t+=dt;const U=B.u,L=[U.filter(u=>u.side===0&&act(u)),U.filter(u=>u.side===1&&act(u))];
- for(const u of U){u.sup=0;u.aura=0;u.pal=0;u.hit+=dt;if(u.th>0)u.th-=dt;if(act(u))u.cov=coverBy(B,u)}
+ for(const u of U){u.sup=0;u.aura=0;u.pal=0;u.hit+=dt;if(u.th>0)u.th-=dt;if(act(u))u.cov=coverBy(B,u)||(u.aeg&&u.type==='hoplite'?u:null);if(u.stun>0)u.stun-=dt;if(u.root>0)u.root-=dt;if(u.gold>0)u.gold-=dt}
  for(const s of[0,1])for(const u of L[s])for(const a of L[s])if(a!==u){const dx=Math.abs(a.x-u.x),dy=Math.abs(a.y-u.y);if(dx<.62&&dy<.5&&u.type!=='rider'&&u.type!=='engine'){const w=u.x===a.x?(u.id<a.id?-1:1):Math.sign(u.x-a.x);u.x=clamp(u.x+w*dt*.5,-.4,4.4)}if(a.type==='sage'&&Math.hypot(dx,dy)<1.75)u.aura=1;if(dx<1.2&&dy<.6&&dx>.4&&pals(u,a))u.pal=1}
  for(const u of U){
   if(u.st==='down'){u.dt+=dt;continue}if(u.st==='gone')continue;const f=u.side?1:-1,E=L[1-u.side].filter(act),A=L[u.side];
   if(u.st==='flee'){u.y-=f*1.1*dt;u.walk+=dt;if(u.y>8||u.y<-1)u.st='gone';continue}
-  u.mor=Math.min(u.morX,u.mor+dt*((u.hit>2?1.2:0)+(u.aura?2.6:0)+(u.pal?1.6:0)+(u.sup?1.4:0)));u.cd-=dt;if(!E.length)continue;
+  u.mor=Math.min(u.morX,u.mor+dt*((u.hit>2?1.2:0)+(u.aura?2.6:0)+(u.pal?1.6:0)+(u.sup?1.4:0)));if(u.stun>0)continue;u.cd-=dt;if(!E.length)continue;
   const near=(R,w=1)=>{let b=null,q=1e9;for(const e of E){const d=Math.hypot((e.x-u.x)*w,e.y-u.y)-(e===u.tgt?.3:0);if(d<q){q=d;b=e}}return q<=R?b:null};
   const reach=e=>{const dx=Math.abs(e.x-u.x),dy=Math.abs(e.y-u.y);return dx<.6&&dy<.88||dx<1.18&&dy<.62};
   if(u.type==='hoplite'){
@@ -718,7 +723,7 @@ function step(B,dt){B.t+=dt;const U=B.u,L=[U.filter(u=>u.side===0&&act(u)),U.fil
    const mel=E.some(e=>e.type==='hoplite'||e.type==='rider');if(B.hold[u.side]&&mel&&B.t<22&&!E.some(e=>Math.abs(e.y-u.y)<1.35&&Math.abs(e.x-u.x)<1.3))continue;
    const g=near(99,1.7);if(!g)continue;const dy=g.y-u.y;if(Math.abs(dy)>.6)go(u,Math.abs(g.x-u.x)<1.2||Math.abs(dy)>1.6?u.x:g.x,g.y-f*.55,dt);else go(u,g.x-Math.sign(g.x-u.x)*.9,g.y-f*.4,dt)}
   else if(u.type==='archer'){const T=terAt(B,u),r=4.9+(T==='hill'?1:0);let b=null,q=-1e9;for(const e of E){const d=Math.hypot(e.x-u.x,e.y-u.y);if(d>r)continue;const v=-d-Math.abs(e.x-u.x)*.7-(e.cov?1:0)-(terAt(B,e)==='trees'?1.2:0)+(e.type==='rider'&&d<2.4?2:0)+(e===u.tgt?.4:0);if(v>q){q=v;b=e}}
-   if(!b){go(u,u.x,u.y+f,dt);continue}u.tgt=b;u.st='fight';if(u.cd<=0){u.cd=1.55+B.rng()*.2;u.th=.4;if(reach(b)){strike(B,u,b);continue}B.fx.push({k:'arrow',x:u.x,y:u.y,x2:b.x,y2:b.y,t:0,b:0});let m=u.atk*u.luck*(.7+B.rng()*.6)*(T==='hill'?1.3:1)*(u.aura?1.1:1)*10/(10+b.grd*(b.type==='hoplite'?1.2:.8));if(b.cov)m*=.62;if(terAt(B,b)==='trees')m*=.5;B.q=(B.q||[]);B.q.push({at:B.t+.4,a:u,d:b,m})}}
+   if(!b){go(u,u.x,u.y+f,dt);continue}u.tgt=b;u.st='fight';if(u.cd<=0){u.cd=(1.55+B.rng()*.2)*(u.gold>0?.5:1);u.th=.4;if(reach(b)){strike(B,u,b);continue}B.fx.push({k:'arrow',x:u.x,y:u.y,x2:b.x,y2:b.y,t:0,b:0});let m=u.atk*u.luck*(.7+B.rng()*.6)*(T==='hill'?1.3:1)*(u.aura?1.1:1)*10/(10+b.grd*(b.type==='hoplite'?1.2:.8));if(b.cov)m*=.62;if(terAt(B,b)==='trees')m*=.5;B.q=(B.q||[]);B.q.push({at:B.t+.4,a:u,d:b,m})}}
   else if(u.type==='engine'){if(u.cd<=0){const n=c=>E.filter(e=>Math.abs(e.x-c)<.5);let c=u.x;if(!n(c).length){let q=9;for(const e of E)if(Math.abs(e.x-u.x)<q){q=Math.abs(e.x-u.x);c=e.x}}u.cd=u.fast?1.9:3.4;u.th=.5;B.fx.push({k:'bolt',x:u.x,y:u.y,x2:c,y2:u.side?8:-.6,t:0});for(const e of n(c))hurt(B,u,e,u.atk*(.85+B.rng()*.3)*14/(14+e.grd),false,true)}}
   else if(u.type==='sage'){const a=A.filter(a=>a.type==='hoplite').sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y))[0];if(a&&(a.y-u.y)*f>1.25)go(u,u.x,a.y-f*1.2,dt,.9);const e=E.find(reach);if(e&&u.cd<=0){u.cd=1.6;strike(B,u,e)}}
   else if(u.type==='rider'){const s=u.rs||(u.rs=riderSide(u,U)),ox=s<0?-.72:4.72,back=u.side?6.9:.2;
@@ -738,8 +743,157 @@ function genFoes(k,kind){const I=ISL[k],q=S.isles[k],lv=foePow(k)*(kind==='conqu
  ty.filter(t=>t==='rider').forEach((t,i)=>put(t,i%2?0:4,1));ty.filter(t=>t==='archer').forEach((t,i)=>put(t,[2,1,3,0,4][i%5],2));return o}
 function genTerr(k){const t={},I=ISL[k];for(const x of I.terr)for(let i=0;i<9;i++){const key=`${0},${ri(0,4)},${x==='hill'?ri(1,2):ri(0,1)}`;if(!t[key]){t[key]=x;break}}const e=pick(I.terr);t[`1,${ri(0,4)},${ri(0,2)}`]=e;return t}
 const maxArmy=()=>5+bl('barracks')*2;
-function buildSim(seed){const b=S.battle,us=b.foes.map(f=>mkU(f));for(const id in b.pl){const p=by(+id);if(p){const u=unitOf(p,...b.pl[id]);if(u.type==='engine'&&notable('Archimedes'))u.fast=1;us.push(u)}}return mkBattle(us,b.terr,b.hold,seed)}
+function buildSim(seed){const b=S.battle,us=b.foes.map(f=>mkU(f));for(const id in b.pl){const p=by(+id);if(p){const u=unitOf(p,...b.pl[id]);if(u.type==='engine'&&notable('Archimedes'))u.fast=1;us.push(u)}}const B=mkBattle(us,b.terr,b.hold,seed);applyGod(B,b.god);return B}
 function odds(n=50){let w=0;for(let i=0;i<n;i++){const B=buildSim(i*7919+13);while(!B.done)step(B,.12);if(B.done===1)w++}return w/n}
+// ───────────────────────── invented philosophers ─────────────────────────
+// Real thinkers live in NOT already. These six exist only in this game.
+Object.assign(NOT,{
+ Hesperos:{fic:1,ep:'the Silent',sex:'m',age:58,hs:2,beard:1,sc:'civic',st:[3,5,9,8,12],q:'Has not spoken for twenty years and wins debates by looking at people. Happiness +4.',say:'...',b:'An old man sat down in the agora this morning and has not said a word. Somehow three quarrels have already ended.',yes:'Sit down beside him'},
+ Kymothea:{fic:1,ep:'of the Tides',sex:'f',age:34,hs:1,sc:'nature',st:[4,4,7,10,6],q:'She has charted every current. Voyages take a day less, and the fishing boats bring in 30% more.',say:'The sea is not angry with you. It is only on time.',b:'A woman with salt in her hair has been scratching marks on your harbor wall, and every one of them has matched the tide.',yes:'Give her the harbor wall'},
+ Philyra:{fic:1,ep:'the Beekeeper',sex:'f',age:47,hs:3,sc:'civic',st:[4,4,5,9,8],q:'Teaches that a city is a hive. Everything your workers make rises by 8%, but nobody gets a lie-in: happiness −3.',say:'Ask a bee what she wants. She will not understand the question.',b:'A beekeeper wants to rearrange your entire city. Her drawings are all hexagons.',yes:'Let her try'},
+ Thrasos:{fic:1,ep:'One-Eye',sex:'m',age:51,hs:0,bald:1,beard:1,sc:'arms',st:[9,9,11,7,6],q:'An old mercenary who writes about fear. Soldiers train 25% faster and have 10% more courage. He picks fights in taverns.',say:'Courage is being the last one to think of a good excuse.',b:'A scarred old soldier is reading his own book aloud outside the barracks. The recruits are not allowed to leave.',yes:'Buy the book'},
+ Anaxilla:{fic:1,ep:'the Prodigy',sex:'f',age:17,hs:5,sc:'mind',st:[2,2,4,12,5],q:'Seventeen, and she has corrected every drawing in the workshop. New buildings go up twice as fast.',say:'I fixed your temple. It was going to fall down. You are welcome.',b:'A teenager has climbed your scaffolding and is shouting numbers at the builders. She is right about all of them.',yes:'Hire her before she falls off'},
+ Korydon:{fic:1,ep:'the Doubter',sex:'m',age:39,hs:4,beard:1,sc:'mind',st:[4,4,9,10,10],q:'Says there are no gods. Insight +30%, and every god’s favor drains away a little each day.',say:'If Zeus objects, he knows where I live.',b:'A man is standing on the temple steps, inviting the gods to strike him down. People are giving him plenty of room.',yes:'Let him speak'},
+});
+Object.assign(NOT.Diogenes,{b:'A barefoot man has rolled a large clay jar into the agora and moved in. He has already insulted three merchants and a priest.',yes:'Let him stay'});
+Object.assign(NOT.Socrates,{b:'An untidy old stonemason has been stopping people in the street and asking them what justice is. A crowd of students follows him.',yes:'Offer him a seat at the Academy'});
+Object.assign(NOT.Archimedes,{b:'Somebody is drawing circles in the sand outside your workshop, and will not let the carts pass.',yes:'Give him a workbench',c:120});
+const COMES={ // who may walk into the agora, and when
+ Diogenes:()=>S.day>5,Hesperos:()=>nTech()>=1,Socrates:()=>nTech()>=2&&roles('scholar').length>=3,Kymothea:()=>S.wins>0&&nTech()>=2||S.fix.harbor>1,Thrasos:()=>S.wins>=2||bl('barracks')>1,
+ Philyra:()=>S.ppl.length>=32,Archimedes:()=>bl('workshop')&&nTech()>=4,Korydon:()=>S.fix.temple>0&&nTech()>=3,Anaxilla:()=>nTech()>=5&&S.b.filter(Boolean).length>6};
+const guests=()=>S.ppl.filter(p=>p.nk&&NOT[p.nk].st).length,guestCap=()=>3+bl('academy');
+
+// schools of thought that home-grown philosophers found; fx keys are read by docx()
+const DOC={
+ echo:{s:'mind',n:'the Echo',d:'Every thought is an answer to an older one.',f:'Insight +15%',ins:.15},bridge:{s:'mind',n:'the Unfinished Bridge',d:'Never finish an idea. Someone else must be able to join it.',f:'Debates cost 12% less insight',deb:.12},nine:{s:'mind',n:'the Nine Questions',d:'There are nine questions. The ninth is a secret.',f:'Students learn 15% faster',stu:.15},
+ hand:{s:'civic',n:'the Open Hand',d:'A closed fist can hold a coin but never receive one.',f:'All coin earned +12%',coin:.12},table:{s:'civic',n:'the Shared Table',d:'Nobody can hate a person who has passed them the olives.',f:'Happiness +5',joy:5},chair:{s:'civic',n:'the Empty Chair',d:'Always leave a seat for the stranger.',f:'Envoys win 30% more goodwill',envoy:.3},
+ olive:{s:'nature',n:'the Patient Olive',d:'Plant for people who are not born yet.',f:'Groves and vineyards earn 20% more',grove:.2},breath:{s:'nature',n:'the Breathing Sea',d:'The tide is the world, breathing.',f:'Fishing +40%',fish:.4},seed:{s:'nature',n:'the Sleeping Seed',d:'Nothing is dead in winter. It is only thinking.',f:'Wheat +15%',wheat:.15},
+ still:{s:'arms',n:'the Still Shield',d:'The rock does not win against the sea. It simply stays.',f:'Everyone in the line has 6% more guard',guard:.06},second:{s:'arms',n:'the Second Spear',d:'Train for the blow after the one you expect.',f:'Soldiers train 20% faster',drill:.2},retreat:{s:'arms',n:'the Good Retreat',d:'A brave man who lives can be brave again on Tuesday.',f:'A quarter fewer fallen die',save:.25},
+ listen:{s:'any',n:'the Listening Gods',d:'They hear everything. They mostly do not mind.',f:'Offerings please the gods 30% more',pious:.3},grin:{s:'any',n:'the Grinning Skull',d:'You are going to die. Now, what shall we have for lunch?',f:'Courage in battle +8%',cour:.08}};
+const docx=k=>S.ppl.reduce((a,p)=>a+(p.doc&&DOC[p.doc]&&DOC[p.doc][k]||0),0);
+function crown(p,old){ // a home-grown scholar becomes a philosopher
+ const m=by(p.mentor),h=!old&&m&&m.nk&&HEIR[m.nk]&&HEIR[m.nk][p.sex],free=h&&!notable(h)&&!S.dead.some(d=>d.nk===h);if(!old)S.kleos+=15;p.school=p.school||'mind';
+ const used=new Set(S.ppl.map(q=>q.doc)),pool=Object.keys(DOC).filter(k=>!used.has(k)),own=pool.filter(k=>DOC[k].s===p.school).sort(()=>rnd()-.5),rest=pool.filter(k=>DOC[k].s!==p.school).sort(()=>rnd()-.5),two=own.concat(rest).slice(0,1).concat((own.length>1?rest:rest.slice(1)).slice(0,1)).concat(own.slice(1,2)).slice(0,free?2:3);
+ modal({who:p,t:`${first(p)} is a philosopher`,b:`${first(p)} has learned all that teachers can teach. What will ${he(p)} be remembered for?`,ch:[
+  ...two.map(k=>({t:`Found the School of ${DOC[k].n}`,s:`“${DOC[k].d}” ${DOC[k].f}`,f:()=>{p.doc=k;if(!p.ep)p.ep=pick(['the Wise','of the Porch','the Questioner','the Far-seeing','the Gentle','of the Lamp']);note(p,`Founded the School of ${DOC[k].n}.`);log(`${full(p)} founded the School of ${DOC[k].n}.`,'owl')}})),
+  ...(free?[{t:`Follow ${first(m)}, and be known as ${h}`,s:NOT[h].q,alt:1,f:()=>{const was=p.n;p.n=h;p.nk=h;p.ep='';note(p,`Took the name ${h}, pupil of ${m.n}.`);log(`${was}, pupil of ${m.n}, is now known as ${h}.`,'owl')}}]:[])]})}
+
+// ───────────────────────── the gods ─────────────────────────
+// favor runs from −50 to 100. at: what a battle blessing is aimed at.
+const GOD={
+ zeus:{n:'Zeus',of:'Sky, law and thunder',i:'bolt',c:'#f0c95a',d:'#4a3a86',like:'Victories. All of them.',gift:'Victories bring 50% more glory, and soldiers hit 5% harder.',pray:['Bring me new people','Up to four settlers arrive at once.'],war:['Thunderbolt','foe1','Strikes one enemy square: half their strength gone, and everyone beside them shaken.'],
+  ask:'An eagle has dropped a snake on the altar three days running. The priests say Zeus feels ignored.',wrath:'Lightning came out of a clear sky.'},
+ athena:{n:'Athena',of:'Wisdom and the shield wall',i:'owl',c:'#b9d4e4',d:'#2f5a78',foe:'ares',like:'Debates at the Academy.',gift:'Insight +15%.',pray:['Lend us your wisdom','Half the cost of the next idea, at once.'],war:['The Aegis','row','Every hoplite in one of your rows is covered, even the open right end.'],
+  ask:'An owl has sat on the Academy roof all day, staring at people who get their sums wrong.',wrath:'The scholars woke up and could not remember what they had been working on.'},
+ ares:{n:'Ares',of:'War, and the joy of it',i:'spear',c:'#e8694f',d:'#6a2030',foe:'athena',like:'Battles, won or lost.',gift:'Soldiers train 25% faster.',pray:['Harden my soldiers','Every soldier gains a week of training.'],war:['Fury','mine1','One fighter hits 60% harder, and is hit 20% harder.'],
+  ask:'The spears in the barracks have been humming at night. Ares is bored.',wrath:'A fight broke out in the barracks over nothing at all.'},
+ poseidon:{n:'Poseidon',of:'The sea, horses and earthquakes',i:'trident',c:'#5cc3c0',d:'#1f4a72',foe:'athena',like:'Ships at sea.',gift:'Fishing +40%, and voyages take a day less.',pray:['Calm the sea','You can sail for the next six days, even in winter.'],war:['Earthquake','col','Shakes one enemy column: everyone in it loses a fifth of their strength and some of their nerve.'],
+  ask:'The tide came in twice this morning. The fishermen would like you to do something about it.',wrath:'A wave the height of a house came over the quay.'},
+ demeter:{n:'Demeter',of:'Grain and the turning year',i:'food',c:'#e8c860',d:'#54702e',like:'Full storerooms at the end of autumn.',gift:'Wheat +20%.',pray:['Fill our storerooms','Four days of food for everyone.'],war:['Binding roots','foeRow','One enemy row cannot move for 8 seconds. They still defend themselves.'],
+  ask:'The first ears of wheat have come up black. Demeter would like to be thanked now and then.',wrath:'Mold got into the grain overnight.'},
+ apollo:{n:'Apollo',of:'Light, music and healing',i:'sun',c:'#ffd878',d:'#a8562e',foe:'dionysus',like:'New ideas and a good theater.',gift:'The wounded heal twice as fast. Happiness +3.',pray:['Heal my people','Everyone wounded is well again.'],war:['Golden arrows','all','All your archers shoot twice as fast for the first 6 seconds.'],
+  ask:'Every lyre in the city has gone out of tune on the same day.',wrath:'A fever went round the lower town.'},
+ aphrodite:{n:'Aphrodite',of:'Love, and what people do for it',i:'heart',c:'#f3a8b4',d:'#8a3a62',foe:'hephaestus',like:'Babies.',gift:'Births +50%. Happiness +4.',pray:['Bring us together','Your soldiers all grow closer. Many become friends.'],war:['Change of heart','foe1','One enemy loses most of their will to fight.'],
+  ask:'Nobody in the city has blushed for a week. Aphrodite has noticed.',wrath:'Half the city has fallen in love with the wrong people.'},
+ dionysus:{n:'Dionysus',of:'Wine, theater and madness',i:'grapes',c:'#c88ad0',d:'#54246a',foe:'apollo',like:'Festivals and theaters.',gift:'Vineyards earn 40% more. Happiness +3.',pray:['Come and drink with us','Happiness +16.'],war:['Madness','foeRow','One enemy row fights half in a dream: 30% less nerve, and blows that land a little softer.'],
+  ask:'A leopard is asleep in the vineyard. It seems to be waiting for a party.',wrath:'The whole city woke up on the beach with no memory of the night.'},
+ hermes:{n:'Hermes',of:'Trade, travel and tricks',i:'wing',c:'#a8d8a0',d:'#2f6a5a',like:'Envoys and trade pacts.',gift:'All coin earned +15%.',pray:['Send me a bargain','Four days of income, at once.'],war:['Light fingers','foe1','Steals one enemy’s shield. They lose most of their guard, and leave a gap for whoever stood behind it.'],
+  ask:'Someone has swapped every left sandal in the city for a right one.',wrath:'The treasury door was found open, and there was a note saying thank you.'},
+ hephaestus:{n:'Hephaestus',of:'Fire, bronze and hard work',i:'hammer',c:'#f0965a',d:'#5a3a3a',foe:'aphrodite',like:'New buildings and new armor.',gift:'Armor costs 30% less, and guard is 6% higher in battle.',pray:['Forge something for me','One of your soldiers wakes up in finer armor.'],war:['God-forged shield','mine1','One fighter takes only half of every blow.'],
+  ask:'The forge fire has gone out three times. Hephaestus does not like being taken for granted.',wrath:'The forge cracked down the middle.'}};
+const GK=Object.keys(GOD);
+Object.assign(ISL.cove,{god:'poseidon'});Object.assign(ISL.kos,{god:'demeter'});Object.assign(ISL.samos,{god:'hermes'});Object.assign(ISL.rhodes,{god:'apollo'});Object.assign(ISL.crete,{god:'zeus'});
+const pat=k=>S.pat===k,fav=k=>S.gods&&S.gods[k]||0,PRAY=45,WAR=30;
+const favN=f=>f>=60?'Delighted':f>=30?'Pleased':f>=6?'Watching':f>-10?'Indifferent':f>-20?'Offended':'Furious';
+function deed(o){for(const k in o)S.gods[k]=clamp(fav(k)+o[k],-50,100)}
+function initGods(){S.gods={};for(const k of GK)S.gods[k]=pat(k)?38:8;S.off={}}
+function setPatron(k){const o=S.pat;S.pat=k;if(!S.gods)initGods();else{S.gods[k]=Math.max(fav(k)+15,38);if(o&&o!==k)deed({[o]:-40})}dirtyIsle();FX.god={k,t:0};log(`${GOD[k].n} became the patron of the city.`,GOD[k].i)}
+function godDay(){for(const k of GK){const base=pat(k)?25:0;S.gods[k]+=(base-S.gods[k])*.012;if(notable('Korydon'))S.gods[k]-=.8;if(notable('Socrates')&&k!=='athena')S.gods[k]-=.15;S.gods[k]=clamp(S.gods[k],-50,100)}
+ if(S.day%YR===SPS*3&&S.food>S.ppl.length*8){deed({demeter:12});toast('The storerooms are full for winter. Demeter is pleased.',url(godPic('demeter')))}}
+const offCost=big=>big?{dr:120,food:60,f:24}:{dr:35,food:15,f:9};
+function offer(k,big){const c=offCost(big);if(S.dr<c.dr||S.food<c.food||(S.off[k]||0)>S.day)return;S.dr-=c.dr;S.food-=c.food;S.off[k]=S.day+2;const v=Math.round(c.f*(1+docx('pious'))*(S.fix.temple?1.15:1));deed({[k]:v});const r=GOD[k].foe;if(big&&r)deed({[r]:-6});S.offs=(S.offs||0)+1;FX.god={k,t:0};toast(`${GOD[k].n} accepts. Favor +${v}${big&&r?`, ${GOD[r].n} is jealous`:''}.`,url(godPic(k)));checkGoal()}
+function pray(k){if(fav(k)<PRAY||!S.fix.temple)return;const G=GOD[k];let t='';const so=roles('soldier');
+ if(k==='zeus'){const n=clamp(room()-housed(),0,4);if(!n){toast('There are no homes for new people yet.',IC.people);return}for(let i=0;i<n;i++){const p=addPerson({age:ri(17,34)});note(p,'Came to the island because Zeus told them to in a dream.')}t=n>1?`${n} people arrived, all with the same dream.`:'One person arrived. They had a dream about you.'}
+ if(k==='athena'){const v=Math.round(techCost()*.5);S.ins+=v;t=`+${v} insight, as if from nowhere.`}
+ if(k==='ares'){so.forEach(p=>{p.xp+=5;note(p,'Trained like someone possessed.')});t='The barracks did not sleep for a week.'}
+ if(k==='poseidon'){S.calm=S.day+6;t='The sea lies flat as a plate for six days.'}
+ if(k==='demeter'){const v=S.ppl.length*4;S.food+=v;t=`+${v} food. The jars filled themselves.`}
+ if(k==='apollo'){let n=0;S.ppl.forEach(p=>{if(p.wound){p.wound=0;n++}});if(!n){toast('Nobody is wounded.',IC.heart);return}t=`${n} ${n>1?'people are':'person is'} well again.`}
+ if(k==='aphrodite'){for(const a of so)for(const b of so)if(a.id<b.id&&chance(.6))addBond(a,b,22);t='The barracks has become very sentimental.'}
+ if(k==='dionysus'){S.mood+=16;FX.feast=DAY;t='Nobody remembers all of it. Everyone agrees it was good.'}
+ if(k==='hermes'){const r=rates(),v=Math.round(Math.max(60,r.dr*4));S.dr+=v;t=`+${v} drachmae. Do not ask where it came from.`}
+ if(k==='hephaestus'){const p=so.filter(p=>(p.kit||0)<3).sort((a,b)=>b.lv-a.lv||(a.kit||0)-(b.kit||0))[0];if(!p){toast('Every soldier already has the finest armor.',IC.shield);return}p.kit=(p.kit||0)+1;note(p,`Woke to find ${KIT[p.kit][0].toLowerCase()} beside the bed.`);t=`${first(p)} woke up beside ${KIT[p.kit][0].toLowerCase()}, still warm.`}
+ deed({[k]:-PRAY});FX.god={k,t:0};log(`${G.n} answered a prayer. ${t}`,G.i);closeSheet();so.slice().forEach(levelUp);modal({god:k,t:`${G.n} answers`,b:t,ch:[{t:'Give thanks'}]})}
+// children of the gods
+const demis=()=>S.ppl.filter(p=>p.god).length;
+function bless(p,k){p.god=k;STK.forEach(s=>p.st[s]=Math.min(12,p.st[s]+2));const m={zeus:'voice',athena:'wit',ares:'might',poseidon:'might',demeter:'guard',apollo:'wit',aphrodite:'voice',dionysus:'cour',hermes:'wit',hephaestus:'guard'}[k];p.st[m]=Math.min(12,p.st[m]+2);return p}
+function demigod(k){const p=bless(person({age:ri(19,26),tr:[pick(['brave','fierce','steady']),pick(['swift','glory','loyal','stubborn'])]}),k);p.lv=2;p.xp=LVX.soldier[1];const T={zeus:'smells faintly of rain',athena:'has grey eyes that miss nothing',ares:'arrived already bleeding, and cheerful about it',poseidon:'walked up out of the surf, quite dry',demeter:'leaves flowers wherever they step',apollo:'seems to be standing in better light than everyone else',aphrodite:'has already caused two proposals',dionysus:'is followed by a small leopard',hermes:'was here before anyone saw them arrive',hephaestus:'is carrying an anvil under one arm'}[k];
+ S.nid++;modal({god:k,t:`A child of ${GOD[k].n}`,b:`A stranger called ${p.n} is at the gate, and ${T}. ${He(p)} asks to serve the city ${GOD[k].n} smiles on.`,html:`<div class="who">${pt(p)}<div><b>${esc(p.n)}, ${p.age}</b><span class="sub">${p.tr.map(t=>TR[t].n).join(', ')}. Stronger, braver and cleverer than any mortal of the same age.</span></div></div>`,ch:[{t:`Welcome ${him(p)}`,s:roles('soldier').length>=cap('soldier')?'Joins as a worker, as the barracks are full':'Joins your soldiers',f:()=>{S.ppl.push(p);p.role=roles('soldier').length>=cap('soldier')?'worker':'soldier';note(p,`Came to the city. ${GOD[k].n} is said to be ${his(p)} ${['athena','demeter','aphrodite'].includes(k)?'mother':'father'}.`);log(`${p.n}, child of ${GOD[k].n}, joined the city.`,GOD[k].i);checkGoal()}},{t:'We want no trouble with the gods',alt:1,s:`${GOD[k].n} will not like it`,f:()=>deed({[k]:-20})}]})}
+function wrath(k){const G=GOD[k];let t='';const so=roles('soldier').filter(p=>!p.wound);
+ const burn=t_=>{const i=S.b.map((b,i)=>b&&!b.site&&(!t_||b.t===t_)?i:-1).filter(i=>i>=0);if(!i.length)return'';const b=S.b[pick(i)];b.site=2;return BLD[b.t].n};
+ if(k==='zeus'){const n=burn();t=n?`${n} was struck and must be repaired. It will take two days.`:'It hit an olive tree. Nobody misunderstood.'}
+ if(k==='athena'){const v=Math.round(S.ins*.4);S.ins-=v;t=`${v} insight is lost.`}
+ if(k==='ares'){const p=pick(so);if(p){p.wound=4;t=`${first(p)} is hurt and cannot fight for a few days.`}}
+ if(k==='poseidon'){const v=Math.round(S.food*.2);S.food-=v;if(S.voy)S.voy.at+=2;t=`${v} food washed away${S.voy?', and your ship is two days late':''}.`}
+ if(k==='demeter'){const v=Math.round(S.food*.35);S.food-=v;t=`${v} food is spoiled.`}
+ if(k==='apollo'){const L=adults().filter(p=>!p.wound).sort(()=>rnd()-.5).slice(0,2);L.forEach(p=>p.wound=3);t=`${L.map(first).join(' and ')} will be in bed for a few days.`}
+ if(k==='aphrodite'){S.mood-=9;t='There has been weeping, poetry and one duel with ladles. Happiness −9.'}
+ if(k==='dionysus'){const v=Math.round(S.dr*.15);S.dr-=v;S.mood-=4;t=`Someone paid for the wine. ${v} drachmae, it turns out, and happiness −4.`}
+ if(k==='hermes'){const v=Math.round(S.dr*.25);S.dr-=v;t=`${v} drachmae are gone.`}
+ if(k==='hephaestus'){const n=burn('workshop');t=n?'The bronze workshop needs two days of repairs.':(S.dr=Math.round(S.dr*.85),'Every pot in the city cracked too. Replacing them was not cheap.')}
+ deed({[k]:14});FX.god={k,t:0,bad:1};log(`${G.n} was angry with the city.`,G.i);dirtyIsle();modal({god:k,t:`${G.n} is angry`,b:`${G.wrath} ${t}`,b2:'An offering will help keep it from happening again.',ch:[{t:'We hear you'}]})}
+function godEvents(){
+ const bad=GK.filter(k=>fav(k)<-20);if(bad.length&&chance(.1)&&ready('wrath',7)){wrath(pick(bad));return true}
+ const hi=GK.filter(k=>fav(k)>=60);if(hi.length&&demis()<2&&chance(.09)&&ready('demi',YR*2)){demigod(pick(hi));return true}
+ if(S.day>6&&chance(.06)&&ready('ask',7)){
+  if(chance(.35)){const a=pick(GK.filter(k=>GOD[k].foe)),b=GOD[a].foe,c=k=>({t:`Honor ${GOD[k].n}`,s:`${GOD[k].n} +16, ${GOD[k===a?b:a].n} −8`,f:()=>{deed({[k]:16,[k===a?b:a]:-8});FX.god={k,t:0}}});modal({gods:[a,b],t:`${GOD[a].n} or ${GOD[b].n}?`,b:'The procession can only end at one altar this year, and both sets of priests have already bought the flowers.',ch:[c(a),c(b),{t:'Cancel the procession',alt:1,s:'Both −4',f:()=>deed({[a]:-4,[b]:-4})}]});return true}
+  const k=pick(GK),d=30+Math.round(Math.min(90,S.dr*.12)),f=25;modal({god:k,t:`${GOD[k].n} wants attention`,b:GOD[k].ask,ch:[{t:'Make a proper sacrifice',s:`${d} drachmae and ${f} food. Favor +18`,x:S.dr<d||S.food<f,f:()=>{S.dr-=d;S.food-=f;deed({[k]:18});FX.god={k,t:0}}},{t:'A few prayers will do',alt:1,s:'Favor −10',f:()=>deed({[k]:-10})}]});return true}
+ return false}
+
+// ── a blessing in battle: one god, aimed at a square, row or column ──
+const AIM={foe1:'Tap an enemy square.',mine1:'Tap one of your fighters.',row:'Tap one of your rows.',col:'Tap an enemy column.',foeRow:'Tap an enemy row.',all:''};
+const inAim=(g,s,c,r)=>{if(!g||g.c==null&&GOD[g.k].war[1]!=='all')return false;const a=GOD[g.k].war[1];return a==='foe1'?s===1&&c===g.c&&r===g.r:a==='mine1'?s===0&&c===g.c&&r===g.r:a==='row'?s===0&&r===g.r:a==='col'?s===1&&c===g.c:a==='foeRow'?s===1&&r===g.r:false};
+const godReady=g=>g&&(g.c!=null||GOD[g.k].war[1]==='all');
+function applyGod(B,g){if(!godReady(g))return;const T=B.u.filter(u=>inAim(g,u.side,u.c,u.r)),k=g.k;
+ if(k==='zeus')for(const u of T){u.hp-=u.max*.5;u.mor*=.8;for(const v of B.u)if(v!==u&&v.side===1&&Math.abs(v.c-u.c)+Math.abs(v.r-u.r)===1)v.mor*=.75}
+ if(k==='athena')for(const u of T)u.aeg=1;if(k==='ares')for(const u of T){u.atk*=1.6;u.vul=1.2}if(k==='poseidon')for(const u of T){u.hp-=u.max*.2;u.mor*=.85;u.stun=.5}if(k==='demeter')for(const u of T)u.root=8;
+ if(k==='apollo')for(const u of B.u)if(u.side===0&&u.type==='archer')u.gold=6;if(k==='aphrodite')for(const u of T){u.mor*=.35;u.morX*=.5}if(k==='dionysus')for(const u of T){u.mor*=.7;u.morX*=.75;u.atk*=.87}
+ if(k==='hermes')for(const u of T){u.grd*=.35;u.bare=1}if(k==='hephaestus')for(const u of T)u.vul=.5;for(const u of T)u.gl=GOD[k].c}
+
+// ───────────────────────── portraits of the gods, 48×48 ─────────────────────────
+const gpC={};
+function godPic(k,bare){const id=k+(bare?1:0);if(gpC[id])return gpC[id];const G=GOD[k],[c,g]=mk(48,48);
+ const L={zeus:['#e6b48a','#e9e4ea',3,'#f4ecdc'],athena:['#f0c69c','#6a3a2c',0,'#e8eef0',1],ares:['#c98a62','#3a1c24',1,'#9c2f34'],poseidon:['#e0b088','#3f98a0',3,'#2f7f98'],demeter:['#e8b482','#c8923c',0,'#7f9a3e',1],apollo:['#f2c48e','#f2c14e',0,'#f6ecd8'],aphrodite:['#f8d2b0','#d87a4a',0,'#f0a0b0',1],dionysus:['#eab694','#43203e',1,'#8a4a9a'],hermes:['#eabb8a','#8a552e',0,'#7fbf9a'],hephaestus:['#b0744e','#4a2a22',2,'#7a5a4a']}[k],[s,h,bd,r,f]=L,sh=dark(s,.24),hi=lit(s,.4);
+ if(!bare){for(let y=0;y<48;y++)for(let x=0;x<48;x++){const q=Math.hypot(x-24,y-19)/36+(bay(x,y)-.5)*.16;R(g,x,y,1,1,mix(mix(G.c,G.d,.25),G.d,clamp(q*1.25,0,1)))}for(let i=0;i<16;i++){const a=i/16*6.283+.1;line(g,24+Math.cos(a)*19,19+Math.sin(a)*19,24+Math.cos(a)*(i%2?24:32),19+Math.sin(a)*(i%2?24:32),lit(G.c,.3))}}
+ // hair behind
+ const hd=dark(h,.34),hl=lit(h,.32);if(f){disc(g,24,20,14,15,hd);R(g,11,20,5,17,hd);R(g,32,20,5,17,dark(h,.45))}else if(k==='apollo'||k==='dionysus'||bd===3){disc(g,24,19,13.5,14,hd);R(g,11,18,4,13,hd);R(g,33,18,4,13,dark(h,.45))}else disc(g,24,17,12,11,hd);
+ // dress
+ poly(g,[[3,48],[7,39],[17,34],[31,34],[41,39],[45,48]],r);poly(g,[[35,36],[41,39],[45,48],[36,48]],dark(r,.26));line(g,8,39,4,47,lit(r,.45));for(let i=0;i<5;i++)line(g,12+i*6,47,17+i*3.4,37,dark(r,.2));
+ if(k==='ares'||k==='athena'){poly(g,[[9,48],[12,38],[36,38],[39,48]],BRZ);R(g,13,39,8,1,lit(BRZ,.6));R(g,32,40,5,8,dark(BRZ,.3));if(k==='athena'){disc(g,24,43,3.4,3.4,'#5f8a6a');R(g,22,42,1,1,OUT);R(g,25,42,1,1,OUT)}}
+ if(k==='hephaestus'){R(g,4,40,9,8,s);R(g,35,40,9,8,sh);R(g,14,36,3,12,'#4a2f28');R(g,31,36,3,12,'#4a2f28')}
+ disc(g,12,38,2,2,'#ffe08a');disc(g,36,38,2,2,dark('#ffe08a',.2));
+ R(g,20,30,9,8,sh);R(g,20,30,5,8,s);
+ // face
+ const w=f?9:10,hh=f?11.6:12.4;disc(g,24,20,w,hh,s);disc(g,27.4,21,w-3.4,hh-2,mix(s,sh,.5));disc(g,22.8,20,w-2,hh-1,s);R(g,17,13,6,2,hi);R(g,16,22,3,2,mix(s,'#e0705a',.32));R(g,28,22,3,2,mix(s,'#e0705a',.28));
+ for(const x of[16,27]){R(g,x,18,5,3,'#fffaf0');R(g,x+2,18,2,3,G.c==='#b9d4e4'?'#6a94b8':dark(G.c,.18));R(g,x+2,18,1,1,'#fffaf0');R(g,x,17,5,1,f?OUT:dark(s,.5));R(g,x-(f?0:1),14+(bd===1?1:0),f?5:6,bd?2:1,dark(h,.18));R(g,x,21,5,1,mix(s,sh,.7))}
+ R(g,23,16,2,8,hi);R(g,25,17,1,8,sh);R(g,22,24,4,1,sh);R(g,21,28,6,1,f?'#a83e48':'#8c4a42');R(g,21,27,6,1,f?'#d0606a':mix(s,'#9c5548',.4));R(g,22,29,4,1,mix(s,f?'#d0606a':sh,.5));
+ if(bd){const q=[0,3,6,9][bd];disc(g,24,30+q*.35,9.4,4+q*.66,h);R(g,14,21,3,8,h);R(g,31,21,3,8,dark(h,.2));R(g,18,26,12,1,h);R(g,21,27,6,1,'#7d3a38');for(let i=0;i<30;i++){const x=15+hash(i,5)*17,y=28+hash(5,i)*(4+q);if(Math.hypot((x-24)/9.4,(y-30-q*.35)/(4+q*.66))<1)R(g,x,y,2,1,i%2?hl:hd)}}
+ // hair on top
+ disc(g,24,10.5,w+1.6,5.6,h);R(g,24-w-1,10,3,f?14:8,h);R(g,24+w-2,10,3,f?14:8,hd);for(let i=0;i<26;i++){const x=14+hash(i,8)*20,y=5+hash(8,i)*7;R(g,x,y,3,1,i%2?hl:hd)}if(f)for(let y=12;y<36;y+=3){R(g,12+(y%2),y,2,2,hl);R(g,34,y+1,2,2,h)}
+ // what each is known by
+ if(k==='zeus'||k==='apollo'){for(let i=0;i<8;i++)for(const q of[-1,1])disc(g,24+q*(11-i*1.25),12-i*1.05,2,1.3,k==='zeus'?(i%2?'#e8b850':'#ffe08a'):(i%2?'#7fae4c':'#a4cf62'))}
+ if(k==='zeus')poly(g,[[41,2],[35,15],[39,15],[34,27],[45,11],[41,11],[46,2]],'#fff3a8');
+ if(k==='apollo'){for(let i=0;i<14;i++){const a=i/14*6.283;R(g,24+Math.cos(a)*18-1,17+Math.sin(a)*17-1,3,3,'#ffe9a0')}line(g,39,30,39,43,'#e8b850',2);line(g,46,30,46,43,'#c8923c',2);R(g,38,31,10,2,'#ffe08a');for(let x=41;x<46;x+=2)R(g,x,33,1,9,'#fffaf0');R(g,40,42,7,3,'#c8923c')}
+ if(k==='athena'||k==='ares'){const B=k==='ares'?'#c8783a':'#e8bc58',C=k==='ares'?'#c93f38':'#3b78a5';disc(g,24,8,12.6,7,B);R(g,12,8,25,3,B);R(g,31,4,6,7,dark(B,.26));R(g,12,11,25,1,dark(B,.45));disc(g,18,5,5,2.4,lit(B,.6));R(g,10,11,4,9,B);R(g,35,11,3,9,dark(B,.3));for(let x=9;x<40;x++){const q=6-Math.pow((x-24)/15,2)*6;if(q>0)R(g,x,0,1,q*.7+1,x%3?C:lit(C,.3))}}
+ if(k==='athena'){disc(g,41,30,4,5,'#a98a72');disc(g,39.6,28,1.7,1.7,'#fff1cc');disc(g,43,28,1.7,1.7,'#fff1cc');R(g,39,28,1,1,OUT);R(g,43,28,1,1,OUT);R(g,41,30,1,2,'#e09a3a')}
+ if(k==='poseidon'){for(let i=-2;i<3;i++){poly(g,[[22+i*4.4,8],[24+i*4.4,1-(i?0:2)],[26+i*4.4,8]],i%2?'#f5e0c8':'#f09a86')}R(g,13,8,22,2,'#f09a86');R(g,42,8,2,40,'#e8c25a');R(g,38,8,10,2,'#e8c25a');for(const x of[38,42,46])poly(g,[[x-1,8],[x+1,0],[x+3,8]],'#fff0b0')}
+ if(k==='demeter'){for(let i=0;i<7;i++){const x=12+i*4,y=7-Math.sin(i/6*3.14)*4;line(g,x,y+4,x+(i-3)*.6,y-5,'#e8c050');disc(g,x+(i-3)*.7,y-3,1.6,3,i%2?'#ffe08a':'#e8b850')}disc(g,18,8,2,2,'#d8503c');disc(g,30,8,2,2,'#d8503c')}
+ if(k==='aphrodite'){for(const[x,y,c2]of[[14,9,'#e8506e'],[19,5,'#ffd0d8'],[25,4,'#e8506e'],[31,6,'#ffd0d8'],[35,11,'#e8506e']]){disc(g,x,y,3,3,dark(c2,.2));disc(g,x-.4,y-.4,2.2,2.2,c2);R(g,x-1,y-1,1,1,'#fff6e0')}disc(g,41,31,4,2.6,'#fffaf0');disc(g,38,29,2,2,'#fffaf0');R(g,36,29,1,1,'#e09a3a');poly(g,[[41,30],[47,24],[46,32]],'#e4dce8');R(g,38,28,1,1,OUT)}
+ if(k==='dionysus'){for(const q of[-1,1])for(let i=0;i<9;i++)disc(g,24+q*(12-(i%3)*2.2)+(i>5?q*2:0),8+(i/3|0)*3.2,1.9,1.9,i%2?'#9a4fa4':'#c47ad0');for(let i=0;i<6;i++)disc(g,14+i*4,6-(i===2||i===3?2:0),2.8,1.9,i%2?'#5f8e3c':'#8fbc5a');poly(g,[[37,32],[47,32],[44,39],[40,39]],'#e8b850');R(g,41,39,2,5,'#c8923c');R(g,38,44,8,2,'#e8b850');R(g,38,32,9,1,'#7a2f50')}
+ if(k==='hermes'){disc(g,24,8,13,4.6,'#c9a45a');disc(g,24,5,8,5,'#e0be74');disc(g,21,3.6,4,2,'#f6dc9c');R(g,11,9,26,1,'#8a6a34');for(const q of[-1,1])for(let i=0;i<4;i++)line(g,24+q*10,9-i,24+q*(20-i*2),1-i*.4+i*2.2,i%2?'#e4dce8':'#fffaf0',2)}
+ if(k==='hephaestus'){disc(g,24,6,9,4.4,'#7a4a34');R(g,13,8,22,3,'#5d3428');R(g,14,8,9,1,'#9a6448');R(g,41,20,3,26,'#a8733c');R(g,36,14,12,8,'#8d92a4');R(g,36,14,12,2,'#d0d4de');for(let i=0;i<8;i++)R(g,34+hash(i,2)*13,4+hash(2,i)*9,1,1,i%2?'#ffd268':'#ff8a4a')}
+ if(bare)outline(c,lit(G.c,.3));return gpC[id]=c}
+const gpt=(k,z=56)=>`<img class="pt" style="width:${z}px;height:${z}px" src="${url(godPic(k))}" alt="">`;
 // ───────────────────────── battle: screen ─────────────────────────
 let BT=null; // {mode:'place'|'fight'|'end', B, sel, drag, sp, ...}
 const LOOT={raid:'Raid',conquer:'Conquest',defend:'Defense'};
@@ -762,21 +916,23 @@ function drawBattleUI(){const b=S.battle,I=ISL[b.k];if(!BT)return;
   const s=BT.sel;let info='<span class="note" style="margin:0">Tap a fighter, then a square. Tap an enemy to size them up.</span>';
   if(s&&s.p){const p=s.p;info=`<b>${esc(full(p))}</b>, ${p.role==='scholar'?'thinker':ARM[p.arms].n.toLowerCase()}. Might ${p.st.might}, guard ${p.st.guard}, courage ${p.st.cour}${p.kit?`, ${KIT[p.kit][0].toLowerCase()}`:''}. ${p.tr.map(t=>TR[t].n).join(', ')}.<div class="tags">${notesFor(p,b).map(q=>`<span class="tag ${q[0]}">${esc(q[1])}</span>`).join('')||`<span class="tag">Tap a square to place ${him(p)}</span>`}</div>`}
   else if(s&&s.f){const u=s.f;info=`<b>${esc(u.n)}</b>, enemy ${ARM[u.type].n.toLowerCase()}. Might ${u.might}, guard ${u.guard}, courage ${u.cour}.<div class="tags"><span class="tag">${ARM[u.type].d}</span>${u.type==='hoplite'&&!b.foes.some(o=>o.type==='hoplite'&&o.r===u.r&&o.c===u.c-1)?'<span class="tag g">Open side: hit from your left</span>':''}</div>`}
+  else if(BT.god){const g=b.god;info=`<b>${g?`${GOD[g.k].n}: ${GOD[g.k].war[0]}`:'Call on a god'}</b> ${g?GOD[g.k].war[2]+' '+(godReady(g)?'<span style="color:var(--good)">Ready.</span>':`<b style="color:var(--bronze)">${AIM[GOD[g.k].war[1]]}</b>`):`One blessing a battle, for ${WAR} favor.`}${GK.some(k=>fav(k)>=WAR)?'':'<br>No god likes you enough yet. Make offerings from the Gods menu.'}`}
   else if(s&&s.t)info=`<b>${TER[s.t].n}</b><br>${TER[s.t].d}.`;else if(BT.omen)info=`<b>The seer says:</b> ${BT.omen}`;
   const tl=$('#tray')?.scrollLeft||0;
-  $('#bb').innerHTML=`<div class="panel"><div id="binfo">${info}</div><div id="tray">${fit().map(p=>`<button data-p="${p.id}" class="${b.pl[p.id]?'used':''} ${s&&s.p===p?'sel':''}"><img src="${url(portrait(p))}" alt=""><span>${esc(first(p))}</span></button>`).join('')}</div>
-  <div class="row fill" style="margin-bottom:8px"><button class="btn alt" id="bauto">Line up</button><button class="btn ${b.hold?'on':'alt'}" id="bhold">${b.hold?'Hold ground':'Advance'}</button>${S.fix.temple?'<button class="btn alt" id="bomen">Omens</button>':''}</div>
+  $('#bb').innerHTML=`<div class="panel"><div id="binfo">${info}</div><div id="tray">${BT.god?GK.filter(k=>fav(k)>=WAR).sort((x,y)=>fav(y)-fav(x)).map(k=>`<button data-g="${k}" class="${b.god&&b.god.k===k?'sel':''}" style="width:70px"><img src="${url(godPic(k))}" alt=""><span style="font-size:12px;letter-spacing:-.02em">${GOD[k].n}</span></button>`).join(''):fit().map(p=>`<button data-p="${p.id}" class="${b.pl[p.id]?'used':''} ${s&&s.p===p?'sel':''}"><img src="${url(portrait(p))}" alt=""><span>${esc(first(p))}</span></button>`).join('')}</div>
+  <div class="row fill tight" style="margin-bottom:8px"><button class="btn alt" id="bauto">Line up</button><button class="btn ${b.hold?'on':'alt'}" id="bhold">${b.hold?'Hold':'Advance'}</button>${S.fix.temple?'<button class="btn alt" id="bomen">Omens</button>':''}<button class="btn ${BT.god||godReady(b.god)?'on':'alt'}" id="bgod">${b.god?GOD[b.god.k].n:'Gods'}</button></div>
   <button class="btn" id="bgo" style="width:100%" ${n?'':'disabled'}>To battle with ${n} of ${maxArmy()}</button></div>`;
-  $('#tray').scrollLeft=tl;$('#tray').onclick=e=>{const q=e.target.closest('button');if(!q)return;const p=by(+q.dataset.p);if(BT.sel&&BT.sel.p===p&&b.pl[p.id]){delete b.pl[p.id];BT.sel=null}else BT.sel={p};drawBattleUI()};
+  $('#tray').scrollLeft=tl;$('#tray').onclick=e=>{const q=e.target.closest('button');if(!q)return;if(q.dataset.g){const k=q.dataset.g;BT.omen='';b.god=b.god&&b.god.k===k?null:{k};drawBattleUI();return}const p=by(+q.dataset.p);if(BT.sel&&BT.sel.p===p&&b.pl[p.id]){delete b.pl[p.id];BT.sel=null}else BT.sel={p};BT.god=false;if(!godReady(b.god))b.god=null;drawBattleUI()};
   $('#bauto').onclick=()=>{autoPlace();BT.sel=null;BT.omen='';drawBattleUI()};$('#bhold').onclick=()=>{b.hold=!b.hold;BT.omen='';BT.sel=null;toast(b.hold?'Hoplites hold their squares: +35% guard until the enemy reaches them.':'Hoplites march to meet them and hit hard on arrival.',IC.shield);drawBattleUI()};
   if($('#bomen'))$('#bomen').onclick=()=>{BT.sel=null;const o=odds(40);BT.omen=o>.9?'an eagle on the right, with a snake in its claws. The gods are with you.':o>.68?'the smoke rises straight. A good day to fight.':o>.42?'the liver is spotted. It could go either way.':o>.15?'crows on the left. Change something.':'the altar fire went out. Do not fight like this.';drawBattleUI()};
+  $('#bgod').onclick=()=>{BT.god=!BT.god;BT.sel=null;if(BT.god)tip('gods');if(!BT.god&&!godReady(b.god))b.god=null;drawBattleUI()};
   if($('#bquit'))$('#bquit').onclick=()=>{endBattle();log(`We turned back from ${I.n}.`,'ship')};$('#bgo').onclick=fight}
  else{$('#bt').innerHTML=`<div class="panel"><div class="vs" style="margin:0"><div>${esc(S.name)}<span class="mt"><i class="g" id="h0" style="width:100%"></i></span></div><div>${I.n}<span class="mt"><i class="r" id="h1" style="width:100%"></i></span></div></div></div>`;
   $('#bb').innerHTML=`<div class="panel"><div id="binfo" style="min-height:44px;font-size:15px;text-align:center;padding:4px 6px 9px">The lines move.</div><div class="row fill">${[1,2,4].map(v=>`<button class="btn ${BT.sp===v?'on':'alt'}" data-v="${v}">${v}×</button>`).join('')}<button class="btn alt" data-v="99">Skip</button></div></div>`;
-  $('#bb').onclick=e=>{const q=e.target.closest('[data-v]');if(!q||!BT||BT.mode!=='fight')return;const v=+q.dataset.v;if(v===99){while(!BT.B.done)step(BT.B,.05);return}BT.sp=v;$('#bb').querySelectorAll('[data-v]').forEach(x=>{const o=+x.dataset.v===v;x.classList.toggle('on',o);x.classList.toggle('alt',!o)})}}}
-function fight(){const b=S.battle;S.form={...b.pl};BT.B=buildSim(Math.random()*1e9|0);BT.mode='fight';BT.sel=null;BT.evi=0;BT.acc=0;$('#bb').onclick=null;drawBattleUI()}
+  $('#bb').onclick=e=>{const q=e.target.closest('[data-v]');if(!q||!BT||BT.mode!=='fight')return;const v=+q.dataset.v;if(v===99){BT.intro=0;while(!BT.B.done)step(BT.B,.05);return}BT.sp=v;$('#bb').querySelectorAll('[data-v]').forEach(x=>{const o=+x.dataset.v===v;x.classList.toggle('on',o);x.classList.toggle('alt',!o)})}}}
+function fight(){const b=S.battle;S.form={...b.pl};if(!godReady(b.god)||fav(b.god.k)<WAR)b.god=null;BT.god=false;if(b.god){deed({[b.god.k]:-WAR});BT.intro=1.9}BT.B=buildSim(Math.random()*1e9|0);BT.mode='fight';BT.sel=null;BT.evi=0;BT.acc=0;$('#bb').onclick=null;drawBattleUI();if(b.god)$('#binfo').textContent=`${GOD[b.god.k].n} hears you: ${GOD[b.god.k].war[0].toLowerCase()}!`}
 const EVT={flank:e=>`${e.a.n} gets round the side of ${e.d.n}!`,down:e=>e.a.side?`${e.d.n} is down.`:`${e.a.n} brings down ${e.d.n}!`,flee:e=>e.d.side?`${e.d.n} throws down the shield and runs!`:`${e.d.n} loses heart and flees.`,rage:e=>`${e.a.n} sees ${e.d.n} fall, and fights like a lion.`,stop:e=>`${e.a.n} stops the rider at the edge!`};
-function battleTick(dt){const B=BT.B;if(BT.mode==='place')return;if(BT.mode==='fight'){BT.acc+=dt*BT.sp;let n=0;while(BT.acc>.05&&n++<40&&!B.done){BT.acc-=.05;step(B,.05)}
+function battleTick(dt){const B=BT.B;if(BT.mode==='place')return;if(BT.intro>0){BT.intro-=dt;if(BT.intro<1.1&&S.battle.god&&['zeus','poseidon'].includes(S.battle.god.k))BT.shake=.1;else BT.shake=0;return}if(BT.mode==='fight'){BT.acc+=dt*BT.sp;let n=0;while(BT.acc>.05&&n++<40&&!B.done){BT.acc-=.05;step(B,.05)}
   if(B.ev.length>BT.evi){BT.evi=B.ev.length;const e=B.ev[B.ev.length-1],el=$('#binfo');if(el)el.textContent=EVT[e.k](e);if(e.k==='down'||e.k==='flee')BT.shake=.18}
   for(const s of[0,1]){const L=B.u.filter(u=>u.side===s),a=L.reduce((q,u)=>q+(act(u)?u.hp:0),0)/L.reduce((q,u)=>q+u.max,0);const el=$('#h'+s);if(el){el.style.width=a*100+'%';if(s)el.style.marginLeft='auto'}}
   if(B.done){BT.mode='end';BT.endT=0;const el=$('#binfo');if(el)el.textContent=B.done===1?'They break! The field is yours.':'The line is lost. Fall back to the ship!'}}
@@ -787,18 +943,19 @@ function why(B){const L=[],f=B.ev.find(e=>e.k==='flank');const T=t=>`${Math.max(
  const open=B.u.filter(u=>u.side===0&&u.type==='hoplite'&&u.r===0).sort((a,b)=>b.c-a.c)[0];if(open)L.push(`${open.n}, on the open right end, ${open.st==='down'?'was cut down':open.st==='flee'||open.st==='gone'?'was driven off':'held'}.`);return L}
 function resolve(B){const b=S.battle;b.over=1;const k=b.k,I=ISL[k],q=S.isles[k],win=B.done===1,mine=B.u.filter(u=>u.side===0),lost=[],hurtL=[];let gain=[];
  for(const u of mine){const p=by(u.id);if(!p)continue;p.fights++;p.kills+=u.kills;const down=u.st==='down';
-  let die=.26*(S.tech.medicine?.65:1)*Math.pow(.75,bl('asklep'))*(notable('Hippocrates')?.5:1)*(notable('Praxagoras')?.7:1)*(win?.75:1.2);
+  let die=.26*(S.tech.medicine?.65:1)*Math.pow(.75,bl('asklep'))*(notable('Hippocrates')?.5:1)*(notable('Praxagoras')?.7:1)*(1-docx('save'))*(win?.75:1.2);
   if(down&&chance(die)){lost.push(p);continue}if(down){p.wound=ri(3,6);hurtL.push(p);note(p,`Wounded fighting ${I.n}.`)}
   if(p.role==='soldier'){p.xp+=4+u.kills*2+(win?2:0)}note(p,win?`Fought ${I.n} and won${u.kills?`, bringing down ${u.kills}`:''}.`:`Fought ${I.n} and lost.`)}
  for(const u of mine)for(const v of mine)if(u.id<v.id&&Math.abs(u.c-v.c)+Math.abs(u.r-v.r)===1){const p=by(u.id),r=by(v.id);if(p&&r&&!lost.includes(p)&&!lost.includes(r))addBond(p,r,14)}
+ deed({ares:6,...(win?{zeus:5}:{})});if(b.kind!=='defend')deed({[I.god]:-7});
  const mvp=mine.filter(u=>!lost.some(p=>p.id===u.id)).sort((x,y)=>y.kills+y.flanks*.3-x.kills-x.flanks*.3)[0];
- if(win){S.wins++;q.beat++;const l=Math.round(I.loot*(b.kind==='conquer'?1.3:b.kind==='defend'?.5:1)*(.8+rnd()*.4)*(q.beat>3&&b.kind==='raid'?.6:1)),f=Math.round(l*.5),kl=Math.round(8*foePow(k)*(b.kind==='conquer'?2.5:1));S.dr+=l;S.food+=f;S.kleos+=kl;S.mood+=6;gain=[`+${l} drachmae`,`+${f} food`,`+${kl} glory`];q.pow=Math.max(-.4,q.pow-.15);if(b.kind==='raid')q.rel=Math.max(-80,q.rel-14);
+ if(win){S.wins++;q.beat++;const l=Math.round(I.loot*(b.kind==='conquer'?1.3:b.kind==='defend'?.5:1)*(.8+rnd()*.4)*(q.beat>3&&b.kind==='raid'?.6:1)),f=Math.round(l*.5),kl=Math.round(8*foePow(k)*(b.kind==='conquer'?2.5:1)*(pat('zeus')?1.5:1));S.dr+=l;S.food+=f;S.kleos+=kl;S.mood+=6;gain=[`+${l} drachmae`,`+${f} food`,`+${kl} glory`];q.pow=Math.max(-.4,q.pow-.15);if(b.kind==='raid')q.rel=Math.max(-80,q.rel-14);
   if(k==='cove')q.truce=S.day+SPS*3;if(b.kind==='conquer'){q.st='subject';q.pact=false;gain.push(k==='cove'?'The cove is yours: no more pirates':`${I.n} pays you tribute`);log(`${I.n} came under our banner.`,'kleos')}else log(b.kind==='defend'?`We threw ${I.n} back into the sea.`:`We raided ${I.n} and won.`,'spear');
   if(I.sage==='Pythagoras'&&canHost('Pythagoras'))S.cd.fromIsle={n:'Pythagoras',d:S.day+2}}
  else{S.mood-=6;if(b.kind==='defend'){const l=Math.round(S.dr*.3),f=Math.round(S.food*.35);S.dr-=l;S.food-=f;gain=[`−${l} drachmae`,`−${f} food`];if(k==='cove')S.isles.cove.truce=S.day+YR}log(b.kind==='defend'?`${I.n} plundered the city.`:`We were beaten at ${I.n}.`,'skull')}
  for(const p of lost){S.mood-=p.nk?8:3;dies(p,`fell fighting ${I.n}`)}
  const row=(p,t)=>`<div class="li">${pt(p)}<span class="t"><b>${esc(full(p))}</b><span class="sub">${t}</span></span></div>`,m=mvp&&by(mvp.id);
- modal({t:win?(b.kind==='defend'?'The beach holds':b.kind==='conquer'?`${I.n} is yours`:'Victory'):'Defeat',html:`${gain.length?`<div class="tags">${gain.map(g=>`<span class="tag ${win?'g':'r'}">${g}</span>`).join('')}</div>`:''}<h3>What decided it</h3>${why(B).map(t=>`<p style="margin-bottom:6px">${esc(t)}</p>`).join('')}${B.night?'<p>Night fell before either side broke.</p>':''}<h3>Your fighters</h3><div class="list">${m?row(m,`Fought best: ${mvp.kills} brought down`):''}${lost.map(p=>row(p,'Fell in battle')).join('')}${hurtL.map(p=>row(p,`Wounded, about ${Math.ceil(p.wound/(1+bl('asklep')*.5))} days to heal`)).join('')}${lost.length+hurtL.length?'':'<p class="note">Everyone else walked home.</p>'}</div>`,ch:[{t:win?'Raise the paean':'Bring them home',f:()=>{endBattle();mine.forEach(u=>{const p=by(u.id);if(p&&p.role==='soldier')levelUp(p)});checkGoal()}}]})}
+ modal({t:win?(b.kind==='defend'?'The beach holds':b.kind==='conquer'?`${I.n} is yours`:'Victory'):'Defeat',html:`${gain.length?`<div class="tags">${gain.map(g=>`<span class="tag ${win?'g':'r'}">${g}</span>`).join('')}</div>`:''}<h3>What decided it</h3>${why(B).map(t=>`<p style="margin-bottom:6px">${esc(t)}</p>`).join('')}${b.kind!=='defend'?`<p class="note">${GOD[I.god].n} watches over ${I.n}, and is displeased. Favor −7.</p>`:''}${B.night?'<p>Night fell before either side broke.</p>':''}<h3>Your fighters</h3><div class="list">${m?row(m,`Fought best: ${mvp.kills} brought down`):''}${lost.map(p=>row(p,'Fell in battle')).join('')}${hurtL.map(p=>row(p,`Wounded, about ${Math.ceil(p.wound/(1+bl('asklep')*.5))} days to heal`)).join('')}${lost.length+hurtL.length?'':'<p class="note">Everyone else walked home.</p>'}</div>`,ch:[{t:win?'Raise the paean':'Bring them home',f:()=>{endBattle();mine.forEach(u=>{const p=by(u.id);if(p&&p.role==='soldier')levelUp(p)});checkGoal()}}]})}
 function endBattle(){S.battle=null;BT=null;document.body.classList.remove('battle');$('#bt').hidden=$('#bb').hidden=true;$('#bb').onclick=null;jobs();dirtyIsle();renderHud();dirty=true;save()}
 
 // painted ground for each fight
@@ -821,6 +978,7 @@ function drawField(g,t){const b=S.battle;if(!BT)return;layoutField();const kk=[W
  for(const key in b.terr){const[s,c,r]=key.split(',').map(Number);g.drawImage(terSprite(b.terr[key]),Math.round(fx_(c)-23),Math.round(fy(rowY(s,r))-24))}
  const L=[];const add=(u,o)=>L.push({u,...o});
  if(place){for(const f of b.foes)add({look:f.look,side:1,type:f.type},{x:f.c,y:rowY(1,f.r),sel:BT.sel&&BT.sel.f===f});for(const id in b.pl){const p=by(+id);if(!p)continue;const[c,r]=b.pl[id];if(BT.drag&&BT.drag.p===p&&BT.drag.mv)continue;add({look:unitOf(p,c,r).look,side:0,type:p.role==='scholar'?'sage':p.arms,p},{x:c,y:rowY(0,r),sel:BT.sel&&BT.sel.p===p})}
+  if(b.god){const G=GOD[b.god.k];for(const s of[0,1])for(let r=0;r<3;r++)for(let c=0;c<5;c++)if(inAim(b.god,s,c,r)){const x=fx_(c)-C/2+1|0,y=fy(rowY(s,r))-FRH*.42|0;g.globalAlpha=.34+Math.sin(t*4+c)*.12;R(g,x,y,C-2,FRH*.86,G.c);g.globalAlpha=1;for(const X of[x,x+C-3])R(g,X,y,1,FRH*.86,lit(G.c,.5));if(G.war[1].endsWith('1')||c===2||G.war[1]==='col'&&r===1)g.drawImage(im(G.i),fx_(c)-9|0,y-6+Math.round(Math.sin(t*3)*1.5))}}
   // dotted paths of riders on both sides
   const all=[...b.foes.map(f=>({side:1,type:f.type,c:f.c,r:f.r})),...Object.entries(b.pl).map(([id,q])=>({side:0,type:by(+id)?.role==='scholar'?'sage':by(+id)?.arms,c:q[0],r:q[1]}))];
   for(const u of all)if(u.type==='rider'){const s=riderSide(u,all),x=fx_(s<0?-.72:4.72),y0=fy(rowY(u.side,u.r)),y1=fy(u.side?6.9:.2),x0=fx_(u.c),col=u.side?'#ffb09a':'#d6fff4';for(let i=0;i<Math.abs(x-x0);i+=5)R(g,x0+Math.sign(x-x0)*i,y0,3,2,col);const n=Math.abs(y1-y0);for(let i=0;i<n;i+=6){R(g,x-1,y0+Math.sign(y1-y0)*((i+t*14%6)),2,3,col)}for(let i=0;i<4;i++)R(g,x-i-1,y1-Math.sign(y1-y0)*i,i*2+2,1,col)}}
@@ -830,7 +988,7 @@ function drawField(g,t){const b=S.battle;if(!BT)return;layoutField();const kk=[W
   const sp=fighter({...u.look},back,st,th);if(u.st==='down'){const a=clamp(1.6-u.dt*.5,.55,1);g.globalAlpha=a;g.save();g.translate(x,y-4);g.rotate((u.side?-1:1)*Math.min(1,u.dt*5)*Math.PI/2);g.drawImage(sp,-18,-30);g.restore();g.globalAlpha=1;continue}
   g.globalAlpha=.34;disc(g,x+2,y+1,u.type==='rider'||u.type==='engine'?13:10,4,'#2c1030');g.globalAlpha=1;if(o.sel){for(let i=0;i<20;i++){const a=i/20*6.283+t*1.5;R(g,x+Math.cos(a)*15,y+Math.sin(a)*6,2,1,'#fff3cf')}}
   const bob=place?Math.round(Math.sin(t*2.4+o.x*1.7)*.6):0;const lx=!place&&u.th>.17&&u.tgt?Math.round(clamp(u.tgt.x-u.x,-1,1)*4):0,ly=!place&&u.th>.17&&u.type!=='archer'?(u.side?3:-3):0;g.drawImage(sp,x-18+lx,y-46+bob+ly);
-  if(!place&&act(u)){const w=22,X=x-11,Y=y+4;R(g,X-1,Y-1,w+2,6,'#2c1030');R(g,X,Y,w,2,'#6b3a50');R(g,X,Y,Math.ceil(w*u.hp/u.max),2,u.hp/u.max<.35?'#ff8a6a':'#a6dc7e');R(g,X,Y+2,w,2,'#3f3a5e');R(g,X,Y+2,Math.ceil(w*clamp(u.mor/u.morX,0,1)),2,'#8fd3ee');if(u.rage)R(g,x-1,y-52,3,5,'#ff8a5a')}}
+  if(!place&&act(u)){const w=22,X=x-11,Y=y+4;R(g,X-1,Y-1,w+2,6,'#2c1030');R(g,X,Y,w,2,'#6b3a50');R(g,X,Y,Math.ceil(w*u.hp/u.max),2,u.hp/u.max<.35?'#ff8a6a':'#a6dc7e');R(g,X,Y+2,w,2,'#3f3a5e');R(g,X,Y+2,Math.ceil(w*clamp(u.mor/u.morX,0,1)),2,'#8fd3ee');if(u.rage)R(g,x-1,y-52,3,5,'#ff8a5a');if(u.gl&&(u.side===0||u.stun>0||u.root>0||BT.B.t<4)){g.globalAlpha=.5+Math.sin(t*6+u.c)*.3;for(let i=0;i<6;i++){const a=i/6*6.283+t*2;R(g,x+Math.cos(a)*13,y-14+Math.sin(a)*18,2,2,u.gl)}g.globalAlpha=1}}}
  if(place){ // show who covers whom, and who stands open
   const at={};for(const id in b.pl){const p=by(+id);if(p)at[b.pl[id]]=p}const isH=p=>p&&p.role==='soldier'&&p.arms==='hoplite';
   for(const q in at){const p=at[q],[c,r]=q.split(',').map(Number),n=at[[c+1,r]],x=fx_(c),y=fy(rowY(0,r))+FRH*.3-14;if(isH(p)){if(isH(n)){const X=Math.round(x+C/2);g.drawImage(im('shield'),X-9,y-10+Math.round(Math.sin(t*3+c)*.8))}else{const X=Math.round(x+C/2-3);g.globalAlpha=.65+Math.sin(t*4)*.35;for(let i=0;i<3;i++){R(g,X,y-9+i*6,3,4,'#ff6d55')}g.globalAlpha=1}}
@@ -840,21 +998,29 @@ function drawField(g,t){const b=S.battle;if(!BT)return;layoutField();const kk=[W
   else if(f.k==='bolt'){const p=Math.min(1,f.t/.3);if(p<1){const Y=lerp(y,fy(f.y2),p);R(g,lerp(x,fx_(f.x2),Math.min(1,p*3))-1,Y-10,3,20,'#fff2d8');R(g,lerp(x,fx_(f.x2),Math.min(1,p*3)),Y-14,1,28,'#ffd268')}}
   else if(f.k==='cover'){if(q<.5)g.drawImage(im('shield'),Math.round(x)-9,Math.round(y)-12)}
   else{const n=f.k==='flank'?10:6,c=f.k==='flank'?['#ff6d55','#ffd268']:['#fff6d8','#ffd268'];for(let i=0;i<n;i++){const a=i/n*6.283+f.x,d=4+q*(f.k==='flank'?17:11);if(q<.55)R(g,x+Math.cos(a)*d,y+Math.sin(a)*d*.8,2,2,c[i%2])}}}
+ if(BT.intro>0&&b.god)godStrike(g,t,b.god,1.9-BT.intro);
  g.restore()}
 const imC={};function im(k){if(!imC[k]){const i=new Image();i.src=IC[k];imC[k]=i}return imC[k].complete&&imC[k].naturalWidth?imC[k]:mk(1,1)[0]}
 function battlePointer(ev,type){if(!BT||BT.mode!=='place')return;const b=S.battle,k=H/innerHeight,x=ev.clientX*k,y=ev.clientY*k,C=cw();const cell=()=>{const c=Math.round((x-CX)/C+2);for(const s of[0,1])for(let r=0;r<3;r++)if(Math.abs(y-fy(rowY(s,r)))<FRH*.46&&c>=0&&c<5)return[s,c,r];return null};const at=(c,r)=>{for(const id in b.pl)if(b.pl[id][0]===c&&b.pl[id][1]===r)return by(+id)};
  const put=(p,c,r)=>{const o=at(c,r),was=b.pl[p.id];if(o===p)return;if(!was&&!o&&Object.keys(b.pl).length>=maxArmy()){toast(`Your ship carries ${maxArmy()} fighters. Upgrade the barracks for more.`,IC.army);return}if(p.role==='scholar'&&!was&&Object.keys(b.pl).filter(id=>by(+id)?.role==='scholar').length>1){toast('Two thinkers on the field is plenty.',IC.owl);return}if(o){if(was)b.pl[o.id]=was;else delete b.pl[o.id]}b.pl[p.id]=[c,r];BT.omen=''};
+ if(BT.god&&b.god&&!godReady({...b.god,c:null})){if(type==='up'){const q=cell();if(q){const a=GOD[b.god.k].war[1],mine=a==='mine1'||a==='row';if(mine===!q[0]&&(a!=='mine1'||at(q[1],q[2]))&&(a!=='foe1'||b.foes.some(f=>f.c===q[1]&&f.r===q[2]))){b.god.c=q[1];b.god.r=q[2];BT.omen=''}else toast(AIM[a],IC[GOD[b.god.k].i])}drawBattleUI()}return}
  if(type==='down'){const q=cell();if(q&&!q[0]){const p=at(q[1],q[2]);if(p)BT.drag={p,x,y,x0:x,y0:y,mv:false}}}
  else if(type==='move'&&BT.drag){const d=BT.drag;d.x=x;d.y=y;if(Math.hypot(x-d.x0,y-d.y0)>6)d.mv=true}
  else if(type==='up'){const d=BT.drag,q=cell();BT.drag=null;if(d&&d.mv){if(q&&!q[0])put(d.p,q[1],q[2]);else if(!q)delete b.pl[d.p.id];BT.sel={p:d.p};drawBattleUI();return}
   if(!q){BT.sel=null;drawBattleUI();return}const[s,c,r]=q;if(s){const f=b.foes.find(f=>f.c===c&&f.r===r);BT.sel=f?{f}:b.terr[q]?{t:b.terr[q]}:null}else{const p=at(c,r),sel=BT.sel&&BT.sel.p;if(sel&&sel!==p){put(sel,c,r);BT.sel={p:sel}}else if(p)BT.sel=sel===p?null:{p};else BT.sel=b.terr[q]?{t:b.terr[q]}:null}drawBattleUI()}}
+
+// the god leans over the field, then the blessing lands
+function godStrike(g,t,o,q){const G=GOD[o.k],a=clamp(q*2.4,0,1)*clamp((1.9-q)*2.4,0,1),s=Math.min(144,W*.62)|0;g.globalAlpha=a*.42;R(g,-4,0,W+8,H,G.d);g.globalAlpha=a*.92;g.drawImage(godPic(o.k,1),CX-s/2|0,FY0+FRH*1.5-6+Math.round((1-clamp(q*2,0,1))*-14),s,s);g.globalAlpha=1;
+ if(q>.75){const v=clamp((q-.75)/.35,0,1),cells=[];for(const u of BT.B.u)if(inAim(o,u.side,u.c,u.r)||o.k==='apollo'&&u.side===0&&u.type==='archer')cells.push([fx_(u.c),fy(rowY(u.side,u.r))+FRH*.3]);
+  for(const[x,y]of cells){if(o.k==='zeus'){let X=x+14,Y=0;while(Y<y*v){const nx=Y>y-24?x:x+(hash(Y|0,t*20|0)-.5)*26;line(g,X,Y,nx,Math.min(y,Y+16),'#fff6b8',3);line(g,X+1,Y,nx+1,Math.min(y,Y+16),'#ffffff');X=nx;Y+=16}g.globalCompositeOperation='lighter';g.drawImage(glow(44,'#ffe27a'),x-44,y-58);g.globalCompositeOperation='source-over'}
+   else{g.globalCompositeOperation='lighter';g.globalAlpha=1-v*.45;g.drawImage(glow(30,G.c),x-30,y-46);g.globalAlpha=1;g.globalCompositeOperation='source-over';for(let i=0;i<10;i++){const b=i/10*6.283+v*2;R(g,x+Math.cos(b)*(6+v*18),y-14+Math.sin(b)*(6+v*16),2,2,i%2?G.c:'#fff6d8')}if(o.k==='poseidon')for(let i=0;i<4;i++)line(g,x-14+i*7,y-4+(i%2)*5,x-7+i*7,y+3-(i%2)*6,'#3a2436',2)}}}}
 // ───────────────────────── windows, menus, toasts ─────────────────────────
 const MODAL=[];const FX={feast:0,ship:null};let dirty=false,speed=1,TAB='',ARG=null;
 function toast(t,img){const d=document.createElement('div');d.className='toast';if(img){const i=new Image();i.src=img;d.append(i)}d.append(document.createTextNode(t));const T=$('#toasts');T.append(d);while(T.children.length>3)T.firstChild.remove();setTimeout(()=>d.classList.add('out'),3600);setTimeout(()=>d.remove(),4100)}
 function modal(o){MODAL.push(o);if(MODAL.length===1)showModal()}
 function artShip(k){const I=ISL[k],[c,g]=mk(160,70);for(let y=0;y<70;y++)for(let x=0;x<160;x++)R(g,x,y,1,1,y<44?mix('#5a3a72','#f0a070',clamp(y/44+(bay(x,y)-.5)*.12,0,1)):mix('#7a4a78','#2a1c48',clamp((y-44)/26+(bay(x,y)-.5)*.3,0,1)));disc(g,122,40,9,9,'#ffd89a');R(g,100,44,50,1,'#ffd89a');for(let i=0;i<16;i++)R(g,104+hash(i,2)*36,46+i*1.4,8-i*.3,1,'#e89a78');g.drawImage(shipSprite(I.col,I.emb),14,6);g.drawImage(shipSprite(I.col,I.emb,1),70,12,48,38);for(let i=0;i<20;i++)R(g,hash(i,3)*150,52+hash(3,i)*16,7,1,'#a87a9a');return url(c)}
 function showModal(){const o=MODAL[0];if(!o)return;const M=$('#mbox');$('#modal').hidden=false;
- let h='';if(o.ship)h+=`<img class="art" src="${artShip(o.ship)}" alt="">`;h+='<div class="in">';
+ let h='';if(o.god||o.gods){const L=o.gods||[o.god],A=GOD[L[0]],Z=GOD[L[L.length-1]];h+=`<div style="display:flex;justify-content:center;gap:26px;padding:12px;background:linear-gradient(100deg,${A.d},${Z.d})">${L.map(k=>`<img src="${url(godPic(k,1))}" alt="" style="width:144px;height:144px">`).join('')}</div>`}if(o.ship)h+=`<img class="art" src="${artShip(o.ship)}" alt="">`;h+='<div class="in">';
  if(o.who)h+=`<div class="who">${pt(o.who)}<h2 style="margin:0">${esc(o.t)}</h2></div>`;else h+=`${o.i?`<img src="${IC[o.i]}" alt="" style="width:40px;height:40px;margin-bottom:4px">`:''}<h2>${esc(o.t)}</h2>`;
  if(o.q)h+=`<p style="font:400 18px/1.35 var(--disp)">“${esc(o.q)}”</p>`;if(o.b)h+=`<p>${o.b}</p>`;if(o.b2)h+=`<p class="note" style="font-size:14px;color:var(--ink)">${o.b2}</p>`;
  if(o.stats)h+=`<div class="bars">${STK.map((k,i)=>bar(STN[i],o.who.st[k],12,i>2?'s':'')).join('')}</div><div class="tags">${o.who.tr.map(t=>`<span class="tag">${TR[t].n}: ${TR[t].d}</span>`).join('')}</div>`;
@@ -863,7 +1029,7 @@ const closeModal=()=>{MODAL.shift();$('#modal').hidden=true;if(MODAL.length)show
 const bar=(n,v,m,c='')=>`<div class="bar"><span>${n}</span><span class="mt"><i class="${c}" style="width:${clamp(v/m*100,0,100)}%"></i></span><span>${Math.round(v)}</span></div>`;
 const fmt=n=>n>=10000?(n/1000).toFixed(1)+'k':Math.floor(n)+'';const sg=n=>(n>=0?'+':'−')+Math.abs(Math.round(n));
 
-const TABS=[['city','build','City'],['people','people','People'],['army','army','Army'],['academy','owl','Academy'],['sea','ship','Sea'],['annals','book','Annals']];
+const TABS=[['city','build','City'],['people','people','People'],['army','army','Army'],['academy','owl','Academy'],['sea','ship','Sea'],['gods','gods','Gods'],['annals','book','Annals']];
 function renderHud(){if(!S)return;const r=rates();$('#pname').textContent=S.name;$('#date').textContent=`${SEAS[season()]}, year ${year()}`;$('#crest').src=url(shieldImg2());
  const T=[['food',fmt(S.food),r.food<r.eat&&S.food<S.ppl.length*4],['coin',fmt(S.dr),S.dr<20&&r.dr<r.pay],['insight',`${fmt(S.ins)}/${techCost()}`],['joy',Math.round(S.joy),S.joy<35],['people',`${S.ppl.length}/${room()}`,housed()>room()]];
  const lab=['Food','Drachmae','Insight','Happiness','People'];$('#stats').innerHTML=T.map((t,i)=>`<button data-i="${i}" aria-label="${lab[i]}" class="${t[2]?'low':''}">${ic(t[0])}${t[1]}${i===2?`<i style="width:${clamp(S.ins/techCost()*100,0,100)}%"></i>`:''}</button>`).join('');
@@ -889,19 +1055,20 @@ VIEW.city=()=>{const r=rates(),free=S.b.filter(b=>!b).length,net=r.food-r.eat,m=
 const buildGrid=at=>`<div class="grid">${Object.keys(BLD).map(k=>{const d=BLD[k],c=upCost(k,0),has=S.b.some(b=>b&&b.t===k),lock=d.tech&&!S.tech[d.tech],full=at<0&&!S.b.includes(null),no=lock||full||has&&!d.many;return`<button class="card ${no?'dim':''}" data-a="build|${k}|${at}" ${no||c>S.dr?'disabled':''}>${thumb(k)}<b>${d.n}</b><span class="sub">${lock?`Needs ${TECH[d.tech].n}, from a debate`:has&&!d.many?'Already built':d.fx(1)}</span>${cost(c)}</button>`}).join('')}</div>`;
 VIEW.plot=i=>S.b[i]?null:{t:'Empty plot',h:buildGrid(+i)};
 VIEW.b=k=>{const fixd=FIXD[k],b=fixd?{t:k,lv:S.fix[k],site:0}:S.b[+k];if(!b)return null;const d=defOf(b.t),mx=b.lv>=3||b.t==='temple'&&b.lv>=2,c=upCost(b.t,b.lv),W1=S.ppl.filter(p=>p.job&&p.job.k===b.t&&p.job.i==(fixd?k:+k));
- const go={barracks:['army','See the soldiers'],academy:['academy','See the scholars'],agora:['academy','Go to the debates'],harbor:['sea','Open the sea chart']}[b.t];
+ const go={barracks:['army','See the soldiers'],academy:['academy','See the scholars'],temple:['gods','Speak to the gods'],agora:['academy','Go to the debates'],harbor:['sea','Open the sea chart']}[b.t];
  return{t:d.n+(b.lv>1?` ${['','','II','III'][b.lv]}`:''),h:`<div class="card">${`<img class="th" src="${url(bSprite(b.site>0?'site':b.t,b.lv,season()))}" alt="">`}<p style="margin:0">${d.d}</p><span class="sub" style="font-size:14px;color:var(--ink)">${b.site>0?`Ready in ${Math.ceil(b.site)} day${b.site>1?'s':''}.`:d.fx(b.lv)+'.'}</span></div>
  ${b.site>0?'':mx?'<p class="note" style="margin-top:12px">As grand as it gets.</p>':`<div class="card" style="margin-top:8px"><b>${b.lv?'Upgrade':'Rebuild'}</b><span class="sub">${d.fx(b.lv+1)}.</span><div class="row" style="justify-content:space-between">${cost(c)}${btn(b.lv?'Upgrade':'Rebuild',`up|${k}`,'',c>S.dr)}</div></div>`}
  ${d.job&&!b.site?`<h3>Working here</h3>${W1.length?`<div class="list">${W1.map(p=>pli(p,p.tr.map(t=>TR[t].n).join(', '))).join('')}</div>`:'<p class="note">Nobody. Every free worker is busy elsewhere.</p>'}`:''}
  <div class="row fill" style="margin-top:12px">${go?btn(go[1],`tab|${go[0]}`,'alt'):''}${fixd||b.site>0?'':btn(ASK==='raze'+k?'Tap again to clear it':'Clear this plot',`raze|${k}`,'alt')}</div>`}};
+const kitC=k=>Math.round(KIT[k][1]*(pat('hephaestus')?.7:1));
 let ASK='',FILT='all';
 VIEW.people=()=>{const F={all:['All',()=>true],worker:['Workers',p=>p.age>15&&p.role==='worker'],soldier:['Soldiers',p=>p.age>15&&p.role==='soldier'],scholar:['Scholars',p=>p.age>15&&p.role==='scholar'],kid:['Kids',p=>p.age<16]};const L=S.ppl.filter(F[FILT][1]).sort((a,b)=>(b.nk?1:0)-(a.nk?1:0)||(b.age>15)-(a.age>15)||b.lv-a.lv||a.n.localeCompare(b.n));
  return{t:'People',h:`<div class="row" style="margin-bottom:10px;gap:6px">${Object.keys(F).map(k=>`<button class="btn ${FILT===k?'on':'alt'}" style="padding:6px 10px;font-size:14px" data-a="filt|${k}">${F[k][0]}</button>`).join('')}</div><div class="list">${L.map(p=>pli(p,`${jobN(p)}, ${p.age}`,p.age<16?'':p.role==='worker'?(best(p)==='soldier'?'<small>strong</small>':'<small>bright</small>'):'')).join('')||'<p class="note">Nobody here yet.</p>'}</div>`}};
 VIEW.who=id=>{const p=by(+id);if(!p)return null;const kid=p.age<16,s=p.role==='soldier',c=p.role==='scholar',fr=Object.keys(p.bonds).map(i=>[by(+i),p.bonds[i]]).filter(q=>q[0]&&q[1]>=15).sort((a,b)=>b[1]-a[1]).slice(0,5),m=by(p.mentor),pup=S.ppl.filter(q=>q.mentor===p.id);
  return{t:full(p),h:`<div class="who">${pt(p)}<div><b>${jobN(p)}</b><span class="sub">${p.sex==='f'?'Woman':'Man'}, ${p.age}${p.fights?`. ${p.fights} battles, ${p.kills} brought down`:''}</span></div></div>
- ${p.nk?`<p class="card">${NOT[p.nk].q}</p>`:''}<div class="tags">${p.tr.map(t=>`<span class="tag">${TR[t].n}: ${TR[t].d}</span>`).join('')}</div>
+ ${p.nk?`<p class="card">${NOT[p.nk].q}<span class="sub">${NOT[p.nk].fic?'A legend of this island.':'A thinker from history.'}</span></p>`:''}${p.doc?`<p class="card"><b>School of ${DOC[p.doc].n}</b><span class="sub">“${DOC[p.doc].d}”</span>${DOC[p.doc].f}</p>`:''}${p.god?`<div class="li" style="margin-bottom:8px">${gpt(p.god,48)}<span class="t"><b>Child of ${GOD[p.god].n}</b><span class="sub">Gifted beyond other mortals.</span></span></div>`:''}<div class="tags">${p.tr.map(t=>`<span class="tag">${TR[t].n}: ${TR[t].d}</span>`).join('')}</div>
  <div class="bars">${STK.map((k,i)=>bar(STN[i],p.st[k],12,i>2?'s':'')).join('')}${(s||c)&&p.lv<5?`<div class="bar"><span>Next rank</span><span class="mt"><i class="g" style="width:${nextLv(p)*100}%"></i></span><span></span></div>`:''}</div>
- ${s?`<h3>Fights as</h3><div class="row">${Object.keys(ARM).map(k=>`<button class="btn ${p.arms===k?'on':'alt'}" data-a="arms|${p.id}|${k}" ${armOk(k)?'':'disabled'}>${ic(ARM[k].i)}${ARM[k].n}</button>`).join('')}</div><p class="note" style="margin-top:7px">${ARM[p.arms].d}</p><h3>Armor</h3><div class="li"><img src="${IC.shield}" alt="" style="width:30px;height:30px"><span class="t"><b>${KIT[p.kit||0][0]}</b><span class="sub">${(p.kit||0)>2?'Nothing finer exists.':bl('workshop')<=(p.kit||0)?`Needs a ${['','better ','grander '][p.kit||0]}bronze workshop.`:`Next: ${KIT[(p.kit||0)+1][0].toLowerCase()}, harder to hurt and hits harder.`}</span></span>${(p.kit||0)<3?btn(KIT[(p.kit||0)+1][1]+ic('coin'),`kit|${p.id}`,'',S.dr<KIT[(p.kit||0)+1][1]||bl('workshop')<=(p.kit||0)):''}</div><h3>Drills every day</h3><div class="row">${[0,1,2].map(i=>`<button class="btn ${p.focus===i?'on':'alt'}" data-a="focus|${p.id}|${i}">${STN[i]}</button>`).join('')}</div>`:''}
+ ${s?`<h3>Fights as</h3><div class="row">${Object.keys(ARM).map(k=>`<button class="btn ${p.arms===k?'on':'alt'}" data-a="arms|${p.id}|${k}" ${armOk(k)?'':'disabled'}>${ic(ARM[k].i)}${ARM[k].n}</button>`).join('')}</div><p class="note" style="margin-top:7px">${ARM[p.arms].d}</p><h3>Armor</h3><div class="li"><img src="${IC.shield}" alt="" style="width:30px;height:30px"><span class="t"><b>${KIT[p.kit||0][0]}</b><span class="sub">${(p.kit||0)>2?'Nothing finer exists.':bl('workshop')<=(p.kit||0)?`Needs a ${['','better ','grander '][p.kit||0]}bronze workshop.`:`Next: ${KIT[(p.kit||0)+1][0].toLowerCase()}, harder to hurt and hits harder.`}</span></span>${(p.kit||0)<3?btn(kitC((p.kit||0)+1)+ic('coin'),`kit|${p.id}`,'',S.dr<kitC((p.kit||0)+1)||bl('workshop')<=(p.kit||0)):''}</div><h3>Drills every day</h3><div class="row">${[0,1,2].map(i=>`<button class="btn ${p.focus===i?'on':'alt'}" data-a="focus|${p.id}|${i}">${STN[i]}</button>`).join('')}</div>`:''}
  ${c?`<h3>Teacher</h3>${p.lv>=4?`<p class="note">${He(p)} needs no teacher now.</p>`:`<div class="list">${m?pli(m,`${LVN.scholar[m.lv-1]}. ${first(p)} learns ${Math.round(m.lv*22)}% faster`,'',`ment|${p.id}|0`).replace('class="v">','class="v"><small>tap to end</small>'):''}${roles('scholar').filter(q=>q!==p&&q!==m&&q.lv>p.lv&&S.ppl.filter(z=>z.mentor===q.id).length<3).sort((a,b)=>b.lv-a.lv).map(q=>pli(q,`${LVN.scholar[q.lv-1]}${q.nk&&HEIR[q.nk]?'. A great pupil may take a famous name':''}`,'<small>choose</small>',`ment|${p.id}|${q.id}`)).join('')||(m?'':'<p class="note">Nobody here knows more than this student yet.</p>')}</div>`}`:''}
  ${pup.length?`<h3>Pupils</h3><div class="list">${pup.map(q=>pli(q,jobN(q))).join('')}</div>`:''}
  ${kid?`<p class="note">Comes of age in ${16-p.age} year${p.age<15?'s':''}.</p>`:p.nk&&NOT[p.nk].st?'':`<h3>Change path</h3><div class="row fill">${s?'':btn('Soldier',`role|${p.id}|soldier`,'alt',roles('soldier').length>=cap('soldier'))}${c?'':btn('Scholar',`role|${p.id}|scholar`,'alt',roles('scholar').length>=cap('scholar'))}${s||c?btn('Worker',`role|${p.id}|worker`,'alt'):''}</div><p class="note" style="margin-top:7px">${ASK.startsWith('role'+p.id)?'<b style="color:var(--bad)">Rank and training are lost. Tap again to go ahead.</b>':`Soldiers ${roles('soldier').length} of ${cap('soldier')}, scholars ${roles('scholar').length} of ${cap('scholar')}.`}</p>`}
@@ -915,7 +1082,7 @@ const canDebate=()=>S&&bl('academy')&&S.ins>=techCost()&&roles('scholar').filter
 const techLeft=()=>Object.keys(TECH).filter(k=>!S.tech[k]&&(!TECH[k].need||bl(TECH[k].need)));
 const ideas=p=>{const L=techLeft(),m=L.filter(k=>TECH[k].b===p.school);return m.length?m:L};
 VIEW.academy=()=>{const r=rates(),L=roles('scholar').sort((a,b)=>b.lv-a.lv||b.xp-a.xp),c=techCost();return{t:'Academy',h:`<div class="card"><b>${!bl('academy')?'Build an Academy to hold debates':canDebate()?'The city is ready for a debate':S.ins>=c?'Nothing left to debate for now':'Gathering insight'}</b><span class="mt" style="margin:9px 0"><i class="s" style="width:${clamp(S.ins/c*100,0,100)}%"></i></span><div class="row" style="justify-content:space-between"><span class="sub" style="margin:0">${Math.floor(S.ins)} of ${c}. ${sg(r.ins)} a day${season()===3?', doubled in winter':''}</span>${techLeft().length||nTech()<Object.keys(TECH).length?btn('Hold a debate','debate','',!canDebate()):btn('Open lectures','lecture','',S.ins<400)}</div></div>
- <h3>Scholars, ${L.length} of ${cap('scholar')}</h3><div class="list">${L.map(p=>pli(p,`${jobN(p)}${p.mentor&&by(p.mentor)?`. Pupil of ${first(by(p.mentor))}`:p.lv<4&&L.some(q=>q.lv>p.lv)?'. <span style="color:var(--bronze)">Needs a teacher</span>':''}<br>Wit ${p.st.wit}, voice ${p.st.voice}`)).join('')}</div>
+ <h3>Scholars, ${L.length} of ${cap('scholar')}</h3><p class="note">Great thinkers from abroad: ${guests()} of ${guestCap()}. A finer Academy hosts more.</p><div class="list">${L.map(p=>pli(p,`${jobN(p)}${p.mentor&&by(p.mentor)?`. Pupil of ${first(by(p.mentor))}`:p.lv<4&&L.some(q=>q.lv>p.lv)?'. <span style="color:var(--bronze)">Needs a teacher</span>':''}<br>Wit ${p.st.wit}, voice ${p.st.voice}`)).join('')}</div>
  <div class="row fill" style="margin-top:10px">${btn('Admit a worker','recruit|scholar','alt',L.length>=cap('scholar'))}</div>
  ${Object.keys(SCH).map(b=>`<h3>${SCH[b].n}</h3><div class="tree">${Object.keys(TECH).filter(k=>TECH[k].b===b).map(k=>`<div class="tech ${S.tech[k]?'done':''}"><b>${TECH[k].n}</b><span class="sub" ${S.tech[k]?'style="color:#cfeeea"':''}>${TECH[k].d}${TECH[k].need&&!bl(TECH[k].need)?` Needs a ${BLD[TECH[k].need].n.toLowerCase()}.`:''}</span></div>`).join('')}</div>`).join('')}`}};
 VIEW.recruit=r=>{const L=roles('worker').filter(p=>p.age<50).sort((a,b)=>r==='soldier'?(b.st.might+b.st.guard+b.st.cour)-(a.st.might+a.st.guard+a.st.cour):(b.st.wit+b.st.voice)-(a.st.wit+a.st.voice));const full_=roles(r).length>=cap(r);return{t:r==='soldier'?'Who takes up the shield?':'Who goes to study?',h:`<p class="note">${full_?'No places left.':`${cap(r)-roles(r).length} places left. Best suited first.`} Each one leaves a job in the city.</p><div class="list">${full_?'':L.map(p=>pli(p,`${p.age}. ${r==='soldier'?`Might ${p.st.might}, guard ${p.st.guard}, courage ${p.st.cour}`:`Wit ${p.st.wit}, voice ${p.st.voice}`}<br>${p.tr.map(t=>TR[t].n).join(', ')}`,'<small>choose</small>',`take|${p.id}|${r}`)).join('')}</div>`}};
@@ -923,26 +1090,40 @@ const relN=(q,k)=>q.st==='subject'?'Under your banner':q.rel>=60?'Allies':q.pact
 let mapC=null;function seaMap(){if(mapC)return mapC;const[c,g]=mk(180,120);for(let y=0;y<120;y++)for(let x=0;x<180;x++){const n=vnoise(x*.05,y*.08,4);R(g,x,y,1,1,mix('#3a2560','#4f3a7c',clamp(n+(bay(x,y)-.5)*.3,0,1)))}for(let i=0;i<46;i++){const x=hash(i,1)*172,y=hash(1,i)*116;R(g,x,y,5,1,'#6d58a0');R(g,x+2,y-1,3,1,'#6d58a0')}
  const isl_=(x,y,r,s)=>{for(let j=-r-4;j<r+4;j++)for(let i=-r*1.7;i<r*1.7;i++){const d=Math.hypot(i/1.5,j)/r+(vnoise((x+i)*.16,(y+j)*.2,s)-.5)*.8;if(d<1.2)R(g,x+i,y+j,1,1,d>1?'#6fb0b8':d>.84?'#f0d8a4':d>.45?'#a9b560':d>.25?'#8a9648':'#c4a078')}};
  for(const k in ISL){const[x,y]=ISL[k].xy;isl_(x*180|0,y*120|0,k==='crete'?11:k==='cove'?6:9,k.length)}isl_(76,54,11,9);poly(g,[[0,0],[40,0],[30,14],[38,26],[22,34],[14,50],[0,56]],'#c4a868');poly(g,[[0,0],[34,0],[24,13],[31,24],[16,32],[8,46],[0,50]],'#a9b560');poly(g,[[150,0],[180,0],[180,30],[170,26],[160,12]],'#c4a868');poly(g,[[156,0],[180,0],[180,24],[172,20],[164,9]],'#a9b560');return mapC=c}
-VIEW.sea=()=>{const open=season()!==3||S.tech.stars,v=S.voy;return{t:'The wine-dark sea',h:`<div style="position:relative;margin-bottom:10px"><img src="${url(seaMap())}" alt="Sea chart" style="width:100%;border-radius:10px;display:block"><img src="${url(shieldImg2())}" alt="" style="position:absolute;width:30px;left:calc(42% - 15px);top:calc(45% - 15px)">${Object.keys(ISL).map(k=>`<button data-a="isle|${k}" aria-label="${ISL[k].n}" style="position:absolute;left:${ISL[k].xy[0]*100}%;top:${ISL[k].xy[1]*100}%;transform:translate(-50%,-50%);width:48px;height:48px;border:0;background:none;padding:0;cursor:pointer"><img src="${url(isleC(k))}" alt="" style="width:28px"></button>`).join('')}</div>
+VIEW.sea=()=>{const open=seaOpen(),v=S.voy;return{t:'The wine-dark sea',h:`<div style="position:relative;margin-bottom:10px"><img src="${url(seaMap())}" alt="Sea chart" style="width:100%;border-radius:10px;display:block"><img src="${url(shieldImg2())}" alt="" style="position:absolute;width:30px;left:calc(42% - 15px);top:calc(45% - 15px)">${Object.keys(ISL).map(k=>`<button data-a="isle|${k}" aria-label="${ISL[k].n}" style="position:absolute;left:${ISL[k].xy[0]*100}%;top:${ISL[k].xy[1]*100}%;transform:translate(-50%,-50%);width:48px;height:48px;border:0;background:none;padding:0;cursor:pointer"><img src="${url(isleC(k))}" alt="" style="width:28px"></button>`).join('')}</div>
  <p class="note">${v?`Your ship is ${v.kind==='envoy'?'carrying an envoy to':'on the way to'} ${ISL[v.k].n}. It lands in ${v.at-S.day} day${v.at-S.day>1?'s':''}.`:open?'The sea is open. Your ship is ready.':'The sea is closed until spring. Use the time to study.'}</p>
  <div class="list">${Object.keys(ISL).map(k=>{const q=S.isles[k];return`<button class="li" data-a="isle|${k}"><img class="pt" style="background:none" src="${url(isleC(k))}" alt=""><span class="t"><b>${ISL[k].n}</b><span class="sub">${relN(q,k)}. ${ISL[k].d}</span></span><span class="v">${'<img src="'+IC.spear+'" alt="" style="width:16px">'.repeat(clamp(Math.round(foePow(k)),1,6))}</span></button>`}).join('')}</div>`}};
 const isC={};const isleC=k=>isC[k]||(isC[k]=shieldImg(ISL[k].emb,ISL[k].col,ISL[k].ink));
-VIEW.isle=k=>{const I=ISL[k],q=S.isles[k],open=(season()!==3||S.tech.stars)&&!S.voy,army=fit().some(p=>p.role==='soldier'),sub=q.st==='subject',env=roles('scholar').concat(roles('worker')).filter(p=>!p.wound).sort((a,b)=>b.st.voice-a.st.voice)[0],g=Math.round((8+(env?env.st.voice:0)*1.3)*(S.tech.rhetoric?2:1));
+VIEW.isle=k=>{const I=ISL[k],q=S.isles[k],open=seaOpen()&&!S.voy,army=fit().some(p=>p.role==='soldier'),sub=q.st==='subject',env=roles('scholar').concat(roles('worker')).filter(p=>!p.wound).sort((a,b)=>b.st.voice-a.st.voice)[0],g=Math.round((8+(env?env.st.voice:0)*1.3)*(1+docx('envoy'))*(S.tech.rhetoric?2:1));
  return{t:I.n,h:`<div class="who"><img class="pt" style="background:none" src="${url(isleC(k))}" alt=""><div><b>${I.by}</b><span class="sub">${I.d}</span></div></div>
- <div class="bars"><div class="bar"><span>Goodwill</span><span class="mt"><i class="${q.rel<0?'r':'g'}" style="width:${clamp((q.rel+100)/2,2,100)}%"></i></span><span>${Math.round(q.rel)}</span></div>${bar('Strength',foePow(k)*1.6,10,'r')}</div><p class="note">${relN(q,k)}. About ${clamp(Math.round(I.n0+q.pow*1.2),3,13)} fighters: ${[...new Set(I.mix)].map(t=>ARM[t].n.toLowerCase()+'s').join(', ')}. You have beaten them ${q.beat} time${q.beat===1?'':'s'}.</p>
+ <div class="bars"><div class="bar"><span>Goodwill</span><span class="mt"><i class="${q.rel<0?'r':'g'}" style="width:${clamp((q.rel+100)/2,2,100)}%"></i></span><span>${Math.round(q.rel)}</span></div>${bar('Strength',foePow(k)*1.6,10,'r')}</div><p class="note">${relN(q,k)}. About ${clamp(Math.round(I.n0+q.pow*1.2),3,13)} fighters: ${[...new Set(I.mix)].map(t=>ARM[t].n.toLowerCase()+'s').join(', ')}. You have beaten them ${q.beat} time${q.beat===1?'':'s'}. ${GOD[I.god].n} watches over them, so attacking costs you ${GOD[I.god].n}’s favor.</p>
  ${sub?`<p class="card">${I.n} pays you ${Math.round(9*I.lv*(S.tech.coinage?1.2:1))} drachmae a day.</p>`:`<div class="list">
  ${row_('spear','Raid for plunder',`About ${I.loot} drachmae. They will hate it`,`voy|${k}|raid`,'Sail',!open||!army)}
  ${q.beat?row_('kleos','Conquer the island','Their full army. Win, and they pay tribute forever',`voy|${k}|conquer`,'Sail',!open||!army):'<p class="note">Beat them once before you try to conquer them.</p>'}
  ${k==='cove'?'':row_('coin','Send an envoy',`50 drachmae in gifts, about +${g} goodwill.${env?` ${esc(first(env))} will go`:''}`,`voy|${k}|envoy`,'Send',!open||S.dr<50)}
  ${k==='cove'||q.pact?'':row_('ship','Offer a trade pact',q.rel>=25?`+${Math.round((6+4*I.lv)*(S.tech.coinage?1.2:1))} drachmae a day`:'Needs 25 goodwill',`pact|${k}`,'Agree',q.rel<25)}
- ${I.sage&&canHost(I.sage)?row_('owl',`Invite ${I.sage}`,q.rel>=45?`80 drachmae. ${NOT[I.sage].q}`:`Needs 45 goodwill. ${NOT[I.sage].q}`,`lure|${k}`,'Invite',q.rel<45||S.dr<80):''}</div>`}
+ ${I.sage&&canHost(I.sage)?row_('owl',`Invite ${I.sage}`,guests()>=guestCap()?'Your Academy already hosts as many great thinkers as it can':q.rel>=45?`80 drachmae. ${NOT[I.sage].q}`:`Needs 45 goodwill. ${NOT[I.sage].q}`,`lure|${k}`,'Invite',q.rel<45||S.dr<80||guests()>=guestCap()):''}</div>`}
  ${open||sub?'':`<p class="note" style="margin-top:10px">${S.voy?'Your ship is already at sea.':'The sea is closed for the winter.'}</p>`}`}};
 const row_=(i,t,s,a,b,x)=>`<div class="li"><img src="${IC[i]}" alt="" style="width:30px;height:30px"><span class="t"><b>${t}</b><span class="sub">${s}</span></span>${btn(b,a,'',x)}</div>`;
 VIEW.annals=()=>({t:'Annals',h:`<div class="kv"><div><small>Glory</small><b>${S.kleos}</b></div><div><small>Battles won</small><b>${S.wins}</b></div><div><small>Ideas</small><b>${nTech()} of ${Object.keys(TECH).length}</b></div></div><h3>What happened</h3><ul class="log">${S.log.slice(0,40).map(l=>`<li><small>${SEAS[season(l[0])]}, ${year(l[0])}</small><span>${esc(l[1])}</span></li>`).join('')}</ul>
  ${S.dead.length?`<h3>Remembered</h3><ul class="log">${S.dead.slice(0,15).map(d=>`<li><small>Year ${year(d.d)}</small><span><b>${esc(d.n)}</b> ${esc(d.why)}, aged ${d.a}</span></li>`).join('')}</ul>`:''}
  <h3>Guide</h3>${Object.values(TIPS).map(t=>`<div class="card" style="margin-bottom:7px"><b>${t[0]}</b><span class="sub" style="font-size:14px">${t[1]} ${t[2]}</span></div>`).join('')}<div class="card"><b>The year</b><span class="sub" style="font-size:14px">The sea is open from spring to autumn: raid, trade and send envoys. In winter it closes and study counts double. Children come of age on the first day of spring.</span></div>
  <div class="row fill" style="margin-top:14px">${btn(ASK==='new'?'Tap again to abandon this city':'Found a new city','newcity','alt')}</div>`});
+const patGrid=v=>`<div class="pgr">${GK.map(k=>`<button class="${k===v?'on':''}" data-p="${k}"><img src="${url(godPic(k))}" alt=""><span>${GOD[k].n}</span></button>`).join('')}</div>${v?`<div class="card" style="margin-bottom:8px"><b>${GOD[v].n}</b><span class="sub">${GOD[v].of}.</span>${GOD[v].gift}</div>`:''}`;
+const favBar=k=>`<span class="mt" style="margin-top:5px"><i class="${fav(k)<0?'r':fav(k)>=WAR?'g':''}" style="width:${clamp((fav(k)+50)/1.5,2,100)}%"></i></span>`;
+VIEW.gods=()=>({t:'The gods',h:`<p class="note">Offerings and deeds raise a god’s favor. At ${WAR} they can bless a battle, at ${PRAY} ${S.fix.temple?'they answer prayers':'they answer prayers, once you rebuild the temple'}, and at 60 their children may come looking for you.</p><div class="list">${GK.slice().sort((a,b)=>pat(b)-pat(a)||fav(b)-fav(a)).map(k=>`<button class="li" data-a="god|${k}">${gpt(k,48)}<span class="t"><b>${GOD[k].n}</b>${pat(k)?', your patron':''}<span class="sub">${GOD[k].of}</span>${favBar(k)}</span><span class="v">${Math.round(fav(k))}<small>${favN(fav(k))}</small></span></button>`).join('')}</div>`});
+VIEW.god=k=>{const G=GOD[k],wait=(S.off[k]||0)>S.day,o=b=>{const c=offCost(b);return`<div class="li"><img src="${IC[b?'gods':'food']}" alt="" style="width:30px;height:30px"><span class="t"><b>${b?'Great sacrifice':'Small offering'}</b><span class="sub">${c.dr} drachmae and ${c.food} food, about +${c.f} favor${b&&G.foe?`. ${GOD[G.foe].n} loses 6`:''}</span></span>${btn('Offer',`offer|${k}|${b?1:0}`,'',wait||S.dr<c.dr||S.food<c.food)}</div>`};
+ return{t:G.n,h:`<div style="border-radius:12px;background:linear-gradient(${G.d},${mix(G.d,'#1d0f24',.55)});display:flex;align-items:center;gap:14px;padding:12px;margin-bottom:10px"><img src="${url(godPic(k,1))}" alt="" style="width:144px;height:144px;flex:none"><div><b style="font:400 19px/1.2 var(--disp)">${G.of}</b><p style="margin:6px 0 0;font-size:14px">Likes: ${G.like}${G.foe?`<br>Rival: ${GOD[G.foe].n}`:''}</p></div></div>
+ <div class="bar" style="grid-template-columns:5.4em minmax(0,1fr) 2.6em;margin-bottom:12px"><span>${favN(fav(k))}</span>${favBar(k).replace('margin-top:5px','')}<span>${Math.round(fav(k))}</span></div>
+ <h3>Offerings</h3><div class="list">${o(0)}${o(1)}</div>${wait?'<p class="note" style="margin-top:7px">The altar is still smoking. Wait a day or two.</p>':''}
+ <h3>What ${G.n} can do</h3><div class="list">
+ <div class="li"><img src="${IC.build}" alt="" style="width:30px;height:30px"><span class="t"><b>${G.pray[0]}</b><span class="sub">${G.pray[1]} ${S.fix.temple?`Costs ${PRAY} favor.`:'Needs the temple rebuilt.'}</span></span>${btn('Pray',`pray|${k}`,'',!S.fix.temple||fav(k)<PRAY)}</div>
+ <div class="li"><img src="${IC.shield}" alt="" style="width:30px;height:30px"><span class="t"><b>In battle: ${G.war[0]}</b><span class="sub">${G.war[2]} Costs ${WAR} favor. Choose it while placing your fighters.</span></span></div>
+ <div class="li"><img src="${IC.star}" alt="" style="width:30px;height:30px"><span class="t"><b>As your patron</b><span class="sub">${G.gift}</span></span>${pat(k)?'<span class="v"><small>active</small></span>':btn(ASK==='pat'+k?'Sure?':'Choose',`patron|${k}`,'alt',S.dr<150)}</div></div>
+ ${pat(k)?'':`<p class="note" style="margin-top:8px">Changing patron costs 150 drachmae, and ${GOD[S.pat].n} will be deeply hurt.</p>`}`}};
+function patronModal(){let v='athena';modal({t:'Choose a patron god',html:'<p>The gods have noticed your city. One of them will be its patron, and the temple will carry their name.</p><div id="pgx"></div>',ch:[{t:'Dedicate the city',f:()=>{setPatron(v);save()}}],on(){const d=()=>$('#pgx').innerHTML=patGrid(v);d();$('#pgx').onclick=e=>{const b=e.target.closest('[data-p]');if(b){v=b.dataset.p;d()}}}})}
 const ACT={
+ god:k=>openSheet('god',k),offer:(k,b)=>offer(k,+b),pray:k=>pray(k),patron(k){if(ASK!=='pat'+k){ASK='pat'+k;return}ASK='';if(S.dr<150)return;S.dr-=150;setPatron(k)},
  tab:t=>openSheet(t),who:i=>openSheet('who',i),isle:k=>openSheet('isle',k),filt:k=>{FILT=k},recruit:r=>openSheet('recruit',r),
  build(k,at){let i=+at;const c=upCost(k,0);if(i<0)i=S.b.indexOf(null);if(i<0||S.b[i]||c>S.dr)return;S.dr-=c;S.b[i]={t:k,lv:1,site:k==='house'||k==='farm'?1:2};dirtyIsle();closeSheet();toast(`${BLD[k].n}: work has begun.`,IC.build)},
  up(k){const f=FIXD[k],b=f?null:S.b[+k],t=f?k:b.t,v=f?S.fix[k]:b.lv,c=upCost(t,v);if(c>S.dr)return;S.dr-=c;if(f)S.fix[k]++;else b.lv++;jobs();dirtyIsle();FX.spark={k,t:0};log(`${defOf(t).n} improved.`,'build');checkGoal()},
@@ -952,12 +1133,12 @@ const ACT={
  arms(id,k){const p=by(+id);if(armOk(k))p.arms=k},focus(id,i){by(+id).focus=+i},ment(id,m){const p=by(+id);p.mentor=+m;if(+m)note(p,`Became a pupil of ${first(by(+m))}.`)},
  debate:()=>debateSetup(),
  lecture(){if(S.ins<400)return;S.ins-=400;S.kleos+=25;S.mood+=6;log('People sailed from every island to hear our philosophers.','owl');toast('Visitors from every island. +25 glory, happiness up.',IC.owl)},
- kit(id){const p=by(+id),k=(p.kit||0)+1;if(!KIT[k]||S.dr<KIT[k][1]||bl('workshop')<k)return;S.dr-=KIT[k][1];p.kit=k;note(p,`Was given ${KIT[k][0].toLowerCase()}.`)},
- voy(k,kind){if(S.voy)return;const e=kind==='envoy'?roles('scholar').concat(roles('worker')).filter(p=>!p.wound).sort((a,b)=>b.st.voice-a.st.voice)[0]:null;if(kind==='envoy')S.dr-=50;S.voy={k,kind,at:S.day+(S.fix.harbor>1?1:2),who:e?e.id:0};closeSheet();FX.ship={t:0};toast(kind==='envoy'?`${e?first(e):'An envoy'} sails for ${ISL[k].n}.`:`The army sails for ${ISL[k].n}.`,IC.ship)},
- pact(k){const q=S.isles[k];if(q.rel<25)return;q.pact=true;log(`We signed a trade pact with ${ISL[k].n}.`,'coin');toast(`${ISL[k].n} will trade with you.`,IC.coin);checkGoal()},
+ kit(id){const p=by(+id),k=(p.kit||0)+1;if(!KIT[k]||S.dr<kitC(k)||bl('workshop')<k)return;S.dr-=kitC(k);p.kit=k;deed({hephaestus:3});note(p,`Was given ${KIT[k][0].toLowerCase()}.`)},
+ voy(k,kind){if(S.voy)return;const e=kind==='envoy'?roles('scholar').concat(roles('worker')).filter(p=>!p.wound).sort((a,b)=>b.st.voice-a.st.voice)[0]:null;if(kind==='envoy')S.dr-=50;S.voy={k,kind,at:S.day+Math.max(1,(S.fix.harbor>1?1:2)-(notable('Kymothea')||pat('poseidon')?1:0)),who:e?e.id:0};deed({poseidon:2});closeSheet();FX.ship={t:0};toast(kind==='envoy'?`${e?first(e):'An envoy'} sails for ${ISL[k].n}.`:`The army sails for ${ISL[k].n}.`,IC.ship)},
+ pact(k){const q=S.isles[k];if(q.rel<25)return;q.pact=true;deed({hermes:10});log(`We signed a trade pact with ${ISL[k].n}.`,'coin');toast(`${ISL[k].n} will trade with you.`,IC.coin);checkGoal()},
  lure(k){const q=S.isles[k],n=ISL[k].sage;if(S.dr<80||!canHost(n))return;S.dr-=80;q.rel-=8;closeSheet();addNotable(n);modal({who:notable(n),t:`${n} joins the city`,q:NOT[n].say,b2:NOT[n].q,ch:[{t:'Welcome'}],f:checkGoal()})},
  newcity(){if(ASK!=='new'){ASK='new';return}ASK='';closeSheet();foundModal(true)}};
-function arrive(){const v=S.voy;S.voy=null;FX.ship=null;const I=ISL[v.k],q=S.isles[v.k];if(v.kind==='envoy'){const p=by(v.who),g=Math.round((8+(p?p.st.voice:3)*1.3)*(S.tech.rhetoric?2:1)*(v.k==='samos'?1.25:1));q.rel=Math.min(100,q.rel+g);if(p){p.st.voice=Math.min(12,p.st.voice+(chance(.5)?1:0));note(p,`Went to ${I.n} as our envoy.`)}toast(`${I.n} liked the gifts. Goodwill +${g}.`,url(isleC(v.k)));log(`Our envoy was welcomed in ${I.n}.`,'ship')}
+function arrive(){const v=S.voy;S.voy=null;FX.ship=null;const I=ISL[v.k],q=S.isles[v.k];if(v.kind==='envoy'){const p=by(v.who),g=Math.round((8+(p?p.st.voice:3)*1.3)*(1+docx('envoy'))*(S.tech.rhetoric?2:1)*(v.k==='samos'?1.25:1));q.rel=Math.min(100,q.rel+g);deed({hermes:4});if(p){p.st.voice=Math.min(12,p.st.voice+(chance(.5)?1:0));note(p,`Went to ${I.n} as our envoy.`)}toast(`${I.n} liked the gifts. Goodwill +${g}.`,url(isleC(v.k)));log(`Our envoy was welcomed in ${I.n}.`,'ship')}
  else if(!fit().some(p=>p.role==='soldier'))toast('Nobody was fit to fight. The ship turned back.',IC.ship);else startBattle(v.k,v.kind)}
 
 // ───────────────────────── debates ─────────────────────────
@@ -972,13 +1153,13 @@ function drawDebate(){const L=roles('scholar').filter(p=>!p.wound),x=$('#dbx');i
 function runDebate(){const{a,b,ta,tb}=DB,x=$('#dbr');$('#mbox h2').remove();let pct=50,r=0;const A=Math.pow(spk(a),2),B=b?Math.pow(spk(b),2):0,win=!b||rnd()<A/(A+B)?a:b;
  x.innerHTML=`<div class="dbt"><div><img class="pt" src="${url(portrait(a))}" alt=""><b>${esc(first(a))}</b><span class="sub">${TECH[ta].n}</span></div>${b?`<div><img class="pt" src="${url(portrait(b))}" alt=""><b>${esc(first(b))}</b><span class="sub">${TECH[tb].n}</span></div>`:''}</div><div class="tug"><i id="tug" style="width:50%"></i></div><div class="say" id="say"></div>`;
  const next=()=>{if(!document.getElementById('tug'))return;if(r<4){const s=r%2&&b?b:a,t=s===a?ta:tb;const line=r<2||!b?pick(SAYS[TECH[t].b]):pick(RET);$('#say').textContent=`“${line}”`;$('#say').style.textAlign=s===a?'left':'right';pct=r===3?(win===a?86:14):clamp(50+ri(-22,22)+(win===a?6:-6),20,80);$('#tug').style.width=pct+'%';r++;setTimeout(next,1500);return}
-  const k=win===a?ta:tb;S.ins=Math.max(0,S.ins-techCost()*(win.nk==='Hipparchia'?.75:1));S.tech[k]=S.day||1;for(const p of[a,b])if(p&&p.lv<5)p.xp+=2.5;win.st.voice=Math.min(12,win.st.voice+(chance(.5)?1:0));note(win,`Won a debate for ${TECH[k].n.toLowerCase()}.`);if(b)addBond(a,b,8);log(`${full(win)} won a debate. We adopted ${TECH[k].n.toLowerCase()}.`,'insight');
+  const k=win===a?ta:tb;S.ins=Math.max(0,S.ins-techCost()*(win.nk==='Hipparchia'?.75:1));S.tech[k]=S.day||1;deed({athena:7,apollo:4});for(const p of[a,b])if(p&&p.lv<5)p.xp+=2.5;win.st.voice=Math.min(12,win.st.voice+(chance(.5)?1:0));note(win,`Won a debate for ${TECH[k].n.toLowerCase()}.`);if(b)addBond(a,b,8);log(`${full(win)} won a debate. We adopted ${TECH[k].n.toLowerCase()}.`,'insight');
   $('#say').style.textAlign='center';$('#say').innerHTML=`${esc(first(win))} wins the crowd.`;const C=$('#mbox .ch');C.innerHTML=`<div class="card"><b>${TECH[k].n}</b><span class="sub">${TECH[k].d}</span></div><button class="btn">Adopt it</button>`;C.querySelector('.btn').onclick=()=>{closeModal();DB=null;for(const p of[a,b])if(p)levelUp(p);checkGoal();renderHud();dirty=true}};next()}
 
 // ───────────────────────── founding ─────────────────────────
-function foundModal(again){const f={n:again?'':'Aigle',c:0,e:'owl'};const E=['owl','dolphin','trident','octopus','star','bull'];if(again)f.n=pick(['Aigle','Thalia','Kyanos','Erytheia','Halia']);
- modal({t:'Found your city',html:'<div id="fx"></div>',ch:[{t:'Raise the first stone',f:()=>{const n=(f.n||'').trim().slice(0,18)||'Aigle';newGame(n,COLS[f.c][0],f.e);founded=true;FX.ship=null;speed=1;dirtyIsle();renderHud();save();toast(`${n} is founded. ${S.ppl.length} people call it home.`,url(shieldImg2()))}},...(again?[{t:'Keep my old city',alt:1}]:[])],
-  on(){const d=()=>{$('#fx').innerHTML=`<div class="who"><img class="pt" style="background:none;width:76px;height:76px" src="${url(shieldImg(f.e,COLS[f.c][0],'#fff0cf'))}" alt=""><p style="margin:0">A small island, eighteen grown citizens and one good ship. Who fights and who thinks is up to you.</p></div><h3>Name</h3><input type="text" id="fname" maxlength="18" value="${esc(f.n)}" autocomplete="off"><h3>Color</h3><div class="sw">${COLS.map((c,i)=>`<button class="${i===f.c?'on':''}" data-c="${i}" aria-label="${c[1]}"><span style="width:30px;height:30px;border-radius:7px;background:${c[0]}"></span></button>`).join('')}</div><h3>Shield</h3><div class="sw" style="margin-bottom:8px">${E.map(e=>`<button class="${e===f.e?'on':''}" data-e="${e}" aria-label="${e}"><img src="${url(emblem(e,'#fff0cf'))}" alt=""></button>`).join('')}</div>`;$('#fname').oninput=e=>f.n=e.target.value};d();$('#fx').onclick=e=>{const c=e.target.closest('[data-c]'),m=e.target.closest('[data-e]');if(c)f.c=+c.dataset.c;if(m)f.e=m.dataset.e;if(c||m)d()}}})}
+function foundModal(again){const f={n:again?'':'Aigle',c:0,e:'owl',p:'athena'};const E=['owl','dolphin','trident','octopus','star','bull'];if(again)f.n=pick(['Aigle','Thalia','Kyanos','Erytheia','Halia']);
+ modal({t:'Found your city',html:'<div id="fx"></div>',ch:[{t:'Raise the first stone',f:()=>{const n=(f.n||'').trim().slice(0,18)||'Aigle';newGame(n,COLS[f.c][0],f.e,f.p);founded=true;FX.ship=null;speed=1;dirtyIsle();renderHud();save();toast(`${n} is founded. ${S.ppl.length} people call it home.`,url(shieldImg2()))}},...(again?[{t:'Keep my old city',alt:1}]:[])],
+  on(){const d=()=>{$('#fx').innerHTML=`<div class="who"><img class="pt" style="background:none;width:76px;height:76px" src="${url(shieldImg(f.e,COLS[f.c][0],'#fff0cf'))}" alt=""><p style="margin:0">A small island, eighteen grown citizens and one good ship. Who fights and who thinks is up to you.</p></div><h3>Name</h3><input type="text" id="fname" maxlength="18" value="${esc(f.n)}" autocomplete="off"><h3>Color</h3><div class="sw">${COLS.map((c,i)=>`<button class="${i===f.c?'on':''}" data-c="${i}" aria-label="${c[1]}"><span style="width:30px;height:30px;border-radius:7px;background:${c[0]}"></span></button>`).join('')}</div><h3>Shield</h3><div class="sw" style="margin-bottom:8px">${E.map(e=>`<button class="${e===f.e?'on':''}" data-e="${e}" aria-label="${e}"><img src="${url(emblem(e,'#fff0cf'))}" alt=""></button>`).join('')}</div><h3>Patron god</h3>${patGrid(f.p)}`;$('#fname').oninput=e=>f.n=e.target.value};d();$('#fx').onclick=e=>{const c=e.target.closest('[data-c]'),m=e.target.closest('[data-e]');if(c)f.c=+c.dataset.c;const g=e.target.closest('[data-p]');if(m)f.e=m.dataset.e;if(g)f.p=g.dataset.p;if(c||m||g)d()}}})}
 // ───────────────────────── the living island ─────────────────────────
 const cv=$('#cv'),cx=cv.getContext('2d');let buf,bg_;
 function resize(){const D=Math.max(2,Math.min(3,devicePixelRatio||1)),vw=innerWidth,vh=innerHeight;SC=Math.max(1,Math.floor(Math.min(vh*D/432,vw*D/226)));W=Math.ceil(vw*D/SC);H=Math.ceil(vh*D/SC);cv.width=W*SC;cv.height=H*SC;cv.style.width=W*SC/D+'px';cv.style.height=H*SC/D+'px';cx.imageSmoothingEnabled=false;[buf,bg_]=mk(W,H);CX=Math.round(W/2);const px=H/vh;SEA=Math.round(H-82*px-Math.min(46,Math.max(24,(H-430)*.22+24)));islKey='';skyKey='';if(BT)BT.bgk=''}
@@ -1025,7 +1206,9 @@ function drawIsland(g,T,dt){const t=S.tod,p=pal(Math.round(t*160)/160),nt=nightO
  // sea glitter
  const lx=nt>.5?FX.mx:FX.sx;for(let i=0;i<110;i++){const y=SEA+2+Math.pow(hash(i,91),1.4)*(H-SEA),v=(y-SEA)/(H-SEA),x=(hash(91,i)*W+Math.sin(T*.6+i)*4+T*(1+v*3))%W,b=Math.sin(T*1.7+i*1.9);if(b>.1)R(g,x,y,2+v*7,1,b>.75?mix(p[4],'#ffffff',.5):mix(p[4],p[2],.35))}
  if(lx)for(let i=0;i<26;i++){const v=i/26,y=SEA+1+v*(H-SEA),w=(3+v*20)*(.6+.4*Math.sin(T*2+i*1.7));R(g,lx-w/2+Math.sin(T+i)*2,y,w,1,mix(p[4],nt>.5?'#e8dcf4':'#ffe6b0',.62))}
- const key=[sea,JSON.stringify(S.b),JSON.stringify(S.fix),W,H,S.col,S.emb,!!notable('Diogenes')].join();if(islKey!==key){islKey=key;isl=paintIsland(sea)}
+ // a god rises behind the mountain when called
+ if(FX.god){const f=FX.god;f.t+=dt;const q=f.t/4.2;if(q>=1)FX.god=null;else{const G=GOD[f.k],a=Math.sin(Math.min(1,q)*Math.PI),s=96,y=Math.max(4,Math.min(lvY(4)-s-12,158*H/innerHeight),158*H/innerHeight)|0;if(f.bad){g.globalAlpha=a*.4;R(g,0,0,W,H,'#2a1040');if(Math.sin(f.t*23)>.93){g.globalAlpha=.5;R(g,0,0,W,H,'#fff6d8')}}g.globalCompositeOperation='lighter';g.globalAlpha=a*.8;const z=glow(90,G.c);g.drawImage(z,CX-94,y+s/2-90);g.globalCompositeOperation='source-over';g.globalAlpha=Math.min(1,a*1.5);g.drawImage(godPic(f.k,1),CX-4-s/2|0,y+Math.round((1-Math.min(1,a*1.6))*40)+Math.round(Math.sin(f.t*1.6)*2),s,s);g.globalAlpha=1;if(!f.bad&&chance(dt*22))puff(CX-60+rnd()*112,lvY(4)-20-rnd()*50,pick([G.c,'#fff6d8']),14,1.7)}}
+ const key=[sea,JSON.stringify(S.b),JSON.stringify(S.fix),W,H,S.col,S.emb,!!notable('Diogenes'),S.pat].join();if(islKey!==key){islKey=key;isl=paintIsland(sea)}
  g.drawImage(isl,0,0);
  // ship at the quay
  const quay=CX+72,sy=SEA-33+Math.round(Math.sin(T*1.1)*1);if(FX.ship){FX.ship.t+=dt;const x=quay+FX.ship.t*16;if(x<W+60)g.drawImage(shipSprite(S.col,S.emb,Math.floor(T*2)%2),x-32|0,sy+3)}else if(!S.voy)g.drawImage(shipSprite(S.col,S.emb,0),quay-32,sy+3);
@@ -1058,7 +1241,7 @@ cv.addEventListener('click',e=>{if(S&&!BT&&!MODAL.length)tapIsland(e)});
 cv.addEventListener('pointercancel',()=>{if(BT)BT.drag=null});
 $('#sheet').addEventListener('pointerdown',()=>{holdPtr=true});addEventListener('pointerup',()=>setTimeout(()=>holdPtr=false,60));addEventListener('pointercancel',()=>holdPtr=false);
 $('#shx').onclick=closeSheet;$('#spd').onclick=e=>{const b=e.target.closest('button');if(b){speed=+b.dataset.s;renderHud()}};
-$('#goal').onclick=()=>{const g=GOALS[S.goal];if(g)openSheet(({owl:'academy',insight:'academy',ship:'sea',spear:'sea',army:'army',build:'city',kleos:'sea'})[g.i]&&S.goal===0?'city':({owl:'academy',insight:'academy',ship:'sea',spear:'sea',army:'army',build:'city',kleos:'sea'})[g.i])};
+$('#goal').onclick=()=>{const g=GOALS[S.goal];if(g)openSheet(({owl:'academy',insight:'academy',ship:'sea',spear:'sea',army:'army',build:'city',kleos:'sea',gods:'gods'})[g.i]&&S.goal===0?'city':({owl:'academy',insight:'academy',ship:'sea',spear:'sea',army:'army',build:'city',kleos:'sea',gods:'gods'})[g.i])};
 $('#stats').onclick=e=>{const b=e.target.closest('button');if(b)openSheet(['city','city','academy','city','people'][+b.dataset.i])};
 
 // ───────────────────────── loop, saving, start ─────────────────────────
@@ -1075,14 +1258,16 @@ setInterval(()=>{if(cloudDue&&cloudReady&&Date.now()-cloudLast>15000)cloudSave(J
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&founded){save();if(cloudReady&&cloudDue)cloudSave(JSON.stringify(S))}});
 addEventListener('pagehide',()=>{if(founded)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}});
 const valid=o=>o&&o.v===1&&Array.isArray(o.ppl)&&Array.isArray(o.b)&&o.isles;
-function loadState(o){S=o;founded=true;AG.clear();if(S.battle&&S.battle.over)S.battle=null;for(const k in ISL)if(!S.isles[k])S.isles[k]={rel:0,pow:0,st:'free',beat:0};while(S.b.length<PLOT.length)S.b.push(null);jobs();islKey='';BT=null;document.body.classList.remove('battle');$('#bt').hidden=$('#bb').hidden=true;renderHud();if(S.battle)openBattle()}
+function loadState(o){S=o;founded=true;AG.clear();if(S.battle&&S.battle.over)S.battle=null;for(const k in ISL)if(!S.isles[k])S.isles[k]={rel:0,pow:0,st:'free',beat:0};while(S.b.length<PLOT.length)S.b.push(null);
+ // cities founded before the gods arrived
+ if(!S.gv){S.gv=2;if(S.goal>=8)S.goal+=2;else if(S.goal>=4)S.goal+=1}if(!S.off)S.off={};const noPat=!S.pat;if(!S.gods){initGods()}jobs();islKey='';BT=null;document.body.classList.remove('battle');$('#bt').hidden=$('#bb').hidden=true;renderHud();if(noPat)patronModal();for(const p of S.ppl)if(p.role==='scholar'&&p.lv>=4&&!p.nk&&!p.doc)crown(p,true);if(S.battle)openBattle()}
 async function cloud(){try{if(!window.claude?.use)return;const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;const id=await user.id();if(!id)return;docRef=db.doc(`data/users/${id}/game`);
  const snap=await Promise.race([docRef.get(),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),10000))]);if(snap.metadata?.fromCache)return;
  if(snap.exists){const d=snap.data();if(d.at>((founded&&S.savedAt)||0)){const o=JSON.parse(d.state);if(valid(o)){MODAL.length=0;$('#modal').hidden=true;closeSheet();loadState(o);toast('Your saved city is loaded.',IC.build)}}}
  cloudReady=true;if(founded)dirty=true}catch(e){console.warn('cloud unavailable',e)}}
 function start(data){mkIcons();$('#tabrow').innerHTML=TABS.map(t=>`<button data-t="${t[0]}"><img src="${IC[t[1]]}" alt="">${t[2]}</button>`).join('');$('#tabrow').onclick=e=>{const b=e.target.closest('button');if(!b||!S)return;TAB===b.dataset.t?closeSheet():openSheet(b.dataset.t)};
  resize();addEventListener('resize',resize);let o=data&&valid(data.S)?data.S:null;if(!o)try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(valid(l))o=l}catch(e){}
- if(o)loadState(o);else{newGame('Aigle',COLS[0][0],'owl');renderHud();foundModal()}
+ if(o)loadState(o);else{newGame('Aigle',COLS[0][0],'owl','athena');renderHud();foundModal()}
  requestAnimationFrame(frame);cloud();window.claude?.hot?.snapshot?.(()=>({S:founded?S:null}))}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 </script>
