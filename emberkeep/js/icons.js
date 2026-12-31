@@ -40,6 +40,16 @@ const ICON={
 };
 function ring(b,m,cy=8,r=5){for(let i=0;i<16;i++){const a=i*TAU/16,c=(i+1)*TAU/16;b.cap(8+Math.cos(a)*r,cy+Math.sin(a)*r,1.2,8+Math.cos(c)*r,cy+Math.sin(c)*r,1.2,m,1,{same:i>0})}}
 ICON.mount=b=>{b.blob([[4,15],[4.4,9],[6.6,4.6],[9.4,3.6],[13.6,8],[13.4,10],[11.4,10.4],[9.4,9],[9.6,12],[10.4,15]],'haircop',x=>.72-x*.02,1);b.poly([[7.4,4.6],[7.8,1.2],[9.8,3.8]],'haircop',.6,1.2);for(let i=0;i<6;i++)b.cap(6.6-i*.5,3.4+i*2,1.2,4.6-i*.4,5+i*2,.7,'hairblk',2,{same:i>0});b.dab(9.6,5.8,1,1,'black',.1,9);b.cap(9.2,9,.5,12.4,6.6,.5,'gold',4)};
+// spells: the shape says what it does, the gold pips say which circle it belongs to
+const GLYPH={
+ fire:b=>{b.poly([[8,.6],[11.6,5],[12.4,8.6],[10.6,12],[5.4,12],[3.6,8.6],[5,6],[6.2,7.4]],'ember',(x,y)=>.36+y*.035,1);b.poly([[8,6],[10,9],[9,11.8],[7,11.8],[6,9.4]],'ember',.96,2)},
+ frost:b=>{for(let i=0;i<3;i++){const a=i*Math.PI/3+.52,c=Math.cos(a),s=Math.sin(a);b.cap(8-c*5.6,6.6-s*5.6,.8,8+c*5.6,6.6+s*5.6,.8,'frost',1+i*.1);for(const k of[-1,1])for(const q of[-1,1])b.cap(8+c*3.6*k,6.6+s*3.6*k,.55,8+c*5*k-s*2*q,6.6+s*5*k+c*2*q,.45,'frost',1.4)}b.ball(8,6.6,1.5,'white',4)},
+ storm:b=>b.poly([[10,.4],[4,7],[7.4,7],[5.6,12.6],[12.4,5.4],[8.6,5.4]],'storm',(x,y)=>.95-y*.03,1),
+ dark:b=>{b.ball(8,6.6,5.6,'voidlit',1,{b:-.16});b.ball(10,5.4,4.2,'void',4);b.ball(4.4,9.4,.9,'voidlit',5,{b:.3});b.ball(11,11,.7,'voidlit',5,{b:.3})}};
+const FRAME=(b,m)=>{b.ball(8,7,7,m,-6,{b:m==='white'?.12:-.12,flat:.5});for(let i=0;i<24;i++){const a=i*15*D2R,q=a+15*D2R;b.cap(8+Math.cos(a)*7,7+Math.sin(a)*7,.55,8+Math.cos(q)*7,7+Math.sin(q)*7,.55,'gold',2,{same:i>0,b:-.04})}};
+const spellArt=k=>b=>{const S=SPELLS[k],f=.62;FRAME(b,S.s==='b'?'navy':'white');if(S.s==='b'){const q=new Buf(16,16,3);GLYPH[S.el](q);b.lay(q,3,3.4,f)}else{const q=new Buf(16,16,3);ICON[S.i](q);b.lay(q,3,2.6,f)}for(let i=0;i<S.t;i++)b.ball(8+(i-(S.t-1)/2)*2.5,14.4,1.1,S.t>3?'ember':'gold',20,{b:.12})};
+ICON.magic=b=>GLYPH.fire(b);ICON.black=b=>{FRAME(b,'navy');b.ball(8,7,3.8,'voidlit',3);b.ball(9.6,6,3,'void',7)};ICON.white=b=>{FRAME(b,'white');for(let i=0;i<8;i++){const a=i*TAU/8;b.cap(8,7,.6,8+Math.cos(a)*4.8,7+Math.sin(a)*4.8,.5,'gold',3)}b.ball(8,7,2.6,'gold',6,{b:.2})};
+for(const k of SPELLK)ICON['sp_'+k]=spellArt(k);
 const icon=n=>once('i:'+n,()=>{const b=new Buf(16,16,3);(ICON[n]||ICON.star)(b);return b.out({ao:1})});
 const urlOf=(k,f)=>once('u:'+k,()=>f().toDataURL());
 const ic=(n,st='')=>`<i class="ic" style="background-image:url(${urlOf('i'+n,()=>icon(n))});${st}"></i>`;

@@ -90,6 +90,8 @@ class Buf{
  // hand-placed marks: px fills one world unit, dab an exact little rectangle of at least one pixel
  px(x,y,mat,lvl,z=50){const D=this.D;x=Math.floor(x+this.ox)*D;y=Math.floor(y+this.oy)*D;for(let j=Math.floor(y);j<Math.floor(y+D);j++)for(let i=Math.floor(x);i<Math.floor(x+D);i++)this.put(i,j,z,RAMPC[mat].i,(lvl+.5)/6)}
  dab(x,y,w,h,mat,lvl,z=90){const D=this.D,W=Math.max(1,Math.round(w*D)),H=Math.max(1,Math.round(h*D)),X=Math.round((x+this.ox)*D-W/2),Y=Math.round((y+this.oy)*D-H/2);for(let j=0;j<H;j++)for(let i=0;i<W;i++)this.put(X+i,Y+j,z,RAMPC[mat].i,(lvl+.5)/6)}
+ // draw another buffer of the same density into this one, shrunk by k
+ lay(o,x,y,k){const D=this.D,w=o.w*k|0,h=o.h*k|0;this.part++;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=(j/k|0)*o.w+(i/k|0);if(o.m[q]>=0)this.put(i+Math.round(x*D),j+Math.round(y*D),o.z[q]+30,o.m[q],o.s[q])}}
  // snap to the fine ramps, polish metal, add contour shading and a coloured outline. o.crop trims the canvas and remembers where the origin was
  out(o={}){const{w,h}=this;let x0=0,y0=0,x1=w,y1=h;
   if(o.crop){x0=w;y0=h;x1=0;y1=0;for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++)if(this.m[i]>=0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(w,x1+2);y1=Math.min(h,y1+2);if(x1<=x0){x0=y0=0;x1=y1=1}}

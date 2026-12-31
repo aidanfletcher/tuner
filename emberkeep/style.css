@@ -47,7 +47,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outl
 .chip{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 11px;border-radius:17px;background:#ffffff12;font:700 15px/1 "Alegreya Sans";box-shadow:inset 0 0 0 1px #ffffff1c}.chip .ic{width:18px;height:18px}
 .tip{border-bottom:1.5px dotted #ffffff66;font:inherit;color:inherit;display:inline}
 .meter{height:8px;border-radius:5px;background:#0d0a1f;overflow:hidden;position:relative}.meter i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#ffcf70,#f0843c);border-radius:5px}.meter.hp i{background:linear-gradient(#9af0a8,#3aa06c)}.meter.v i{background:linear-gradient(#c9b8ff,#8066d8)}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stats button{background:#ffffff0d;border-radius:14px;padding:7px 11px;min-height:46px;display:flex;justify-content:space-between;align-items:center;font-size:15.5px;font-weight:500;color:var(--dim)}.stats b{font-size:20px;color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stats button{background:#ffffff0d;border-radius:14px;gap:4px;padding:7px 9px;min-height:46px;display:flex;justify-content:space-between;align-items:center;font-size:14.5px;font-weight:500;color:var(--dim)}.stats b{font-size:19px;color:var(--text)}
 .cost{display:inline-flex;gap:9px;flex-wrap:wrap}.cost span{display:inline-flex;gap:3px;align-items:center;font-weight:700}.cost .no{color:var(--bad)}.cost .ic{width:17px;height:17px}
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 hr{border:0;height:1px;background:#ffffff16;margin:14px 0}h3+.col,h3+.g2,h3+.stats{margin-top:9px}.sec{margin-top:18px}

@@ -15,22 +15,31 @@ function newCrew(cls,lv=1){lv=Math.max(1,lv);const g=Math.random()<.46?'f':Math.
  STATS.forEach((s,i)=>c.st[s]=K.base[i]+ri(-1,1)*(s==='hp'?2:1));for(const k of['pow','def','res','spd','skl'])c.st[k]=Math.max(1,c.st[k]);
  const love=[...JOBK].filter(j=>j!=='train').sort(()=>Math.random()-.5);for(const j of JOBK)c.sk[j]={l:ri(1,3),x:0,p:0};c.sk[love[0]].p=2;c.sk[love[0]].l+=2;c.sk[love[1]].p=1;c.sk[love[1]].l+=1;
  for(const j of JOBK)c.pri[j]=j===love[0]?1:j===love[1]?2:j==='train'?0:3;if(cls==='Mender')c.pri.mend=1;
- c.look=newLook(c);for(let i=1;i<lv;i++)levelStats(c);c.lv=lv;c.hp=maxHp(c);relook(c);return c}
-function relook(c){c.look.cls=c.cls;c.look.tier=(c.adv?1:0)+(c.adv&&c.wt>2?1:0);c.look.wt=c.wt;c.look.id=c.id+'.'+c.look.tier+c.wt+(G.run||0)}
+ gift(c);c.look=newLook(c);for(let i=1;i<lv;i++)levelStats(c);c.lv=lv;c.hp=maxHp(c);relook(c);return c}
+function relook(c){c.look.cls=c.cls;c.look.tier=(c.adv?1:0)+(c.adv&&c.wt>2?1:0);c.look.wt=c.wt;c.look.id=c.id+'.'+c.look.tier+c.wt+c.cls+(G.run||0)}
 function levelStats(c){const K=CLASSES[c.cls],up={};let n=0;STATS.forEach((s,i)=>{const g=K.gr[i]+(c.adv?8:0);let v=Math.floor(g/100+Math.random());if(v){up[s]=v;c.st[s]+=v;n++}});if(n<2){const s=K.gr.indexOf(Math.max(...K.gr.slice(1)));const k=STATS[s];up[k]=(up[k]||0)+1;c.st[k]++}return up}
 const XPL=100;
 function addXp(c,n,quiet){n*=has('ancestry')?1.3:1;c.xp+=Math.round(n);const ups=[];while(c.xp>=XPL&&c.lv<25){c.xp-=XPL;c.lv++;const u=levelStats(c);if(u.hp)c.hp+=u.hp;ups.push(u)}if(c.lv>=25)c.xp=Math.min(c.xp,XPL-1);
  if(ups.length&&!quiet)HOOK.levelup(c,ups);return ups}
 const canPromote=c=>c.lv>=7&&!c.adv;
 function promote(c,k){c.adv=k;for(const s of STATS){const v=s==='hp'?4:2;c.st[s]+=v}c.hp=maxHp(c);relook(c);HOOK.dirty()}
-// learning to ride: level and weapon grade stay, the stats shift by the difference between the classes, and a promotion is chosen again
-const saddleCost=m=>{const k=best('stable')>2?.5:1;return Object.fromEntries(Object.entries(MOUNTS[m].cost).map(([r,n])=>[r,Math.ceil(n*k)]))};
+// ---- magic. A person is born with a passion (0 to 2) and, for each school, a list of [spell, level learned].
+// Rule one: the list climbs, so a later spell is always stronger than an earlier one. Rule two: passion makes it longer, greater and sooner.
+const CIRCLES=[[1,2,3],[1,1,2,3,4],[1,1,2,2,3,4,5]],EXTRA=[[.3,1,2],[.45,2,3],[.6,3,4]];
+function newBook(s,p){const n=[0,0,0,0,0,0];for(const t of CIRCLES[p])n[t]++;if(Math.random()<EXTRA[p][0])n[pick(EXTRA[p].slice(1))]++;
+ const L=[];let last=0;for(let t=1;t<6;t++){const own=SPELLK.filter(k=>SPELLS[k].s===s&&SPELLS[k].t===t),take=new Set([...own].sort(()=>Math.random()-.5).slice(0,n[t]));let i=0;for(const k of own)if(take.has(k)){const lv=L.length?Math.max(last+1,Math.round(1+(t-1)*[5.5,4.5,4.1][p]+i*2.2+rnd(-.8,.8))):1;L.push([k,lv]);last=lv;i++}}return L}
+function gift(c){const born=!!CLASSES[c.cls].mag,r=Math.random();c.mg=born?r<.6?1:2:r<.52?0:r<.84?1:2;c.book={b:newBook('b',c.mg),w:newBook('w',c.mg)}}
+const magOf=c=>{const K=CLASSES[c.cls];return{...K.mag,...(c.adv&&K.up[c.adv].mag)}}; // highest circle in each school
+const spellsOf=(c,lv=c.lv)=>Object.entries(magOf(c)).flatMap(([s,t])=>c.book[s].filter(([k,l])=>l<=lv&&SPELLS[k].t<=t).map(q=>q[0]));
+const castsOf=(c,k)=>SPELLS[k].c+(c.mg>1?1:0)+(best('sanctum')>2?1:0);
+// learning a new way to fight: level and weapon grade stay, the stats shift by the difference between the classes, and a promotion is chosen again
+const lessonCost=cls=>{const L=LESSON[cls],k=best(L.room)>2?.5:1;return Object.fromEntries(Object.entries(L.cost).map(([r,n])=>[r,Math.ceil(n*k)]))};
 function retrained(c,cls){const A=CLASSES[c.cls],K=CLASSES[cls],st={};STATS.forEach((s,i)=>st[s]=Math.max(1,c.st[s]-(c.adv?s==='hp'?4:2:0)+Math.round(K.base[i]-A.base[i]+(K.gr[i]-A.gr[i])/100*(c.lv-1))));return st}
 function retrain(c,cls){const k=c.hp/maxHp(c);c.st=retrained(c,cls);c.cls=cls;c.adv=null;c.look.cloth=CLASSES[cls].cloth;c.hp=Math.max(1,Math.round(maxHp(c)*k));relook(c);HOOK.dirty()}
-function statOf(c,s){let v=c.st[s];const it=c.charm&&ITEMS[c.charm];if(it&&it.st&&it.st[s])v+=it.st[s];if(s==='pow'&&won('swords')||s==='def'&&won('giant')||s==='spd'&&won('storm')||s==='res'&&won('choir'))v++;if(s==='def')v+={skyw:3,barded:4}[FLAGOF(c)]||0;return v}
+function statOf(c,s){let v=c.st[s];const it=c.charm&&ITEMS[c.charm];if(it&&it.st&&it.st[s])v+=it.st[s];if(s==='pow'&&won('swords')||s==='def'&&won('giant')||s==='spd'&&won('storm')||s==='res'&&won('choir'))v++;if(s==='def')v+={skyw:3,barded:4,iron:3}[FLAGOF(c)]||0;return v}
 const maxHp=c=>statOf(c,'hp');
 const movOf=c=>CLASSES[c.cls].mov+(c.trait==='Swift'?1:0)+(FLAGOF(c)==='vanguard'?1:0)+(c.charm==='boots'?1:0);
-const rngOf=c=>{const r=CLASSES[c.cls].rng,f=FLAGOF(c);return f==='far'?[2,3]:f==='gun'?[1,2]:r};
+const rngOf=c=>{const r=CLASSES[c.cls].rng,f=FLAGOF(c);return f==='far'?[2,3]:f==='gun'?[1,2]:f==='siege'?[2,4]:r};
 // ---- bonds
 const bkey=(a,b)=>a<b?a+'|'+b:b+'|'+a,bondPts=(a,b)=>G.bonds[bkey(a,b)]||0,BR=[15,45,90],bondRank=p=>p>=BR[2]?3:p>=BR[1]?2:p>=BR[0]?1:0;
 function addBond(a,b,n){if(a===b)return;const A=crew(a),B=crew(b);if(!A||!B)return;for(const c of[A,B])n*=c.trait==='Warm'?1.5:1;if(has('commons'))n*=1.25;if(won('hearth'))n*=1.25;const k=bkey(a,b),o=G.bonds[k]||0;G.bonds[k]=Math.min(100,o+n);
