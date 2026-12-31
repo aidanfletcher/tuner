@@ -65,9 +65,9 @@ function canPlace(x,y){if(x<0||x+2>=CW||y<1)return'Off the edge of the island.';
 function placeRoom(id,x,y){const R=ROOMS[id];pay(R.cost);const r={id,x,y,l:1,p:0,w:10,pend:1,k:G.nid++};G.rooms.push(r);for(const[a,b]of roomCells(r)){const c=cellAt(a,b);if(!c.o)c.d=1;c.r=1}gridChanged();return r}
 function removeRoom(r){for(const[a,b]of roomCells(r)){const c=cellAt(a,b);delete c.r;if(r.pend&&!c.o)delete c.d}G.rooms=G.rooms.filter(q=>q!==r);const back={};for(const k in ROOMS[r.id].cost)back[k]=r.pend?ROOMS[r.id].cost[k]:Math.floor(ROOMS[r.id].cost[k]/2);give(back);gridChanged()}
 // ---- power, FTL style: every room holds pips up to its level
-const powerMax=()=>{const h=G.rooms.find(r=>r.id==='heart');return[6,9,13][h.l-1]+(has('overburn')?4:0)+(h.on?1:0)},powerUsed=()=>G.rooms.reduce((s,r)=>s+r.p,0),powerFree=()=>powerMax()-powerUsed();
+const powerMax=()=>{const h=G.rooms.find(r=>r.id==='heart');return[6,9,13][h.l-1]+(has('overburn')?4:0)+(crewAt(h)?1:0)},powerUsed=()=>G.rooms.reduce((s,r)=>s+r.p,0),powerFree=()=>powerMax()-powerUsed();
 const lvl=r=>r.pend?0:ROOMS[r.id].power?r.p:r.l; // working level
-const best=id=>G.rooms.reduce((m,r)=>r.id===id?Math.max(m,lvl(r)):m,0),staffed=id=>G.rooms.some(r=>r.id===id&&lvl(r)&&r.on);
+const best=id=>G.rooms.reduce((m,r)=>r.id===id?Math.max(m,lvl(r)):m,0),crewAt=r=>G.crew.some(c=>c.job&&c.job.r===r.k),staffed=id=>G.rooms.some(r=>r.id===id&&lvl(r)&&crewAt(r)); // staffed: somebody has the post, awake or not
 function trimPower(){let g=0;while(powerFree()<0&&g++<40){const r=[...G.rooms].filter(r=>r.p>0).sort((a,b)=>(a.id==='garden')-(b.id==='garden')||b.p-a.p)[0];if(!r)break;r.p--}}
 const beds=()=>G.rooms.reduce((s,r)=>s+(r.id==='quarters'&&!r.pend?[3,4,6][r.l-1]:0),0);
 const foodCap=()=>30+G.crew.length*7; // gardeners do other work once the larder is this full
@@ -118,14 +118,14 @@ function tick(dt){ // dt in game seconds
  if(G.res.food>0)for(const c of G.crew)c.hp=Math.min(maxHp(c),c.hp+heal*ddt);
  if(!G.over)G.hush+=ddt*hushRate();
  trimPower()}
-const hushRate=()=>.5*(G.mode==='gentle'?.66:1)*(1-best('engine')*.12)*(has('charts')?.8:1);
-function workRoom(c,r,w,dt){const L=lvl(r)-1,m=workMul(c,ROOMS[r.id].job,r.id)*adjMul(r);switch(r.id){
- case'garden':G.res.food+=[3,4.6,6.5][L]*m*w*(has('everbloom')?1.5:1);break;
- case'library':addInsight([5,7.5,11][L]*m*w*(won('tree')?1.15:1));break;
- case'drill':G.res.stone+=[3,5,8][L]*m*w;G.res.ore+=[1.5,2.6,4][L]*m*w;break;
- case'still':G.res.lumen+=[1.6,2.6,4][L]*m*w;break;
- case'barracks':c.xf=(c.xf||0)+[14,22,32][L]*w*adjMul(r);if(c.xf>=1){const n=c.xf|0;c.xf-=n;addXp(c,n)}break;
- case'forge':case'workshop':{const b=G.bills.find(b=>b.k===(r.id==='forge'?'w':'i'));if(!b)break;b.w-=dt*m*[1,1.6,2.4][L];if(b.w<=0)finishBill(b)}}}
+const hushRate=()=>.5*(G.mode==='gentle'?.66:1)*(1-best('engine')*.12-(staffed('engine')?.08:0))*(has('charts')?.8:1);
+// what a full day at a post brings in, by room level
+const YIELD={garden:{food:[3,4.6,6.5]},library:{insight:[5,7.5,11]},drill:{stone:[3,5,8],ore:[1.5,2.6,4]},still:{lumen:[1.6,2.6,4]},barracks:{xp:[14,22,32]}};
+const roomMul=(c,r)=>(r.id==='barracks'?1:workMul(c,ROOMS[r.id].job,r.id))*adjMul(r)*(r.id==='garden'&&has('everbloom')?1.5:1)*(r.id==='library'&&won('tree')?1.15:1);
+const yieldOf=(c,r)=>{const m=roomMul(c,r);return Object.fromEntries(Object.entries(YIELD[r.id]||{}).map(([k,v])=>[k,v[lvl(r)-1]*m]))};
+const billFor=r=>G.bills.find(b=>b.k===(r.id==='forge'?'w':'i')),billRate=(c,r)=>roomMul(c,r)*[1,1.6,2.4][lvl(r)-1]; // seconds of work a second
+function workRoom(c,r,w,dt){for(const[k,n]of Object.entries(yieldOf(c,r)))if(k==='insight')addInsight(n*w);else if(k==='xp'){c.xf=(c.xf||0)+n*w;if(c.xf>=1){const x=c.xf|0;c.xf-=x;addXp(c,x)}}else G.res[k]+=n*w;
+ if(r.id==='forge'||r.id==='workshop'){const b=billFor(r);if(b){b.w-=dt*billRate(c,r);if(b.w<=0)finishBill(b)}}}
 function finishBill(b){G.bills=G.bills.filter(q=>q!==b);HOOK.sfx('craft');if(b.k==='w'){const c=crew(b.c);if(!c)return;c.wt=b.t;relook(c);HOOK.toast(`${c.name}’s ${WTIER[b.t].n} ${WNAME[CLASSES[c.cls].wep]} is ready`,'forge')}
  else{const I=ITEMS[b.id];if(I.k==='keep'){healAll(6);allMorale(10);HOOK.toast('Hearth Bread for everyone. Bonds grow.','craft')}else{G.items[b.id]=(G.items[b.id]||0)+1;HOOK.toast(`${I.n} finished`,'craft')}}HOOK.dirty()}
 function idle(c,i,phase,dt){ // evenings by the fire, nights in bunks, otherwise wander on top
@@ -138,7 +138,7 @@ function newDay(){const hl=best('hearth');for(let i=0;i<G.crew.length;i++)for(le
  if(G.res.food<=0)HOOK.toast('The larder is empty. Everyone works slower and nobody heals.','food');else if(G.res.food<G.crew.length)HOOK.toast('Food is running low','food');
  G.cd=Math.max(0,(G.cd||0)-1);HOOK.newday()}
 // ---- a new voyage
-function newGame(mode){G={v:1,run:Date.now()%1e6,mode,nid:1,time:DAY*.02,day:0,res:{food:16,stone:18,ore:8,lumen:12,gloam:0},crew:[],fallen:[],rooms:[],grid:newGrid(9),bonds:{},talks:[],tech:{},prog:{},queue:[],research:'masonry',bank:0,age:0,region:0,hush:0,ember:5,items:{poultice:2},know:{},bills:[],wonders:[],seen:{},evs:[],stat:{dug:0,relics:0,wins:0,kills:0,hexes:0},cd:0,over:0};
+function newGame(mode){G={v:1,run:Date.now()%1e6,mode,nid:1,time:DAY*.02,day:0,res:{food:16,stone:18,ore:8,lumen:12,gloam:0,coin:20},crew:[],fallen:[],rooms:[],grid:newGrid(9),bonds:{},talks:[],tech:{},prog:{},queue:[],research:'masonry',bank:0,age:0,region:0,hush:0,ember:5,items:{poultice:2},know:{},bills:[],wonders:[],seen:{},evs:[],stat:{dug:0,relics:0,wins:0,kills:0,hexes:0},cd:0,over:0};
  for(const k in ITEMS)if(ITEMS[k].know)G.know[k]=1;
  for(let y=0;y<6;y++)G.grid[y][7]={o:1};const put=(id,x,y,p)=>{const r={id,x,y,l:1,p,k:G.nid++};G.rooms.push(r);for(const[a,b]of roomCells(r))G.grid[b][a]={o:1,r:1}};
  put('quarters',4,1,0);put('garden',8,1,1);put('heart',4,4,0);put('library',8,4,1);put('quarters',1,1,0);

@@ -1,6 +1,7 @@
 // icons.js: 16x16 icons, drawn with the same renderer as everything else.
 'use strict';
 const ICON={
+ coin:b=>{b.ell(8,8,7,7,'gold',1,{tex:()=>.1});b.ell(8,8,5.5,5.5,'gold',8,{tex:(x,y)=>.42-(x+y-16)*.012});b.poly([[8,3.6],[9.2,6.8],[12.4,8],[9.2,9.2],[8,12.4],[6.8,9.2],[3.6,8],[6.8,6.8]],'gold',.42,14)},
  food:b=>{b.ell(8,10,5.4,4.6,'red',1);b.cap(8,5.5,.8,9.5,2.5,.8,'wood',2);b.ell(11.5,3.6,2.4,1.4,'green',3)},
  stone:b=>{b.poly([[2,12],[4,5],[9,3],[14,8],[13,13],[4,14]],'stone',(x,y)=>.85-(x*.03+y*.035),1);b.poly([[4,5],[9,3],[10,8],[6,9]],'stone',.85,2)},
  ore:b=>{b.ball(6,10,4,'copper',1);b.ball(11,8,3.4,'copper',2);b.ball(8,5,2.8,'copper',3)},

@@ -210,7 +210,7 @@ async function useItem(x,y){const u=V.sel,id=V.item;G.items[id]--;V.busy=1;V.sel
  else if(id==='oil'){u.oil=3;pop(u,'+6 damage','#dc90f0');SFX('craft');await wait(420);V.busy=0;V.mode=u.moved?'act':'move';return selectUnit(u)}
  await endUnit(u)}
 function chooseShot(){if(B.sup.shot<1)return;SFX('tap');if(V.mode==='shot'&&V.who!=='med')return clearSel();clearSel();V.mode='shot';V.cells=alive(1).map(f=>[f.x,f.y]);UI.battle()}
-async function fireShot(x,y){const d=unitAt(x,y);if(!d)return;B.sup.shot--;clearSel();V.busy=1;const n=Math.round((8+best('ballista')*4+(staffed('ballista')||G.rooms.some(r=>r.id==='ballista'&&r.on)?4:0))*(has('sunlens')?1.5:1));SFX('draw');const X=uX(d),Y=uY(d)-14;await tw(340,k=>{for(let i=0;i<3;i++)V.fx.push({x:lerp(-20,X,k)+i*2,y:lerp(-40,Y,k)+i,vx:0,vy:0,l:.25,t:0,ramp:'ember',s:2})});await splash(null,[d],()=>n);V.busy=0;const j=judge();if(j)return finishBattle(j);saveSoon();UI.battle()}
+async function fireShot(x,y){const d=unitAt(x,y);if(!d)return;B.sup.shot--;clearSel();V.busy=1;const n=Math.round((8+best('ballista')*4+(staffed('ballista')?4:0))*(has('sunlens')?1.5:1));SFX('draw');const X=uX(d),Y=uY(d)-14;await tw(340,k=>{for(let i=0;i<3;i++)V.fx.push({x:lerp(-20,X,k)+i*2,y:lerp(-40,Y,k)+i,vx:0,vy:0,l:.25,t:0,ramp:'ember',s:2})});await splash(null,[d],()=>n);V.busy=0;const j=judge();if(j)return finishBattle(j);saveSoon();UI.battle()}
 function chooseMed(){if(B.sup.med<1)return;SFX('tap');if(V.who==='med')return clearSel();clearSel();V.cells=alive(0).filter(f=>f.hp<f.mhp).map(f=>[f.x,f.y,'#6ae0a0']);V.mode='shot';V.who='med';UI.battle()}
 async function giveMed(x,y){const f=unitAt(x,y);if(!f)return;B.sup.med--;clearSel();SFX('heal');mendUnit(f,has('radiant')?f.mhp:15);saveSoon();UI.battle()}
 // a tap on the board
