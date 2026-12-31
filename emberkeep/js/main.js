@@ -1,0 +1,54 @@
+// main.js: the screen, the clock, scene changes, touches and saving.
+'use strict';
+const ART={w:270,h:580,s:4},INSET={t:0,b:0},LIGHTS=[],TXT=[];let NOW=0;
+const screen_=$('screen'),sg=screen_.getContext('2d'),art=cv(1,1),ag=art.getContext('2d');
+function resize(){const r=$('app').getBoundingClientRect(),d=Math.min(4,window.devicePixelRatio||1),pw=Math.round(r.width*d),ph=Math.round(r.height*d);if(!pw||!ph)return;ART.s=Math.max(1,Math.floor(pw/258));if(r.height/r.width<1.25)ART.s=Math.max(1,Math.min(ART.s,Math.floor(ph/470)));ART.w=Math.ceil(pw/ART.s);ART.h=Math.ceil(ph/ART.s);screen_.width=pw;screen_.height=ph;art.width=ART.w;art.height=ART.h;ART.css=ART.s/d;
+ const q=document.createElement('div');q.style.cssText='position:absolute;visibility:hidden;padding-top:var(--st);padding-bottom:var(--sb)';$('app').append(q);const c=getComputedStyle(q);INSET.t=(parseFloat(c.paddingTop)+92)/ART.css|0;INSET.b=(parseFloat(c.paddingBottom)+6)/ART.css|0;q.remove()}
+function toScene(s){UI.scene=s;KV.mode=null;CH.sel=null;if(s!=='title')hud();if(s==='battle')UI.battle()}
+function beginBattle(){Object.assign(V,{sel:null,cells:null,mode:'idle',busy:1,duel:null,range:null,key:'',fx:[],num:[],all:0,look:null,tgt:null,art:null,item:null,who:null,from:null});toScene('battle');G.fights=(G.fights||0)+1;(async()=>{await UI.banner(B.kind==='gate'?BOSSES[B.reg].n:'To battle','foe');if(!G.seen.battle){G.seen.battle=1;for(const k of['battle','tri'])await ask(TIPS[k][0],`<p>${TIPS[k][1]}</p>`,btn('ok','Got it','go'))}startSide(0);V.busy=0;UI.battle();saveNow()})()}
+// ---- travel
+async function travel(x,y){if(CH.mv||!canMove(x,y))return;const c=HEXT[mapCell(x,y).t].c,eng=best('engine')*.25,drift=G.res.lumen<c;if(!drift&&c&&Math.random()>=eng)give({lumen:-c});const days=drift?1:{c:.6,u:.25}[mapCell(x,y).t]||.4,a=hexXY(G.map.x,G.map.y,CH.ox,CH.oy),b=hexXY(x,y,CH.ox,CH.oy);CH.mv=1;CH.px=a[0];CH.py=a[1];CH.sel=null;SFX('move');setHud('');let done=0;const T=days*DAY;
+ await tw(620,k=>{CH.px=lerp(a[0],b[0],smooth(k));CH.py=lerp(a[1],b[1],smooth(k));const to=T*k;while(done<to-1e-6){const s=Math.min(.12,to-done);tick(s);done+=s}});CH.mv=null;const r=arrive(x,y);saveSoon();if(UI.scene!=='chart')return;UI.chart();
+ if(r&&r.k==='raid')UI.que.unshift(['raid']);else if(r&&r.k==='site')UI.que.push(['site',r.s]);pump()}
+// ---- frame
+let last=0,hudT=0,raidT=0;
+function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;NOW=ts/1000;if(document.hidden)return;const W=ART.w,H=ART.h;TXT.length=0;LIGHTS.length=0;
+ if(UI.scene==='keep'){let s=UI.speed()*dt;while(s>0&&!UI.que.length){const q=Math.min(.1,s);tick(q);s-=q}if(UI.que.length)pump();else if(G.talks.length&&!UI.open()&&!UI.busy&&!KV.mode){UI.busy=0;UI.talks()}
+  raidT-=dt;if(raidT<0){raidT=1;if(UI.speed()&&G.map.y>=hushRow()&&!G.cd&&!UI.busy){G.cd=3;UI.que.push(['raid']);pump()}}hudT-=dt;if(hudT<0||UI.dirty){if(hudT<0||UI.dirty&&hudT<.7){hudT=1;UI.dirty=0;if(!KV.drag)hud()}}drawKeep(ag,W,H,NOW,dt)}
+ else if(UI.scene==='chart'){drawChart(ag,W,H,NOW,Math.max(INSET.t-20,Math.floor((H-MH*HXH-INSET.b)/2)-26))}
+ else if(UI.scene==='battle'&&B){duelStep(dt);drawBattle(ag,W,H,NOW,dt);if(!V.duel)lightPass(ag,W,H,mixHex('#ffffff','#7a7cc0',nightness(B.tod)*.75))}
+ else drawTitle(ag,W,H,NOW);
+ sg.imageSmoothingEnabled=false;sg.drawImage(art,0,0,W*ART.s,H*ART.s);const v=vignette();sg.drawImage(v,0,0,screen_.width,screen_.height);
+ for(const t of TXT){if(t.a<=0)continue;const z=t.sz*ART.s;sg.globalAlpha=t.a??1;sg.font=`800 ${z}px "Alegreya Sans",sans-serif`;sg.textAlign=t.al||'center';sg.lineJoin='round';if(t.b){sg.strokeStyle='#150f2c';sg.lineWidth=z*.24;sg.strokeText(t.s,t.x*ART.s,t.y*ART.s)}sg.fillStyle=t.col;t.mw?sg.fillText(t.s,t.x*ART.s,t.y*ART.s,t.mw*ART.s):sg.fillText(t.s,t.x*ART.s,t.y*ART.s)}sg.globalAlpha=1;
+ musicStep(UI.scene==='battle'?'war':'calm')}
+const vignette=()=>once('vig',()=>{const c=cv(90,180),g=c.getContext('2d'),r=g.createRadialGradient(45,90,50,45,90,112);r.addColorStop(0,'rgba(10,4,30,0)');r.addColorStop(1,'rgba(10,4,30,.42)');g.fillStyle=r;g.fillRect(0,0,90,180);return c});
+function drawTitle(g,W,H,t){const S=once('~ts'+W+H,()=>{const c=cv(W,H);paintSky(c,['#1f1f52','#a04a72','#ffb868'],.82);return c});g.drawImage(S,0,0);for(let i=0;i<34;i++){g.fillStyle=Math.sin(t*1.4+i*2)>0?'#ffe8c8':'#c890b0';g.fillRect(hash(i,1)*W|0,hash(i,3)*H*.3|0,1,1)}g.globalCompositeOperation='lighter';g.globalAlpha=.55;g.drawImage(glow('#ffc070',120),W/2-120,H*.55-120);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ for(let i=0;i<4;i++)g.drawImage(farIsle(i+2,1,'#a04a72',.6),((i*103+t*1.3)%(W+140))-120|0,H*.22+i*46|0);for(let i=0;i<10;i++){const x=((i*89+t*(3+i%3*2))%(W+190))-170;if(i<5)g.drawImage(cloudTint(i%5,i%2===0,'#c86a88',.35),x|0,H*.2+i*H*.07|0)}
+ const im=once('titleisle',()=>{const r=rng(8),G0=Array.from({length:9},(_,y)=>Array.from({length:CW},(_,x)=>Math.abs(x-7)>[7,7,6.6,6,5,4,3,2,1][y]?null:{m:r()<.1?'ore':r()<.12?'lumen':y<2?'soil':y<5?'rock':'deep'}));for(let y=0;y<6;y++)G0[y][7]={o:1};const put=[['heart',4,3],['library',8,1],['quarters',4,1],['forge',8,3]];for(const[,x,y]of put)for(let a=0;a<2;a++)for(let b=0;b<3;b++)G0[y+a][x+b]={o:1,r:1};const o=paintIsland({grid:G0,biome:0});o.put=put;return o}),ox=Math.floor((W-240)/2),oy=Math.floor(H*.5+Math.sin(t*.8)*3),sf=paintSurface(3,0);
+ g.drawImage(im,ox-im.pad,oy-im.top);g.drawImage(sf,ox-20,oy-sf.base);for(const[id,x,y]of im.put){g.drawImage(roomStatic(id,3),ox+x*16,oy+y*16);roomLive(g,id,ox+x*16,oy+y*16,3,t,1);const q=ROOMLIGHT[id];LIGHTS.push([ox+x*16+24,oy+y*16+16,q[1],q[0],.8])}for(const[x,y]of[[38,40],[70,55],[168,62],[200,44]])LIGHTS.push([ox+x,oy-y,34,'#ffb860',.55]);
+ for(let i=5;i<10;i++){const x=((i*89+t*(6+i%3*3))%(W+190))-170;g.drawImage(cloudTint(i%5,i%2===1,'#e88a78',.4),x|0,H*.6+(i-5)*H*.06|0)}lightPass(g,W,H,'#d8bcd0')}
+// ---- touch: tap, drag to pan the keep, drag to mark in dig mode
+const PT={};const toArt=e=>{const r=screen_.getBoundingClientRect();return[(e.clientX-r.left)/ART.css,(e.clientY-r.top)/ART.css]};
+screen_.addEventListener('pointerdown',e=>{audioStart();if(PT.id!==undefined){PT.multi=1;return}PT.id=e.pointerId;screen_.setPointerCapture?.(e.pointerId);[PT.x,PT.y]=toArt(e);PT.sy=PT.y;PT.ky=KV.y;PT.mv=0;PT.multi=0;PT.ly=PT.y;PT.lt=e.timeStamp;KV.vy=0;if(UI.scene==='keep'&&KV.mode==='dig'&&!UI.open()){paintDig(PT.x,PT.y,1);PT.lx=PT.x;PT.lyy=PT.y}});
+screen_.addEventListener('pointermove',e=>{if(e.pointerId!==PT.id)return;const[x,y]=toArt(e);if(Math.hypot(x-PT.x,y-PT.y)>5)PT.mv=1;if(UI.scene!=='keep'||UI.open())return;if(KV.mode==='dig'&&!PT.multi){const n=Math.ceil(Math.hypot(x-PT.lx,y-PT.lyy)/6)||1;for(let i=1;i<=n;i++)paintDig(lerp(PT.lx,x,i/n),lerp(PT.lyy,y,i/n));PT.lx=x;PT.lyy=y;const H=ART.h;if(y>H-95)KV.y=Math.min(panMax(H),KV.y+2);else if(y<INSET.t+25)KV.y=Math.max(0,KV.y-2)}else if(KV.mode==='build'&&PT.mv&&KV.ghost){const[cx,cy]=cellOf(x,y);KV.ghost={x:clamp(cx-1,0,CW-3),y:clamp(cy,1,G.grid.length-2)};hud()}else if(PT.mv){KV.drag=1;KV.y=clamp(PT.ky-(y-PT.sy),0,panMax(ART.h));const d=(e.timeStamp-PT.lt)/1000;if(d>.008){KV.vy=-(y-PT.ly)/d;PT.ly=y;PT.lt=e.timeStamp}}});
+const up=e=>{if(e.pointerId!==PT.id)return;const tap=!PT.mv&&e.type==='pointerup';PT.id=undefined;KV.drag=0;if(e.timeStamp-PT.lt>90)KV.vy=0;if(!tap||UI.open()&&!V.duel)return;const[x,y]=[PT.x,PT.y];if(UI.scene==='keep'&&KV.mode!=='dig')tapKeep(x,y);else if(UI.scene==='battle')tapBoard(x,y);else if(UI.scene==='chart'&&!CH.mv){const h=chartHit(x,y);if(h&&CH.sel&&h[0]===CH.sel[0]&&h[1]===CH.sel[1]&&canMove(...h))return travel(...h);CH.sel=h;SFX('tap');UI.chart()}};
+screen_.addEventListener('pointerup',up);screen_.addEventListener('pointercancel',up);
+screen_.addEventListener('wheel',e=>{if(UI.scene==='keep')KV.y=clamp(KV.y+e.deltaY*.3,0,panMax(ART.h))},{passive:true});
+for(const ev of['gesturestart','dblclick'])document.addEventListener(ev,e=>e.preventDefault());
+// ---- saving: this device at once, the cloud soon after
+const KEY='emberkeep.save';let docRef=null,cloudT=0,saveT=0,dirtyCloud=0,cloudBusy=0,lastPack='',bootT=0;
+const pack=()=>JSON.stringify({g:G,b:B&&!B.end?B:null,t:Date.now()});
+function saveNow(){clearTimeout(saveT);saveT=0;if(!G||B&&!B.end&&(V.busy||B.side!==0))return;lastPack=pack();try{localStorage.setItem(KEY,lastPack)}catch(e){} // a battle is only saved while it is your move
+ dirtyCloud=1;clearTimeout(cloudT);cloudT=setTimeout(cloudSave,2500)}
+function saveSoon(){if(!saveT)saveT=setTimeout(saveNow,1200)}
+const saveSet=()=>{try{localStorage.setItem('emberkeep.set',JSON.stringify(SET))}catch(e){}};
+async function cloudSave(){if(!docRef||!dirtyCloud||cloudBusy)return;cloudBusy=1;dirtyCloud=0;try{await docRef.set({data:lastPack,t:Date.now()});UI.cloud=CLOUD_OK}catch(e){dirtyCloud=1;UI.cloud='Saved on this device. The cloud copy will catch up.'}cloudBusy=0;if(dirtyCloud)cloudT=setTimeout(cloudSave,15000)}
+function load(s){const d=typeof s==='string'?JSON.parse(s):s;if(!d||!d.g||d.g.v!==1)return 0;G=d.g;B=d.b||null;pathVer++;if(B)for(const u of B.u){u.px=u.py=undefined;u.pose=null}return d.t||1}
+const CLOUD_OK='Saved to your account, so it follows you between devices.';
+async function cloudInit(){if(!window.claude?.use)return;UI.cloudWait=1;UI.title();try{const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]),id=user&&await user.id();if(db&&id){const ref=db.doc(`data/users/${id}/game`),s=await ref.get();
+  if(!(s.metadata?.fromCache&&!s.exists)){const join=()=>{docRef=ref;UI.cloud=CLOUD_OK;if(G){dirtyCloud=1;cloudSave()}};
+   if(s.exists&&s.data().t>bootT+3000){if(UI.scene==='title'){load(s.data().data);lastPack=pack();docRef=ref;UI.cloud=CLOUD_OK}else{UI.cloudAsk=async()=>{const v=await ask('Another voyage found','<p>Your account has a newer voyage, saved from another device or an earlier visit. Which one do you want to keep?</p>',btn('ok:here','This one')+btn('ok:cloud','The saved one','go'));if(v==='cloud'){load(s.data().data);docRef=ref;UI.cloud=CLOUD_OK;UI.que=[];toScene(B?'battle':'keep');saveNow()}else join()};UI.que.unshift(['cloud']);pump()}}
+   else join()}}}catch(e){}UI.cloudWait=0;if(UI.scene==='title'&&!UI.open())UI.title()}
+addEventListener('visibilitychange',()=>{if(document.hidden){if(G&&UI.scene!=='title')saveNow();cloudSave();AU.c?.suspend?.()}else AU.c?.resume?.().catch(()=>{})});addEventListener('pagehide',()=>{if(G&&UI.scene!=='title')saveNow()});addEventListener('resize',resize);
+function start(d){try{Object.assign(SET,JSON.parse(localStorage.getItem('emberkeep.set'))||{})}catch(e){}resize();try{bootT=load(d&&d.g?d:localStorage.getItem(KEY));if(bootT)lastPack=pack()}catch(e){G=null;B=null}UI.title();requestAnimationFrame(frame);cloudInit();window.claude?.hot?.snapshot?.(()=>lastPack?JSON.parse(lastPack):{})}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);

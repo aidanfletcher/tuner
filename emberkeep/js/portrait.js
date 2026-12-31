@@ -2,7 +2,7 @@
 'use strict';
 const PBG={Duelist:['#1b2a55','#4a7ab0'],Warden:['#3a1330','#a8433f'],Reaver:['#142f33','#5b9650'],Ranger:['#22301f','#9aa050'],Emberseer:['#2a1548','#b0567a'],Mender:['#27406a','#c9b98a'],Tinker:['#0f2f3f','#d08a4a'],Skyrider:['#1a2f66','#8cc4dc']};
 function portrait(look){return once('p'+look.id+look.cls+(look.tier||0),()=>{
- const b=new Buf(64,64),r=rng((look.seed||1)*977+5),cls=look.cls,T=look.tier||0,sk=look.skin,hr=look.hair,cloth=look.cloth,metal=T>1?'gold':T>0?'steel':'iron',fem=look.g==='f';
+ const b=new Buf(64,64),r=rng((look.seed||1)*977+5),cls=look.cls,T=look.tier||0,sk=look.skin,hr=look.hair,cloth=look.cloth||'blue',trim=look.trim||'gold',metal=T>1?'gold':T>0?'steel':'iron',fem=look.g==='f';
  const X=32,Y=29,jaw=fem?8.6:look.g==='m'?10.6:9.6,hw=11.8,m=(f)=>{f(-1);f(1)};
  const st=look.style||0,cap=(x0,y0,r0,x1,y1,r1,mt,z,o)=>b.cap(X+x0,Y+y0,r0,X+x1,Y+y1,r1,mt,z,o);
  // rear hair
@@ -18,12 +18,12 @@ function portrait(look){return once('p'+look.id+look.cls+(look.tier||0),()=>{
  // class dress
  if(cls==='Warden'){cap(-8,21,3,8,21,3,metal,8,{b:.1});cap(-6,18,2.4,6,18,2.4,'gold',7);m(k=>{b.ell(X+k*20,Y+28,9.5,7.6,metal,10,{b:.08});cap(k*12,31,1,k*28,31,1,'gold',16)});cap(0,25,.8,0,36,.8,'gold',12)}
  else if(cls==='Reaver'){for(let i=0;i<22;i++){const a=i/21*2-1;b.ball(X+a*21,Y+23+Math.abs(a)*4+hash(i)*3,4,'haircop',7+hash(i,1),{tex:(x,y)=>(hash(x|0,y|0,4)-.5)*.4})}cap(-12,24,1.8,12,37,1.8,'leather',12);b.ball(X,Y+31,3.2,'gold',14,{b:.1})}
- else if(cls==='Ranger'){m(k=>cap(k*2,24,5,k*14,21,5.5,look.trim==='gold'?'olive':look.trim,7,{tex:(x,y)=>Math.sin(x*.7)*.1}));b.ball(X,Y+25,3,'gold',14,{b:.1});cap(-20,18,2,-16,34,3,'leather',2);for(let i=0;i<3;i++)cap(-21-i*2.4,8+i,1.1,-22-i*2.6,14,1.6,['red','white','red'][i],3)}
+ else if(cls==='Ranger'){m(k=>cap(k*2,24,5,k*14,21,5.5,trim==='gold'?'olive':trim,7,{tex:(x,y)=>Math.sin(x*.7)*.1}));b.ball(X,Y+25,3,'gold',14,{b:.1});cap(-20,18,2,-16,34,3,'leather',2);for(let i=0;i<3;i++)cap(-21-i*2.4,8+i,1.1,-22-i*2.6,14,1.6,['red','white','red'][i],3)}
  else if(cls==='Emberseer'){m(k=>b.poly([[X+k*3,Y+34],[X+k*8,Y+13],[X+k*15,Y+16],[X+k*19,Y+35]],cloth,(x)=>.5-k*(x-X)*.012*k,6));m(k=>cap(k*8,14,1,k*4,34,1,'gold',9));b.ball(X,Y+27,3,'ember',12,{b:.2})}
- else if(cls==='Mender'){m(k=>cap(k*1,24,3.6,k*15,22,5,look.trim==='gold'?'gold':look.trim,7));b.poly([[X-3,Y+24],[X+3,Y+24],[X+4,Y+36],[X-4,Y+36]],'gold',(x)=>.7-(x-X)*.05,10);b.ball(X,Y+24,2.4,'frost',14,{b:.2})}
+ else if(cls==='Mender'){m(k=>cap(k*1,24,3.6,k*15,22,5,trim==='gold'?'gold':trim,7));b.poly([[X-3,Y+24],[X+3,Y+24],[X+4,Y+36],[X-4,Y+36]],'gold',(x)=>.7-(x-X)*.05,10);b.ball(X,Y+24,2.4,'frost',14,{b:.2})}
  else if(cls==='Tinker'){m(k=>cap(k*8,20,2.6,k*11,36,3,'leather',8));m(k=>b.ball(X+k*9,Y+27,1.8,'gold',14,{b:.1}));cap(-6,21,2.6,6,21,2.6,'red',9)}
  else if(cls==='Skyrider'){m(k=>cap(k*3,24,4.4,k*15,18,5.4,'white',7,{tex:(x,y)=>(hash(x|0,y|0)-.5)*.3}));cap(-5,28,1,5,28,1,'gold',14);m(k=>{for(let i=0;i<4;i++)cap(k*(18+i*2),24-i*2,2.2,k*(28+i),13+i*5,1.3,'frost',2-i*.2)})}
- else{m(k=>b.poly([[X+k*1,Y+36],[X+k*5,Y+16],[X+k*13,Y+21],[X+k*9,Y+30]],look.trim==='gold'?'white':look.trim,.7,8));m(k=>b.ell(X+k*20,Y+29,7,4.6,T>0?metal:'leather',9));m(k=>cap(k*14,31,.8,k*26,31,.8,'gold',14))}
+ else{m(k=>b.poly([[X+k*1,Y+36],[X+k*5,Y+16],[X+k*13,Y+21],[X+k*9,Y+30]],trim==='gold'?'white':trim,.7,8));m(k=>b.ell(X+k*20,Y+29,7,4.6,T>0?metal:'leather',9));m(k=>cap(k*14,31,.8,k*26,31,.8,'gold',14))}
  if(look.scarf)cap(-9,20,4,9,20,4,look.scarf,15,{tex:(x,y)=>Math.sin(x*.9+y)*.1});
  // head
  m(k=>b.ell(X+k*(hw+.2),Y+1.5,2.6,3.8,sk,9,{b:-.08}));
@@ -65,7 +65,6 @@ function portrait(look){return once('p'+look.id+look.cls+(look.tier||0),()=>{
  if(cls==='Mender'){cap(-11,-10,1,11,-10,1,'gold',30,{b:.1});b.ball(X,Y-10.6,2.1,'frost',33,{b:.2})}
  if(cls==='Skyrider'&&T>0)m(k=>{for(let i=0;i<3;i++)cap(k*12,-9+i*2,1.7,k*(21-i),-20+i*6,1,'white',27-i)});
  if(look.g==='f'&&r()<.6||look.earring)m(k=>b.ball(X+k*12.4,Y+7,1.2,'gold',26,{b:.2}));
- if(look.void){}
  const fg=b.out({rim:'#ffbe80'}),c=cv(64,64),g=c.getContext('2d'),[c0,c1]=PBG[cls]||['#222','#666'];
  for(let y=0;y<64;y++)for(let x=0;x<64;x++){const d=clamp(1-Math.hypot(x-20,y-16)/62,0,1)+Math.sin((x+y)*.28)*.018,q=clamp(Math.floor(d*7+bayer(x,y)*.9)/7,0,1);g.fillStyle=once('mx'+c0+c1+q.toFixed(2),()=>mixHex(c0,c1,q));g.fillRect(x,y,1,1)}
  g.drawImage(fg,0,0);return c})}

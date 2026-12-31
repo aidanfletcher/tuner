@@ -96,7 +96,6 @@ function vnoise(x,y,s=0){const X=Math.floor(x),Y=Math.floor(y),u=smooth(x-X),v=s
 const fbm=(x,y,s=0)=>vnoise(x,y,s)*.55+vnoise(x*2.1,y*2.1,s+7)*.28+vnoise(x*4.3,y*4.3,s+13)*.17;
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bayer=(x,y)=>BAYER[(y&3)*4+(x&3)];
-const flipX=c=>{const o=cv(c.width,c.height),g=o.getContext('2d');g.translate(c.width,0);g.scale(-1,1);g.drawImage(c,0,0);return o};
 const tinted=(c,col,a=1)=>{const o=cv(c.width,c.height),g=o.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=a;g.fillStyle=col;g.fillRect(0,0,o.width,o.height);return o};
 const memo=new Map();const once=(k,f)=>{let v=memo.get(k);if(v===undefined){if(memo.size>2600){let n=0;for(const q of memo.keys()){if(q[0]==='~'){memo.delete(q);if(++n>600)break}}}v=f();memo.set(k,v)}return v};
 // soft round light sprite, cached by colour and radius

@@ -4,6 +4,8 @@
 const PROP={
  big:{w:150,h:118,fx:66,fy:104,thigh:15,shin:15,torso:18,neck:3.2,head:7.4,arm:11,fore:10.5,sh:6.4,hipw:3.4,lr:4,ar:3.2,tr:6.6,wp:1},
  map:{w:52,h:46,fx:24,fy:40,thigh:3.7,shin:3.7,torso:7.2,neck:1.6,head:5.1,arm:4,fore:3.8,sh:3.1,hipw:1.6,lr:1.9,ar:1.6,tr:3.5,wp:.46},
+
+ keep:{w:42,h:38,fx:19,fy:33,thigh:2.9,shin:2.9,torso:5.8,neck:1.2,head:4.2,arm:3.3,fore:3.1,sh:2.6,hipw:1.3,lr:1.6,ar:1.35,tr:2.9,wp:.38},
 };
 const J=(x,y,a,l)=>[x+Math.sin(a*D2R)*l,y+Math.cos(a*D2R)*l]; // 0 = down, + = forward
 // poses: torso lean, head tilt, arms [upper, fore], legs [thigh, shin], weapon angle
@@ -58,7 +60,7 @@ const WEP={Duelist:'sword',Warden:'lance',Reaver:'axe',Ranger:'bow',Emberseer:'s
 
 // look: skin hair style cloth trim cls tier body void
 function drawFigure(look,P,size,t=0){
- const K=PROP[size],big=size==='big',b=new Buf(K.w,K.h),s=big?1:.42,cls=look.cls,T=look.tier||0,V=look.void;
+ const K=PROP[size],big=size==='big',b=new Buf(K.w,K.h),s=big?1:size==='keep'?.36:.42,cls=look.cls,T=look.tier||0,V=look.void;
  const cloth=look.cloth||(V?'void':'blue'),trim=look.trim||(V?'voidlit':'gold'),skin=V?'void':look.skin,metal=look.metal||(T>1?'gold':T>0?'steel':'iron');
  const heavy=cls==='Warden'||look.heavy,robe=cls==='Emberseer'||cls==='Mender',bulk=(look.bulk||1)*(cls==='Reaver'?1.1:heavy?1.12:1);
  b.ox=K.fx;b.oy=K.fy;
