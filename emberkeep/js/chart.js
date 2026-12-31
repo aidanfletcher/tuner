@@ -17,8 +17,8 @@ function reveal(){const M=G.map,r=sightRange(),fresh=[];for(let y=0;y<MH;y++)for
  for(const c of fresh)if(c.s&&c.s.k==='wonder'){addInsight(8);HOOK.toast(`You have sighted ${WONDERS[c.s.w].n}. +8 insight`,'star')}}
 function revealSites(n){const a=G.map.c.filter((c,i)=>c.s&&!c.v&&(i/MW|0)<hushRow());for(let i=0;i<n&&a.length;i++)a.splice(Math.random()*a.length|0,1)[0].v=1}
 const canMove=(x,y)=>hexNear(G.map.x,G.map.y).some(([a,b])=>a===x&&b===y)&&(y<hushRow()||y<=G.map.y); // you can always flee, only never backwards
-const shakeOff=()=>{G.hush=Math.min(G.hush,MH-.6-G.map.y);G.cd=3}; // after a raid the Hush falls a couple of rows behind
-const threat=()=>G.region*4.6+(1-G.map.y/(MH-1))*3.2+(G.mode==='gentle'?-.8:0)+(G.plus||0)*8;
+const shakeOff=()=>{G.hits=(G.hits||0)+1;G.hush=Math.min(G.hush,MH-.6-G.map.y);G.cd=3}; // after a raid the Hush falls a couple of rows behind
+const threat=()=>[0,5.2,10.1,14.6,18.4][G.region]+(1-G.map.y/(MH-1))*3.2+(G.mode==='gentle'&&!G.region?-.8:0)+(G.plus||0)*8;
 // The move itself. Returns what happened so the screen can react.
 function arrive(x,y){const M=G.map,c=mapCell(x,y);M.x=x;M.y=y;M.moves++;reveal();
  if(c.t==='s'&&!c.done){c.done=1;const q=pick(G.crew);q.hp=Math.max(1,q.hp-ri(4,7));give({lumen:3});HOOK.toast(`Lightning finds ${q.name}, and leaves 3 lumen behind`,'storm')}
@@ -39,7 +39,7 @@ function shopStock(s){if(s.stock)return s.stock;const k0=newCrew('Tinker',1);s.w
  add('curio','map',13,1);add('curio','book',15+r*3,2,{q:18+r*7});add('curio','feast',14,1);add('curio','works',42+r*8,1);add('curio','lesson',32+r*3,1,{id:pick(Object.keys(LESSON))});
  return L}
 function takeWonder(w){G.wonders.push(w);G.crew.forEach(c=>c.hp=Math.min(maxHp(c),c.hp))}
-function nextRegion(){G.region++;G.hush=0;G.cd=0;G.map=newMap(G.region);G.ember=Math.min(5,G.ember+1);graft(2+(has('deeproots')?1:0));reveal()}
+function nextRegion(){G.region++;G.hush=G.hits=0;G.cd=0;G.map=newMap(G.region);G.ember=Math.min(5,G.ember+1);graft(2+(has('deeproots')?1:0));reveal()}
 // ---- drawing
 const hexXY=(x,y,ox,oy)=>[ox+x*HXW+(y&1?HXW/2:0)+HXW/2,oy+y*HXH+16];
 function siteSprite(s,reg){const k=s.k+(s.w||'')+(s.sh||'')+reg+(s.done?'d':'');return once('ss'+k,()=>{const b=new Buf(30,32);b.ox=15;b.oy=22;const R=REG[reg],isl=(w,top)=>{b.poly([[-w,0],[w,0],[w*.6,4],[w*.2,8],[-w*.3,6.5],[-w*.7,3]],R.rock,(x,y)=>.5-y*.03+(hash(x*2,y*2)-.5)*.3,0);b.poly([[-w,-1.5],[w,-1.5],[w,1.2],[-w,1.2]],top||R.top,.68,1)};

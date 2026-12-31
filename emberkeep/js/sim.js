@@ -9,9 +9,10 @@ const CLASSK=Object.keys(CLASSES);
 // ---- people
 function newLook(c){const h=pick(['hairblk','hairbrn','hairred','hairbld','haircop','hairblk','hairbrn','hairwht','hairteal']);const styles=c.g==='f'?[0,1,2,4,5,6]:c.g==='m'?[0,0,3,5,7,1,2]:[0,2,3,5,6,7];
  return{skin:pick(['skin1','skin2','skin3','skin4']),hair:h,style:pick(styles),cloth:Math.random()<.65?CLASSES[c.cls].cloth:pick(['blue','teal','crimson','green','purple','navy','rose']),trim:'gold',beard:c.g==='m'&&Math.random()<.45,cape:Math.random()<.4?pick(['red','navy','green','purple','teal']):null,scarf:Math.random()<.25?pick(['red','gold','teal']):null,eye:pick(['navy','green','leather','teal']),freck:Math.random()<.2,scar:Math.random()<.14,mood:ri(0,2),seed:ri(1,9999),g:c.g,age:Math.random()<.18?'old':'young'}}
-function newCrew(cls,lv=1){lv=Math.max(1,lv);const g=Math.random()<.46?'f':Math.random()<.86?'m':'n',used=new Set([...G.crew,...G.fallen].map(c=>c.name));const pool=NAMES[g].filter(n=>!used.has(n));
+function newName(g){const used=new Set([...G.crew,...G.fallen].map(c=>c.name));let n,i=0;do{const[S,E]=pick(NAMES);n=pick(S)+pick(E[g])}while(i++<200&&(used.has(n)||n.length>10||/(..).*\1/i.test(n)));return n}
+function newCrew(cls,lv=1){lv=Math.max(1,lv);const g=Math.random()<.46?'f':Math.random()<.86?'m':'n';
  if(!cls){const count=k=>G.crew.filter(c=>c.cls===k).length;cls=CLASSK.filter(k=>(CLASSES[k].from||0)<=G.region).sort((a,b)=>count(a)-count(b)+Math.random()*1.4-.7)[0]}
- const K=CLASSES[cls],c={id:'c'+(G.nid++),name:pool.length?pick(pool):pick(NAMES[g])+' II',g,cls,adv:null,lv:1,xp:0,wt:0,trait:pick(Object.keys(TRAITS)),past:pick(PAST),kills:0,charm:null,sk:{},pri:{},st:{},x:7,y:-1};
+ const K=CLASSES[cls],c={id:'c'+(G.nid++),name:newName(g),g,cls,adv:null,lv:1,xp:0,wt:0,trait:pick(Object.keys(TRAITS)),past:pick(PAST),kills:0,charm:null,sk:{},pri:{},st:{},x:7,y:-1};
  STATS.forEach((s,i)=>c.st[s]=K.base[i]+ri(-1,1)*(s==='hp'?2:1));for(const k of['pow','def','res','spd','skl'])c.st[k]=Math.max(1,c.st[k]);
  const love=[...JOBK].filter(j=>j!=='train').sort(()=>Math.random()-.5);for(const j of JOBK)c.sk[j]={l:ri(1,3),x:0,p:0};c.sk[love[0]].p=2;c.sk[love[0]].l+=2;c.sk[love[1]].p=1;c.sk[love[1]].l+=1;
  for(const j of JOBK)c.pri[j]=j===love[0]?1:j===love[1]?2:j==='train'?0:3;if(cls==='Mender')c.pri.mend=1;
@@ -118,7 +119,7 @@ function tick(dt){ // dt in game seconds
  if(G.res.food>0)for(const c of G.crew)c.hp=Math.min(maxHp(c),c.hp+heal*ddt);
  if(!G.over)G.hush+=ddt*hushRate();
  trimPower()}
-const hushRate=()=>.5*(G.mode==='gentle'?.66:1)*(1-best('engine')*.12-(staffed('engine')?.08:0))*(has('charts')?.8:1);
+const hushRate=()=>.5*(G.mode==='gentle'?.75:1)*(1-best('engine')*.12-(staffed('engine')?.08:0))*(has('charts')?.8:1);
 // what a full day at a post brings in, by room level
 const YIELD={garden:{food:[3,4.6,6.5]},library:{insight:[5,7.5,11]},drill:{stone:[3,5,8],ore:[1.5,2.6,4]},still:{lumen:[1.6,2.6,4]},barracks:{xp:[14,22,32]}};
 const roomMul=(c,r)=>(r.id==='barracks'?1:workMul(c,ROOMS[r.id].job,r.id))*adjMul(r)*(r.id==='garden'&&has('everbloom')?1.5:1)*(r.id==='library'&&won('tree')?1.15:1);
@@ -138,7 +139,7 @@ function newDay(){const hl=best('hearth');for(let i=0;i<G.crew.length;i++)for(le
  if(G.res.food<=0)HOOK.toast('The larder is empty. Everyone works slower and nobody heals.','food');else if(G.res.food<G.crew.length)HOOK.toast('Food is running low','food');
  G.cd=Math.max(0,(G.cd||0)-1);HOOK.newday()}
 // ---- a new voyage
-function newGame(mode){G={v:1,run:Date.now()%1e6,mode,nid:1,time:DAY*.02,day:0,res:{food:16,stone:18,ore:8,lumen:12,gloam:0,coin:20},crew:[],fallen:[],rooms:[],grid:newGrid(9),bonds:{},talks:[],tech:{},prog:{},queue:[],research:'masonry',bank:0,age:0,region:0,hush:0,ember:5,items:{poultice:2},know:{},bills:[],wonders:[],seen:{},evs:[],stat:{dug:0,relics:0,wins:0,kills:0,hexes:0},cd:0,over:0};
+function newGame(mode){G={v:1,named:1,run:Date.now()%1e6,mode,nid:1,time:DAY*.02,day:0,res:{food:16,stone:18,ore:8,lumen:12,gloam:0,coin:20},crew:[],fallen:[],rooms:[],grid:newGrid(9),bonds:{},talks:[],tech:{},prog:{},queue:[],research:'masonry',bank:0,age:0,region:0,hush:0,ember:5,items:{poultice:2},know:{},bills:[],wonders:[],seen:{},evs:[],stat:{dug:0,relics:0,wins:0,kills:0,hexes:0},cd:0,over:0};
  for(const k in ITEMS)if(ITEMS[k].know)G.know[k]=1;
  for(let y=0;y<6;y++)G.grid[y][7]={o:1};const put=(id,x,y,p)=>{const r={id,x,y,l:1,p,k:G.nid++};G.rooms.push(r);for(const[a,b]of roomCells(r))G.grid[b][a]={o:1,r:1}};
  put('quarters',4,1,0);put('garden',8,1,1);put('heart',4,4,0);put('library',8,4,1);put('quarters',1,1,0);

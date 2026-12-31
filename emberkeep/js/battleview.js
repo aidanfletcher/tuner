@@ -192,7 +192,7 @@ async function castSpell(x,y){const u=V.sel,k=V.sp,S=SPELLS[k],el=EL[S.el||'ligh
  if(S.k==='ally'&&f!==u&&!S.pull)await stepTo(u,allySpot(u,f,S.r));V.sel=null;V.cells=null;spend(u,k);if(x!==u.x)u.fc=x>u.x?1:-1;u.pose='cast0';rune(u,S.el||'light',18+S.t*2);pop(u,S.n,el.c);SFX(S.s==='b'?'cast':'heal');await wait(320);u.pose='cast';let xp=8+S.t*3;
  if(S.s==='b'){let L;if(S.k==='line'){const T=fireLine(u,Math.sign(x-u.x),Math.sign(y-u.y),S.r[1]);L=alive(1).filter(f=>T.some(q=>q[0]===f.x&&q[1]===f.y));SFX('burst');for(const[a,b]of T){for(let i=0;i<3;i++)drift(V.ox+28+a*TS,V.oy+20+b*TS,12,el.r,.5+i*.3);await wait(70)}}
   else{L=alive(1).filter(f=>md(f,u)<=S.rad);V.run.push({x:uX(u),y:uY(u),c:el.c,r:74,l:1,t:0});for(const f of L){streak(u,uX(f),uY(f),el.r);SFX('crit');await wait(90)}}
-  await splash(u,L,f=>spellDmg(u,f,k),el.r);xp=0}
+  await splash(u,L,f=>spellDmg(u,f,k,S.sp),el.r);xp=0}
  else if(S.k==='hop'){drift(uX(u),uY(u)-12,22,'frost');await tw(170,q=>u.fade=1-q);u.x=x;u.y=y;await tw(170,q=>u.fade=q);u.fade=undefined;drift(uX(u),uY(u)-12,22,'frost');SFX('gust')}
  else if(S.k==='tile'){B.tl[bk(x,y)]='s';drift(V.ox+28+x*TS,V.oy+20+y*TS,30,'teal');SFX('build');await wait(300)}
  else{const T=S.k==='around'?alive(0).filter(f=>md(f,u)<=S.rad):[f];if(S.save)B.save++;
