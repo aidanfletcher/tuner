@@ -1,0 +1,187 @@
+// data.js: everything the game knows. No logic beyond small effect functions.
+'use strict';
+const STATS=['hp','pow','skl','spd','def','res'],STATN={hp:'Health',pow:'Power',skl:'Skill',spd:'Speed',def:'Guard',res:'Will'};
+// base stats, growth % per level
+const CLASSES={
+ Duelist:{wep:'sword',rng:[1,1],mov:5,base:[18,5,8,9,4,3],gr:[65,45,60,65,25,25],cloth:'blue',art:'Flurry',artD:'Strike with one extra blow.',cd:3,role:'Fast blade. Strikes twice at slower foes.',
+  up:{Bladedancer:{d:'After a kill, acts again once per turn.',f:'dance'},Swordsaint:{d:'+20 critical chance.',f:'saint'}}},
+ Warden:{wep:'lance',rng:[1,1],mov:4,base:[22,6,5,3,9,2],gr:[80,45,40,25,60,20],cloth:'crimson',art:'Shield Wall',artD:'You and neighbours gain +6 Guard and Will until your next turn.',cd:3,role:'Armoured wall. Slow, very hard to hurt.',
+  up:{Bulwark:{d:'Takes 3 less damage from everything.',f:'bulwark'},Vanguard:{d:'+1 movement, +4 damage when attacking first.',f:'vanguard'}}},
+ Reaver:{wep:'axe',rng:[1,1],mov:5,base:[23,8,5,6,4,1],gr:[85,60,35,40,30,15],cloth:'green',art:'Cleave',artD:'Hits the target and every foe beside you.',cd:3,role:'Heavy hitter. Big damage, thin guard.',
+  up:{Warbringer:{d:'Heals for a third of damage dealt.',f:'drain'},Stormbreaker:{d:'+6 damage below half health.',f:'rage'}}},
+ Ranger:{wep:'bow',rng:[2,2],mov:5,base:[18,6,8,7,4,3],gr:[60,50,60,50,25,25],cloth:'olive',art:'Pinning Shot',artD:'The target cannot move on its next turn.',cd:2,role:'Bow at two tiles. Double damage to flyers.',
+  up:{Hawkeye:{d:'Range extends to 3.',f:'far'},Trapper:{d:'Ignores rough ground, +20 avoid in cover.',f:'trap'}}},
+ Emberseer:{wep:'ember',rng:[1,2],mov:4,base:[16,7,6,6,2,7],gr:[50,65,45,45,15,50],cloth:'purple',art:'Firestorm',artD:'Burns the target and the four tiles around it.',cd:3,role:'Fire magic. Ignores Guard, hits Will.',
+  up:{Pyrelord:{d:'Firestorm burns a full 3x3 square.',f:'pyre'},Archivist:{d:'+50% insight from battles, neighbours gain +4 Will.',f:'archive'}}},
+ Mender:{wep:'light',rng:[1,2],mov:5,base:[17,4,6,6,3,8],gr:[50,45,45,45,20,60],cloth:'white',art:'Radiance',artD:'Heals every ally within two tiles.',cd:3,role:'Heals allies. Light stings the Hushed.',
+  up:{Luminary:{d:'Heals restore 6 more.',f:'lumi'},Dawnpriest:{d:'+6 damage against the Hushed.',f:'dawn'}}},
+ Tinker:{wep:'hammer',rng:[1,1],mov:4,base:[20,7,7,4,6,2],gr:[70,50,50,30,45,20],cloth:'teal',art:'Raise Block',artD:'Builds a stone block on an empty tile beside you.',cd:2,role:'Hammer that cracks armour, and builds walls mid-battle.',
+  up:{Architect:{d:'Blocks last longer and can be raised every turn.',f:'arch'},Gunner:{d:'Attacks from 1 or 2 tiles away.',f:'gun'}}},
+ Skyrider:{wep:'lance',rng:[1,1],mov:7,fly:1,base:[18,6,6,8,5,5],gr:[60,45,45,55,30,40],cloth:'navy',art:'Gust',artD:'Shoves a foe two tiles. Off the edge means gone.',cd:3,role:'Flies over anything. Fears bows.',
+  up:{Stormrider:{d:'May move again after attacking.',f:'canto'},Skywarden:{d:'Bows no longer do double damage. +3 Guard.',f:'skyw'}}},
+};
+const FLAGOF=c=>c.adv?CLASSES[c.cls].up[c.adv].f:null;
+const WTIER=[{n:'Iron',m:4},{n:'Steel',m:7,ore:10,lum:0},{n:'Lumensteel',m:10,ore:18,lum:6},{n:'Dawnforged',m:14,ore:28,lum:14}];
+const WNAME={sword:'sword',lance:'lance',axe:'axe',bow:'bow',ember:'ember staff',light:'light staff',hammer:'hammer'};
+const TRAITS={
+ Burly:{d:'Digs 40% faster.',dig:1.4},Curious:{d:'+30% research.',library:1.3},'Green Thumb':{d:'+30% food grown.',garden:1.3},'Steady Hands':{d:'+30% in the infirmary and forge.',infirmary:1.3,forge:1.3},
+ Tireless:{d:'+15% at every kind of work.',all:1.15},Warm:{d:'Bonds grow 50% faster.',bond:1.5},Stubborn:{d:'+3 Guard below half health.',b:'stub'},Swift:{d:'+1 movement in battle.',b:'swift'},
+ 'Keen Eye':{d:'+10 critical chance.',b:'keen'},Lucky:{d:'+12 avoid.',b:'luck'},Grim:{d:'+3 damage when no ally is near.',b:'grim'},Loyal:{d:'+2 damage beside a friend.',b:'loyal'},
+};
+const NAMES={f:['Isolde','Maren','Tamsin','Ysra','Brannoch','Odile','Petra','Wren','Sabeth','Noor','Ilka','Corisande','Thessaly','Junia','Marguerite','Anwen','Zofia','Leocadie','Hespera','Ravenna'],m:['Aldous','Corvin','Bastian','Edric','Tobiah','Osric','Lucan','Fenn','Matthis','Idris','Joran','Cassius','Hale','Emeric','Dunstan','Rurik','Silvan','Anselm','Kester','Bram'],n:['Ash','Quill','Sorrel','Lark','Rook','Tarn','Vesper','Indigo','Marlow','Juniper']};
+const PAST=['was a bell-ringer before the ground fell','kept bees on a shelf no wider than a table','sailed tea between islands that no longer exist','was a schoolteacher with eleven students and one book','grew up in a lighthouse with no sea','carried letters between people who had stopped writing','mended roofs in a town that blew away','played the fiddle at other people’s weddings','was the last apprentice of the last clockmaker','drew maps, and then had to keep redrawing them','cooked for forty on a ship built for ten','guarded a gate long after the wall was gone','dug wells until there was no down','was a judge, briefly and badly','collected songs from dying villages','counted birds for a king who loved birds'];
+const PRON={f:['she','her','her'],m:['he','him','his'],n:['they','them','their']};
+// ---- rooms
+const ROOMS={
+ heart:{n:'Ember Heart',d:'The last ember of the sun. It holds the island up and powers every room.',cost:{},up:[{lumen:8,ore:8},{lumen:18,ore:20}],slots:1,job:'Tend',eff:l=>`${[6,9,13][l-1]} power. +1 while tended.`},
+ quarters:{n:'Quarters',d:'Bunks and a shared lantern.',cost:{stone:10},up:[{stone:18,ore:4},{stone:30,ore:10}],slots:0,eff:l=>`Beds for ${[3,4,6][l-1]}.`},
+ garden:{n:'Glow Garden',d:'Vegetables that think the lamps are summer.',cost:{stone:12},up:[{stone:20,lumen:4},{stone:34,lumen:9}],slots:2,power:1,job:'Grow',eff:l=>`${[3,4.6,6.5][l-1]} food a day per gardener.`},
+ library:{n:'Library',d:'Every book that anyone thought to save.',cost:{stone:14},up:[{stone:24,ore:6},{stone:40,ore:14}],slots:2,power:1,job:'Study',eff:l=>`${[5,7.5,11][l-1]} insight a day per scholar.`},
+ hearth:{n:'Hearth Hall',d:'Soup, songs and arguments. Bonds grow here in the evenings.',cost:{stone:14,ore:2},up:[{stone:24,ore:6},{stone:40,ore:12}],slots:0,power:1,tech:'masonry',eff:l=>`Bonds grow ${l*50}% faster. +${l*2} health in battle for all.`},
+ infirmary:{n:'Infirmary',d:'Clean sheets, sharp needles.',cost:{stone:14,ore:3},up:[{stone:24,lumen:5},{stone:38,lumen:10}],slots:1,power:1,tech:'herblore',job:'Mend',eff:l=>`Heals ${[5,8,12][l-1]} a day, double with a healer. ${l} field medicine per battle.`},
+ star:{n:'Star Room',d:'A brass telescope pointed at whatever comes next.',cost:{stone:12,ore:6},up:[{stone:20,lumen:6},{stone:32,lumen:12}],slots:1,power:1,tech:'windlore',job:'Watch',eff:l=>`Reveals the chart ${l+1} jumps ahead. +${l*4} hit in battle.`},
+ forge:{n:'Forge',d:'Where ore becomes an argument.',cost:{stone:16,ore:6},up:[{stone:26,ore:12},{stone:40,ore:20}],slots:1,power:1,tech:'smithing',job:'Smith',eff:l=>`Upgrades weapons. ${l*15}% cheaper with a smith.`},
+ drill:{n:'Drill',d:'Chews rock day and night so you don’t have to.',cost:{stone:16,ore:5},up:[{stone:26,ore:10},{stone:42,ore:18}],slots:1,power:1,tech:'drillcraft',job:'Run',eff:l=>`${[3,5,8][l-1]} stone and ${[1.5,2.6,4][l-1]} ore a day while run.`},
+ barracks:{n:'Drill Yard',d:'A straw man who has forgiven everyone.',cost:{stone:18,ore:6},up:[{stone:28,ore:12},{stone:42,ore:20}],slots:2,power:1,tech:'discipline',job:'Train',eff:l=>`${[14,22,32][l-1]} experience a day for each trainee.`},
+ ballista:{n:'Ballista',d:'Fires from the keep into battles below.',cost:{stone:18,ore:10},up:[{stone:28,ore:18},{stone:40,ore:28}],slots:1,power:1,tech:'ballistics',job:'Crew',eff:l=>`${l} shot${l>1?'s':''} per battle for ${8+l*4} damage. +4 when crewed.`},
+ still:{n:'Lumen Still',d:'Drips light into jars.',cost:{stone:16,ore:8},up:[{stone:28,ore:14},{stone:40,ore:22}],slots:1,power:1,tech:'stills',job:'Run',eff:l=>`${[1.6,2.6,4][l-1]} lumen a day while run.`},
+ engine:{n:'Wind Engine',d:'Persuades the island to move with purpose.',cost:{stone:20,ore:12},up:[{stone:30,ore:18},{stone:44,ore:28}],slots:1,power:1,tech:'windengine',job:'Steer',eff:l=>`Jumps cost ${l} less lumen, and the Hush gains ${l*12}% slower.`},
+ ward:{n:'Ward Loom',d:'Weaves a skin of light around your people.',cost:{stone:20,ore:10,lumen:8},up:[{stone:32,lumen:16},{stone:44,lumen:26}],slots:1,power:1,tech:'wards',job:'Weave',eff:l=>`Everyone starts battle with a ${3+l*3} point barrier.`},
+};
+const ROOMORD=['quarters','garden','library','hearth','infirmary','star','forge','drill','barracks','ballista','still','engine','ward'];
+// ---- research
+const AGES=[{n:'Age of Embers',s:'Camp',d:'A handful of people, a hole in the ground, and one warm light.'},{n:'Age of Sails',s:'Village',d:'Roofs instead of canvas. Somebody has planted flowers.'},{n:'Age of Lumen',s:'Stronghold',d:'Stone towers. From far away, people have begun to steer toward you.'},{n:'Age of Dawn',s:'Citadel',d:'A white city on a flying rock. The oldest books said this was possible, and nobody believed them.'}];
+const TECHS=[
+ {id:'masonry',a:0,c:14,n:'Honest Masonry',d:'Unlocks the Hearth Hall. Digging is 25% faster.',q:'“A wall is a promise made of stone.”',i:'hearth'},
+ {id:'herblore',a:0,c:16,n:'Herblore',d:'Unlocks the Infirmary.',q:'“Most plants are trying to kill you. A few are trying to apologise.”',i:'infirmary'},
+ {id:'windlore',a:0,c:16,n:'Windlore',d:'Unlocks the Star Room.',q:'“The wind has been everywhere. Ask it.”',i:'star'},
+ {id:'smithing',a:0,c:20,n:'Smithing',d:'Unlocks the Forge and Steel weapons.',q:'“Hit it until it agrees.”',i:'forge'},
+ {id:'commons',a:0,c:16,n:'Common Tongue',d:'Traders give 25% better prices. Bonds grow 25% faster.',q:'“We found eleven words for home and used them all.”',i:'bond'},
+ {id:'drillcraft',a:0,c:22,n:'Drillcraft',d:'Unlocks the Drill.',q:'“Down is just forward, if you’re stubborn.”',i:'drill'},
+ {id:'storeys',a:1,c:36,r:['masonry'],n:'Second Storeys',d:'Rooms can be raised to level 2.',q:'“Then someone asked what was above the ceiling.”',i:'stone'},
+ {id:'discipline',a:1,c:36,r:['herblore'],n:'Drill & Discipline',d:'Unlocks the Drill Yard.',q:'“Again.”',i:'barracks'},
+ {id:'ballistics',a:1,c:40,r:['smithing'],n:'Ballistics',d:'Unlocks the Ballista.',q:'“It is difficult to argue with a six-foot arrow.”',i:'ballista'},
+ {id:'windengine',a:1,c:46,r:['windlore'],n:'Wind Engines',d:'Unlocks the Wind Engine.',q:'“We stopped drifting. We started leaving.”',i:'engine'},
+ {id:'stills',a:1,c:40,r:['drillcraft'],n:'Distillation',d:'Unlocks the Lumen Still.',q:'“You can bottle light. It hums.”',i:'still'},
+ {id:'council',a:1,c:44,r:['commons'],n:'War Council',d:'Field 6 fighters in battle instead of 5.',q:'“Everyone was invited. That was the trick of it.”',i:'war'},
+ {id:'greatworks',a:2,c:78,r:['storeys'],n:'Great Works',d:'Rooms can be raised to level 3.',q:'“Build it for people you will never meet.”',i:'stone'},
+ {id:'lumensteel',a:2,c:88,r:['ballistics'],n:'Lumensteel',d:'Unlocks Lumensteel weapons.',q:'“The blade was cold, and the dark was afraid of it.”',i:'forge'},
+ {id:'wards',a:2,c:72,r:['stills'],n:'Wardweaving',d:'Unlocks the Ward Loom.',q:'“Thread, light, patience.”',i:'ward'},
+ {id:'deeproots',a:2,c:66,r:['drillcraft'],n:'Deep Roots',d:'Grafts add an extra layer of rock. Digging is 50% faster.',q:'“The island drank the smaller island and was larger.”',i:'dig'},
+ {id:'radiant',a:2,c:84,r:['discipline'],n:'Radiant Medicine',d:'Field medicine heals fully. The first ally to fall in each battle is always saved.',q:'“Not today, said the surgeon, to no one we could see.”',i:'infirmary'},
+ {id:'charts',a:2,c:62,r:['windengine'],n:'Star Charts',d:'The Hush gains on you 20% slower.',q:'“Every star is a place someone once steered by.”',i:'star'},
+ {id:'dawnforge',a:3,c:140,r:['lumensteel'],n:'Dawnforging',d:'Unlocks Dawnforged weapons.',q:'“We hammered the morning flat and gave it an edge.”',i:'forge'},
+ {id:'sunlens',a:3,c:120,r:['wards'],n:'Sun Lens',d:'Ballista damage +50%. Barriers +4.',q:'“One ember, one lens, one long line of light.”',i:'ballista'},
+ {id:'ancestry',a:3,c:110,r:['radiant'],n:'Living Memory',d:'All experience gained +30%.',q:'“Say their names while you practise.”',i:'bond'},
+ {id:'everbloom',a:3,c:100,r:['greatworks'],n:'Everbloom',d:'Gardens grow 50% more. Food is never a worry again.',q:'“The first tree in a hundred years. Nobody spoke.”',i:'garden'},
+ {id:'overburn',a:3,c:120,r:['charts'],n:'Overburn',d:'The Ember Heart gives 4 more power.',q:'“It had been waiting for us to ask.”',i:'heart'},
+ {id:'dawn',a:3,c:190,r:['greatworks'],n:'The Dawn Engine',d:'Everyone deals 4 more damage to the Hushed.',q:'“Then let there be.”',i:'sun'},
+];
+const TECH=Object.fromEntries(TECHS.map(t=>[t.id,t]));
+// ---- the Hushed: base, growth per threat level
+const FOES={
+ husk:{n:'Husk',wep:'sword',rng:[1,1],mov:4,b:[16,5,5,4,3,1],g:[1.55,.62,.5,.45,.42,.25],look:{cls:'Duelist',cape:'purple'},d:'What is left when the Hush takes a swordsman.'},
+ pike:{n:'Hollow Pike',wep:'lance',rng:[1,1],mov:4,b:[17,5,5,4,4,1],g:[1.6,.62,.5,.42,.5,.25],look:{cls:'Skyless',weapon:'lance',cape:'purple',horns:1},d:'Stands very still until it doesn’t.'},
+ brute:{n:'Gloombrute',wep:'axe',rng:[1,1],mov:4,b:[22,8,2,2,3,0],g:[2.1,.85,.4,.32,.4,.15],look:{cls:'Reaver',weapon:'axe',bulk:1.3,hood:'crimson',horns:1},d:'Hits like a falling house. Misses like one too.'},
+ archer:{n:'Whisper Archer',wep:'bow',rng:[2,2],mov:4,b:[14,5,6,5,2,2],g:[1.35,.62,.55,.45,.3,.3],look:{cls:'Ranger',weapon:'bow',hood:'olive'},d:'You hear the arrow after it lands.'},
+ wisp:{n:'Hush Cantor',wep:'void',rng:[1,2],mov:4,b:[13,5,5,5,1,5],g:[1.25,.68,.5,.45,.2,.55],look:{cls:'Emberseer',weapon:'staff',cloth:'purple',cape:'void'},d:'Sings without sound. Its magic ignores Guard.'},
+ hound:{n:'Gloomhound',wep:'fang',rng:[1,1],mov:6,b:[14,5,5,8,2,1],g:[1.35,.6,.5,.62,.3,.2],look:{rig:'hound'},d:'Fast, and never alone.'},
+ moth:{n:'Pall Moth',wep:'fang',rng:[1,1],mov:6,fly:1,b:[14,5,6,7,2,4],g:[1.35,.6,.5,.55,.28,.45],look:{rig:'moth'},d:'Flies over gaps. Arrows ruin it.'},
+ knight:{n:'Hollow Knight-Errant',wep:'lance',rng:[1,1],mov:3,arm:1,b:[20,7,4,1,8,0],g:[1.8,.72,.45,.25,.72,.12],look:{cls:'Warden',weapon:'lance',metal:'black',cape:'purple',helm:0},d:'Armour with nobody in it. Try magic, or a hammer.'},
+ raider:{n:'Sky Raider',wep:'axe',rng:[1,1],mov:5,human:1,b:[18,6,5,5,3,1],g:[1.6,.68,.5,.48,.38,.2],look:{cls:'Reaver',hum:1,skin:'skin2',hair:'hairblk',style:7,cloth:'red',beard:1,scarf:'black'},d:'Not hollow. Just hungry.'},
+ cutter:{n:'Raider Bow',wep:'bow',rng:[2,2],mov:5,human:1,b:[15,5,6,6,3,1],g:[1.4,.62,.55,.5,.3,.2],look:{cls:'Ranger',hum:1,skin:'skin3',hair:'hairred',style:3,cloth:'red',scarf:'black'},d:'Steals first, aims second.'},
+};
+const BOSSES=[
+ {id:'b0',n:'The Shepherd of Husks',t:'Gate of the Verdant Shelf',wep:'lance',rng:[1,1],mov:4,b:[38,9,8,6,6,4],look:{cls:'Warden',weapon:'lance',metal:'black',cape:'crimson',horns:1},line:'“Stop walking. Everyone stops, in the end. It is not so bad.”',win:'The Shepherd folds up like an empty coat. Behind it, the gate has no lock at all.'},
+ {id:'b1',n:'Autumn’s Executioner',t:'Gate of Amberfall',wep:'axe',rng:[1,1],mov:4,b:[52,15,9,8,9,5],look:{cls:'Reaver',weapon:'axe',bulk:1.35,hood:'red',horns:1,cape:'red'},line:'“Every leaf thought it was the exception.”',win:'It drops the axe and looks at its hands, as if it had just remembered having them.'},
+ {id:'b2',n:'The Choir Beneath',t:'Gate of Frostmere',wep:'void',rng:[1,2],mov:4,b:[58,18,13,11,8,14],look:{cls:'Emberseer',weapon:'staff',cloth:'navy',cape:'frost',crown:1},line:'“We were a cathedral. Listen. We still are.”',win:'For one breath you hear it properly, four hundred voices in tune. Then the ice lets them go.'},
+ {id:'b3',n:'The Cinder King',t:'Gate of the Cinder Straits',wep:'sword',rng:[1,1],mov:5,b:[70,21,17,15,14,10],look:{cls:'Duelist',weapon:'sword',cloth:'red',cape:'ember',crown:1,hood:'black',bulk:1.2},line:'“I burned my kingdom to keep it warm. You would have done the same.”',win:'His crown is still hot when it hits the ground. Nobody picks it up.'},
+ {id:'b4',n:'The Hush',t:'The place where the sun was',wep:'void',rng:[1,2],mov:4,b:[92,25,20,17,16,16],look:{cls:'Emberseer',weapon:'staff',cloth:'void',cape:'voidlit',crown:1,horns:1},line:'“You are very loud,” it says, almost kindly. “Aren’t you tired?”',win:''},
+];
+const REGFOES=[['husk','husk','pike','hound','archer','raider','cutter'],['husk','pike','brute','hound','archer','raider','cutter','wisp'],['pike','wisp','moth','archer','knight','hound','brute'],['brute','knight','wisp','moth','husk','archer','hound'],['knight','wisp','brute','moth','pike','archer','husk']];
+const TRI={sword:'axe',axe:'lance',lance:'sword',hammer:'lance'}; // key beats value
+const TILES={
+ g:{n:'Meadow',c:1},p:{n:'Path',c:1},f:{n:'Thicket',c:2,av:20,df:1},r:{n:'Rubble',c:2,av:10,df:0},h:{n:'High ground',c:2,av:10,df:1,at:2},w:{n:'Ruined wall',c:99},v:{n:'Open sky',c:99},s:{n:'Old shrine',c:1,av:10,df:1,heal:5},b:{n:'Raised block',c:99},x:{n:'Embers',c:1,burn:3},
+};
+// ---- bond scenes: A and B are the two names
+const BONDTALK={C:[
+ [['A','You snore.'],['B','I do not.'],['A','You snore in rhythm. I’ve started falling asleep to it.'],['B','…That is the worst compliment I have ever had.']],
+ [['A','What did you do, before all this?'],['B','I was bad at a great many things.'],['A','And now?'],['B','Now I’m bad at them on a flying rock.']],
+ [['A','You saved me a bowl.'],['B','You always come in last.'],['A','Nobody’s ever noticed that before.'],['B','It’s soup. Don’t cry in it.']],
+ [['A','I counted the stars last night. There are fewer.'],['B','Then we’ll count them again tomorrow, in case you’re wrong.'],['A','And if I’m not?'],['B','Then two of us will know. That’s better than one.']],
+ [['A','Your stance is wrong.'],['B','My stance is alive.'],['A','Hm. Fair. Show me the wrong way, then.']],
+ [['A','Do you ever look over the edge?'],['B','Once.'],['A','What did you see?'],['B','Laundry. Someone’s whole washing line, just falling. I think about it a lot.']],
+ [['A','I made you this. It’s a cup.'],['B','It has a hole in it.'],['A','I said it was a cup. I didn’t say it was a good one.']],
+],B:[
+ [['A','When the Hush was close, I heard my mother calling me in for supper.'],['B','What did you do?'],['A','I nearly went.'],['B','Next time, tell me. I’ll call louder.']],
+ [['A','If I fall out there, give my things to somebody who’ll use them.'],['B','You have a spoon and half a book.'],['A','It’s a good spoon.'],['B','You’re not falling. I refuse to finish that book alone.']],
+ [['B','You stood in front of me today.'],['A','There was a lot of arrow and not much of you.'],['B','Don’t do it again.'],['A','I’m absolutely going to do it again.']],
+ [['A','I wrote home. There’s no home. I wrote anyway.'],['B','What did you say?'],['A','That the food is fine and I have a friend.']],
+ [['B','Teach me that thing you do, before a fight. Where you go quiet.'],['A','It’s not a trick. I’m just listing everyone’s names.'],['B','Am I on it?'],['A','You’re early on it.']],
+ [['A','What’s the first thing you’ll do, when the sun comes up?'],['B','Squint.'],['A','And then?'],['B','Find you, and complain about it.']],
+],A:[
+ [['A','I used to think the end of the world would be louder.'],['B','And what do you think now?'],['A','That it isn’t the end. That I’d like to be old. That I’d like you to be there, being annoying about it.'],['B','I have been practising.']],
+ [['B','You came back for me. Everyone said not to.'],['A','Everyone was wrong.'],['B','You could have died.'],['A','I know. I did the sum. It came out the same every time.']],
+ [['A','I had a door once. Red. I used to dream about it.'],['B','Used to?'],['A','Last night I dreamed about this place. The ladder, the noise, that awful cup.'],['B','I still have the cup.']],
+ [['A','Whatever’s past the last gate, I’m not frightened of it.'],['B','Liar.'],['A','I’m terrified. But I’m not alone, and it is, and I think that’s going to matter.']],
+ [['B','Here. It’s the other half of the book.'],['A','Where did you…'],['B','I wrote it. I didn’t know how it ended, so I put us in.']],
+]};
+// ---- events on the chart. c = a random crew member
+const EVENTS=[
+ {id:'bell',t:'The Bell in the Fog',i:'bell',x:c=>`A buoy drifts past with a bronze bell on it, ringing by itself. ${c.name} swears it is ringing in a pattern.`,o:[
+  {t:'Study the pattern',f:(G,c)=>{give({insight:14});addXp(c,20);return`It is a weather report, two hundred years old. ${c.name} translates all of it. +14 insight.`}},
+  {t:'Melt it down',f:()=>{give({ore:9});return'It rings once more as it goes in the fire. +9 ore. Nobody hums that evening.'}}]},
+ {id:'stow',t:'Stowaway',i:'person',x:()=>'Someone has been living behind the turnips. They are thin, polite, and holding one of your spoons as if it might be needed as a weapon.',o:[
+  {t:'Offer them a bunk',need:G=>G.crew.length<beds(),no:'You have no spare bed.',f:()=>{const n=newCrew(null,avgLv()-1);G.crew.push(n);return`${n.name} ${n.past}. ${cap(PRON[n.g][0])} give${n.g==='n'?'':'s'} back the spoon. A ${n.cls} joins the keep.`}},
+  {t:'Feed them and set them down safely',f:()=>{give({food:-4});allMorale(6);return'You leave them on a green island with a packed lunch. The crew is quietly proud of you. Everyone’s bonds grow.'}}]},
+ {id:'whale',t:'Something Enormous',i:'cloud',x:()=>'A shape the size of a town swims beneath the clouds. It has an eye like a lake, and it is looking at you with what might be interest.',o:[
+  {t:'Keep the lamps lit and wait',f:()=>{G.hush-=.8;return'It swims alongside for a night, and its wake pushes you far ahead of the Hush.'}},
+  {t:'Collect what falls from its back',f:(G,c)=>{give({stone:14,lumen:4});c.hp=Math.max(1,c.hp-6);return`Barnacles the size of carts, and crystals between them. +14 stone, +4 lumen. ${c.name} is bruised but thrilled.`}}]},
+ {id:'cook',t:'The Last Restaurant',i:'food',x:()=>'A tiny island with one table, one lamp and one very old cook. “Sit,” she says. “I have been keeping it warm for forty years.”',o:[
+  {t:'Everybody sit',f:()=>{allMorale(12);healAll(8);return'Nobody can agree afterwards what they ate, only that they were happy. Bonds grow and everyone feels better.'}},
+  {t:'Ask for the recipes',f:()=>{give({food:16,insight:6});return'She writes them on your sleeve. +16 food, +6 insight.'}}]},
+ {id:'duel',t:'A Matter of Honour',i:'war',x:c=>`A lone swordswoman stands on a rock barely larger than her boots. “Your best against me,” she calls. “I have been so bored.”`,o:[
+  {t:'Accept the duel',f:G=>{const b=[...G.crew].sort((a,b)=>b.lv-a.lv)[0];if(b.st.spd+b.st.skl+Math.random()*14>17+G.region*5){addXp(b,70);return`${b.name} wins by a breath. She laughs, bows, and teaches the trick of it. +70 experience.`}b.hp=Math.max(1,b.hp-10);addXp(b,35);return`${b.name} loses, badly, and learns a great deal on the way down. +35 experience, −10 health.`}},
+  {t:'Decline, and share a meal instead',f:()=>{give({food:-3,ore:7});return'She talks for six hours and leaves you a spare breastplate. −3 food, +7 ore.'}}]},
+ {id:'lib',t:'Falling Library',i:'library',x:()=>'Books are raining past the window. Someone above you is losing a library, slowly, a shelf at a time.',o:[
+  {t:'Everyone grab a net',f:()=>{give({insight:18});return'You save sixty-one. Eleven are the same cookbook. +18 insight.'}},
+  {t:'Climb up and help them',f:(G,c)=>{give({lumen:-2,insight:9});G.crew.length>1&&allMorale(8);return'You brace their floor with your own beams. They cannot pay you, so they read to you. −2 lumen, +9 insight, and bonds grow.'}}]},
+ {id:'ghost',t:'The Empty Ship',i:'engine',x:()=>'A sky-ship hangs perfectly still. Its table is set for dinner, and the soup is hot.',o:[
+  {t:'Take the engine and go',f:()=>{give({ore:12,lumen:3});G.hush+=.5;return'+12 ore, +3 lumen. The delay costs you, and the soup is still steaming when you leave.'}},
+  {t:'Eat the soup',f:(G,c)=>{if(Math.random()<.6){healAll(12);return'It is excellent soup. Everyone feels better. You wash the bowls, to be polite.'}c.hp=Math.max(1,c.hp-8);return`${c.name} has a very strange night and will not discuss it. −8 health.`}},
+  {t:'Leave it be',f:()=>'Some doors are open because someone means to come back.'}]},
+ {id:'kids',t:'Paper Birds',i:'bird',x:()=>'Hundreds of folded paper birds drift by, each with a child’s handwriting inside. They are questions, mostly. “Is it dark where you are?”',o:[
+  {t:'Answer as many as you can',f:()=>{allMorale(10);return'You write until the ink runs out. “No,” you tell them. “Not here.” Bonds grow.'}},
+  {t:'Follow them to their source',f:()=>{give({lumen:5});G.hush+=.4;return'A school on a rock, forty children, one tired teacher and a crate of lumen they insist you take. +5 lumen.'}}]},
+ {id:'storm',t:'Lightning Orchard',i:'storm',x:()=>'Trees of glass stand on a black island, and lightning walks between them picking fruit.',o:[
+  {t:'Send someone in with a jar',f:(G,c)=>{if(Math.random()<.35+c.st.spd*.035){give({lumen:9});addXp(c,25);return`${c.name} comes back smoking slightly and grinning. +9 lumen.`}c.hp=Math.max(1,c.hp-12);give({lumen:4});return`${c.name} is thrown clear across the orchard. +4 lumen, −12 health.`}},
+  {t:'Watch from a distance',f:()=>{give({insight:9});return'You learn a great deal about lightning, chiefly that it is choosy. +9 insight.'}}]},
+ {id:'map',t:'The Mapmaker’s Debt',i:'star',x:()=>'A mapmaker’s balloon is caught in your chimney. “I can pay,” she says, “but only in directions.”',o:[
+  {t:'Free the balloon',f:()=>{G.reveal=(G.reveal||0)+3;return'She marks your chart in green ink. You can see three jumps further in this region.'}},
+  {t:'Ask her for a shortcut',f:()=>{G.hush-=.6;return'“There’s always one,” she sighs. The Hush falls behind.'}}]},
+ {id:'seed',t:'A Seed the Size of a Door',i:'garden',x:()=>'It lands in your courtyard with a thump and begins, faintly, to purr.',o:[
+  {t:'Plant it',f:()=>{give({food:22});return'By morning it has fruited, and then politely died. +22 food.'}},
+  {t:'Crack it open',f:()=>{give({lumen:4,stone:8});return'The shell is harder than rock, and the middle glows. +4 lumen, +8 stone.'}}]},
+ {id:'mirror',t:'The Other Keep',i:'heart',x:c=>`Another island passes at dusk. It is yours. ${c.name} is on the wall over there too, older, waving.`,o:[
+  {t:'Wave back',f:(G,c)=>{addXp(c,45);return`The older ${c.name} shouts something. Yours will not say what, but trains until midnight. +45 experience.`}},
+  {t:'Signal with lamps',f:()=>{give({insight:16});return'They answer in your own code, with research you have not done yet. +16 insight.'}}]},
+ {id:'toll',t:'Raiders at the Rope',i:'war',x:()=>'Three patched ships throw lines over your wall. “It’s a toll,” explains their captain, who has clearly just thought of the word.',o:[
+  {t:'Pay them in ore and food',need:G=>G.res.ore>=6&&G.res.food>=6,no:'You need 6 ore and 6 food.',f:()=>{give({ore:-6,food:-6});return'They are so surprised that they give you a receipt.'}},
+  {t:'Refuse',fight:'raid',f:()=>'The captain sighs and draws an axe.'}]},
+ {id:'well',t:'The Wishing Well',i:'lumen',x:()=>'A well floats by with no ground around it. Far down inside, something glitters.',o:[
+  {t:'Throw in 3 lumen',need:G=>G.res.lumen>=3,no:'You need 3 lumen.',f:G=>{give({lumen:-3});const k=Math.random();if(k<.5){give({insight:26});return'The well tells you a secret. +26 insight.'}healAll(99);return'Warm light pours up over the rim. Everyone is fully healed.'}},
+  {t:'Climb down and take the coins',f:(G,c)=>{give({ore:14});c.hp=Math.max(1,c.hp-5);return`+14 ore. ${c.name} reports that the well said “rude”.`}}]},
+ {id:'song',t:'A Song Nobody Taught You',i:'bond',x:()=>'At dusk the whole crew realises that they are humming the same tune, and that none of them know it.',o:[
+  {t:'Sing it properly',f:()=>{allMorale(14);return'It has a verse for each of you. Bonds grow deeply.'}},
+  {t:'Write it down',f:()=>{give({insight:12});return'Written out, it is a proof of something. +12 insight.'}}]},
+];
+const RELICS=['a brass orrery with one planet too many','a child’s wooden sword, worn smooth','a clock that runs only when nobody is watching','a map of a river, labelled “home”','a jar of blue sand that is always warm','a crown made for a very small head','letters tied in red thread, never sent','a key the size of an arm','a painted sun, with a face, laughing'];
+const TIPS={
+ dig:['Dig','Tap Dig, then drag across rock to mark it. Anyone without a post will go and dig it out.'],
+ build:['Build','Rooms are three blocks wide and two tall. Pick one and tap a dug-out space. If the rock is still there, your crew will clear it first.'],
+ power:['Power','Every room draws power from the Ember Heart. Tap a room to move power around, as you would aboard a ship under fire.'],
+ chart:['The chart','Each jump costs lumen and a day. The dark edge is the Hush. If it catches you, it will raid the keep.'],
+ battle:['Battle','Tap a fighter, then a blue tile to move or a red foe to attack. You will see the odds before you commit.'],
+ tri:['Weapons','Sword beats axe, axe beats lance, lance beats sword. Arrows shred anything with wings.'],
+ bond:['Bonds','Fighters who end turns close together grow closer. Bonded pairs hit harder and dodge better near each other.'],
+};
