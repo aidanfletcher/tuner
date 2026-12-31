@@ -17,8 +17,21 @@ const CLASSES={
   up:{Luminary:{d:'Heals restore 6 more.',f:'lumi'},Dawnpriest:{d:'+6 damage against the Hushed.',f:'dawn'}}},
  Tinker:{wep:'hammer',rng:[1,1],mov:4,base:[20,7,7,4,6,2],gr:[70,50,50,30,45,20],cloth:'teal',art:'Raise Block',artD:'Builds a stone block on an empty tile beside you.',cd:2,role:'Hammer that cracks armour, and builds walls mid-battle.',
   up:{Architect:{d:'Blocks last longer and can be raised every turn.',f:'arch'},Gunner:{d:'Attacks from 1 or 2 tiles away.',f:'gun'}}},
- Skyrider:{wep:'lance',rng:[1,1],mov:7,fly:1,base:[18,6,6,8,5,5],gr:[60,45,45,55,30,40],cloth:'navy',art:'Gust',artD:'Shoves a foe two tiles. Off the edge means gone.',cd:3,role:'Flies over anything. Fears bows.',
+ Lancer:{wep:'lance',rng:[1,1],mov:7,mount:'horse',base:[20,6,6,7,5,2],gr:[65,50,50,50,35,20],cloth:'crimson',art:'Charge',artD:'Strikes with +2 damage for every tile ridden this turn, up to +8.',cd:3,role:'Rides further than anyone on open ground. Woods and rubble stop the horse.',
+  up:{Cataphract:{d:'+4 Guard, and lances no longer do extra damage.',f:'barded'},Hussar:{d:'Every attack gains +1 damage for each tile ridden this turn, up to +4.',f:'hussar'}}},
+ Wildrider:{wep:'bow',rng:[2,2],mov:6,mount:'stag',base:[18,5,7,8,4,4],gr:[55,45,55,55,25,35],cloth:'olive',art:'Fleet Shot',artD:'Shoots, then rides on up to three tiles.',cd:3,role:'Bow from the back of a great stag. At home in woods and rubble.',
+  up:{'Wild Hunt':{d:'+5 damage against foes who are already wounded.',f:'hunt'},Greenwarden:{d:'Heals 6 at the start of a turn spent in cover.',f:'grove'}}},
+ Skyrider:{wep:'lance',rng:[1,1],mov:7,fly:1,mount:'gryphon',base:[18,6,6,8,5,5],gr:[60,45,45,55,30,40],cloth:'navy',art:'Gust',artD:'Shoves a foe two tiles. Off the edge means gone.',cd:3,role:'Gryphon rider. Fast, light, and flies over anything. Fears bows.',
   up:{Stormrider:{d:'May move again after attacking.',f:'canto'},Skywarden:{d:'Bows no longer do double damage. +3 Guard.',f:'skyw'}}},
+ Drakerider:{wep:'axe',rng:[1,1],mov:6,fly:1,mount:'dragon',from:1,base:[25,8,5,4,7,1],gr:[85,62,40,28,50,12],cloth:'purple',art:'Dragonfire',artD:'Breathes fire along a line of three tiles. Checked by Will, not Guard.',cd:4,role:'Dragon rider. Flies, hits hard and shrugs off blades. Fears bows and magic.',
+  up:{Wyrmlord:{d:'Dragonfire reaches five tiles and is ready a turn sooner.',f:'wyrm'},Dreadwing:{d:'Foes beside the dragon have −20 to hit.',f:'dread'}}},
+};
+// ---- mounts: what each can and cannot do, the Stables level that teaches it, and the price
+const MOUNTS={
+ horse:{n:'Horse',cls:'Lancer',l:1,cost:{food:10,ore:6},d:'Seven tiles on open ground, the furthest of anyone on foot or hoof.',good:'Fastest over meadow and path.',bad:'Cannot enter thickets or rubble. High ground costs 3. Lances strike riders with double might.'},
+ stag:{n:'Great stag',cls:'Wildrider',l:1,cost:{food:12,ore:4},d:'Walks through a forest as if it had been invited.',good:'Thickets, rubble and high ground cost only 1, and cover gives 10 more avoid.',bad:'Lances strike riders with double might.'},
+ gryphon:{n:'Gryphon',cls:'Skyrider',l:1,cost:{food:14,ore:6,lumen:4},d:'Half eagle, half lion, entirely sure of itself.',good:'Flies over woods, rubble and open sky.',bad:'Arrows do double might. Gets nothing from cover, high ground or shrines.'},
+ dragon:{n:'Dragon',cls:'Drakerider',l:2,cost:{food:24,ore:14,lumen:10},d:'It has agreed to carry you. It has not agreed to anything else.',good:'Flies over anything, with thick scales and fire of its own.',bad:'Arrows do double might, and magic slips past the scales. Gets nothing from cover, high ground or shrines.'},
 };
 const FLAGOF=c=>c.adv?CLASSES[c.cls].up[c.adv].f:null;
 const WTIER=[{n:'Iron',m:4},{n:'Steel',m:7,ore:10,lum:0},{n:'Lumensteel',m:10,ore:18,lum:6},{n:'Dawnforged',m:14,ore:28,lum:14}];
@@ -38,6 +51,7 @@ const ROOMS={
  garden:{n:'Glow Garden',d:'Vegetables that think the lamps are summer.',cost:{stone:12},up:[{stone:20,lumen:4},{stone:34,lumen:9}],slots:2,power:1,job:'grow',eff:l=>`${[3,4.6,6.5][l-1]} food a day per gardener.`},
  library:{n:'Library',d:'Every book that anyone thought to save.',cost:{stone:14},up:[{stone:24,ore:6},{stone:40,ore:14}],slots:2,power:1,job:'study',eff:l=>`${[5,7.5,11][l-1]} insight a day per scholar.`},
  hearth:{n:'Hearth Hall',d:'Soup, songs and arguments. Bonds grow here in the evenings.',cost:{stone:14,ore:2},up:[{stone:24,ore:6},{stone:40,ore:12}],slots:0,power:1,tech:'masonry',eff:l=>`Bonds grow ${l*50}% faster. +${l*2} health in battle for all.`},
+ stable:{n:'Stables',d:'Warm straw, a tall door, and something large breathing in the dark.',cost:{stone:16,ore:3},up:[{stone:24,ore:8,lumen:4},{stone:38,ore:16,lumen:8}],slots:0,power:1,tech:'husbandry',eff:l=>`Trains riders for the ${['horse, stag and gryphon','horse, stag, gryphon and dragon','horse, stag, gryphon and dragon at half price'][l-1]}. Mounted fighters gain +${l*2} health in battle.`},
  infirmary:{n:'Infirmary',d:'Clean sheets, sharp needles.',cost:{stone:14,ore:3},up:[{stone:24,lumen:5},{stone:38,lumen:10}],slots:1,power:1,tech:'herblore',job:'mend',eff:l=>`Heals ${[5,8,12][l-1]} a day, double with a healer. ${l} field medicine per battle.`},
  star:{n:'Star Room',d:'A brass telescope pointed at whatever comes next.',cost:{stone:12,ore:6},up:[{stone:20,lumen:6},{stone:32,lumen:12}],slots:1,power:1,tech:'windlore',job:'watch',eff:l=>`See ${l} hex${l>1?'es':''} further on the chart. +${l*4} hit in battle.`},
  forge:{n:'Forge',d:'Where ore becomes an argument.',cost:{stone:16,ore:6},up:[{stone:26,ore:12},{stone:40,ore:20}],slots:1,power:1,tech:'smithing',job:'craft',eff:l=>`Upgrades weapons. A smith here works at ${[100,160,240][l-1]}% speed.`},
@@ -49,12 +63,13 @@ const ROOMS={
  engine:{n:'Wind Engine',d:'Persuades the island to move with purpose.',cost:{stone:20,ore:12},up:[{stone:30,ore:18},{stone:44,ore:28}],slots:1,power:1,tech:'windengine',job:'run',eff:l=>`${l*25}% of moves cost no lumen, and the Hush gains ${l*12}% slower.`},
  ward:{n:'Ward Loom',d:'Weaves a skin of light around your people.',cost:{stone:20,ore:10,lumen:8},up:[{stone:32,lumen:16},{stone:44,lumen:26}],slots:1,power:1,tech:'wards',job:'watch',eff:l=>`Everyone starts battle with a ${3+l*3} point barrier.`},
 };
-const ROOMORD=['quarters','garden','library','workshop','hearth','infirmary','star','forge','drill','barracks','ballista','still','engine','ward'];
+const ROOMORD=['quarters','garden','library','workshop','hearth','stable','infirmary','star','forge','drill','barracks','ballista','still','engine','ward'];
 // ---- research
 const AGES=[{n:'Age of Embers',s:'Camp',d:'A handful of people, a hole in the ground, and one warm light.'},{n:'Age of Sails',s:'Village',d:'Roofs instead of canvas. Somebody has planted flowers.'},{n:'Age of Lumen',s:'Stronghold',d:'Stone towers. From far away, people have begun to steer toward you.'},{n:'Age of Dawn',s:'Citadel',d:'A white city on a flying rock. The oldest books said this was possible, and nobody believed them.'}];
 const TECHS=[
  {id:'masonry',a:0,c:14,n:'Honest Masonry',d:'Unlocks the Hearth Hall. Digging is 25% faster.',q:'“A wall is a promise made of stone.”',i:'hearth'},
  {id:'herblore',a:0,c:16,n:'Herblore',d:'Unlocks the Infirmary.',q:'“Most plants are trying to kill you. A few are trying to apologise.”',i:'infirmary'},
+ {id:'husbandry',a:0,c:18,n:'Beast-Speech',d:'Unlocks the Stables, where anyone can learn to ride.',q:'“Ask first. Then hold out the apple.”',i:'stable'},
  {id:'windlore',a:0,c:16,n:'Windlore',d:'Unlocks the Star Room.',q:'“The wind has been everywhere. Ask it.”',i:'star'},
  {id:'smithing',a:0,c:20,n:'Smithing',d:'Unlocks the Forge and Steel weapons.',q:'“Hit it until it agrees.”',i:'forge'},
  {id:'commons',a:0,c:16,n:'Common Tongue',d:'Havens give 25% better prices. Bonds grow 25% faster.',q:'“We found eleven words for home and used them all.”',i:'bond'},
@@ -89,6 +104,9 @@ const FOES={
  hound:{n:'Gloomhound',wep:'fang',rng:[1,1],mov:6,b:[14,5,5,8,2,1],g:[1.35,.6,.5,.62,.3,.2],look:{rig:'hound'},d:'Fast, and never alone.'},
  moth:{n:'Pall Moth',wep:'fang',rng:[1,1],mov:6,fly:1,b:[14,5,6,7,2,4],g:[1.35,.6,.5,.55,.28,.45],look:{rig:'moth'},d:'Flies over gaps. Arrows ruin it.'},
  knight:{n:'Hollow Knight-Errant',wep:'lance',rng:[1,1],mov:3,arm:1,b:[20,7,4,1,8,0],g:[1.8,.72,.45,.25,.72,.12],look:{cls:'Warden',weapon:'lance',metal:'black',cape:'purple',helm:0},d:'Armour with nobody in it. Try magic, or a hammer.'},
+ outrider:{n:'Hollow Outrider',wep:'lance',rng:[1,1],mov:6,f:'hussar',b:[18,5,5,5,4,1],g:[1.6,.62,.5,.48,.45,.25],look:{cls:'Lancer',weapon:'lance',mount:'horse',metal:'black',cape:'purple'},d:'Still riding to a battle that ended years ago. The further it gallops, the harder it hits. Trees stop it.'},
+ drake:{n:'Ashen Drake',wep:'axe',rng:[1,1],mov:5,fly:1,b:[23,8,4,3,6,1],g:[1.95,.76,.45,.36,.55,.18],look:{cls:'Drakerider',weapon:'axe',mount:'dragon'},d:'The rider let go of the reins long ago. Keep a bow close.'},
+ rustler:{n:'Sky Rustler',wep:'lance',rng:[1,1],mov:6,human:1,b:[17,5,5,5,3,1],g:[1.5,.62,.5,.5,.36,.2],look:{cls:'Lancer',hum:1,mount:'horse',skin:'skin3',hair:'hairblk',style:3,cloth:'red',beard:1,scarf:'black',seed:3},d:'Somebody’s horse. Not theirs.'},
  raider:{n:'Sky Raider',wep:'axe',rng:[1,1],mov:5,human:1,b:[18,6,5,5,3,1],g:[1.6,.68,.5,.48,.38,.2],look:{cls:'Reaver',hum:1,skin:'skin2',hair:'hairblk',style:7,cloth:'red',beard:1,scarf:'black'},d:'Not hollow. Just hungry.'},
  cutter:{n:'Raider Bow',wep:'bow',rng:[2,2],mov:5,human:1,b:[15,5,6,6,3,1],g:[1.4,.62,.55,.5,.3,.2],look:{cls:'Ranger',hum:1,skin:'skin3',hair:'hairred',style:3,cloth:'red',scarf:'black'},d:'Steals first, aims second.'},
 };
@@ -99,7 +117,7 @@ const BOSSES=[
  {id:'b3',n:'The Cinder King',t:'Gate of the Cinder Straits',wep:'sword',rng:[1,1],mov:5,b:[70,21,17,15,14,10],look:{cls:'Duelist',weapon:'sword',cloth:'red',cape:'ember',crown:1,hood:'black',bulk:1.2},line:'“I burned my kingdom to keep it warm. You would have done the same.”',win:'His crown is still hot when it hits the ground. Nobody picks it up.'},
  {id:'b4',n:'The Hush',t:'The place where the sun was',wep:'void',rng:[1,2],mov:4,b:[92,25,20,17,16,16],look:{cls:'Emberseer',weapon:'staff',cloth:'void',cape:'voidlit',crown:1,horns:1},line:'“You are very loud,” it says, almost kindly. “Aren’t you tired?”',win:''},
 ];
-const REGFOES=[['husk','husk','pike','hound','archer','raider','cutter'],['husk','pike','brute','hound','archer','raider','cutter','wisp'],['pike','wisp','moth','archer','knight','hound','brute'],['brute','knight','wisp','moth','husk','archer','hound'],['knight','wisp','brute','moth','pike','archer','husk']];
+const REGFOES=[['husk','husk','pike','hound','archer','raider','cutter'],['husk','pike','brute','hound','archer','raider','cutter','wisp','rustler','outrider'],['pike','wisp','moth','archer','knight','hound','brute','outrider'],['brute','knight','wisp','moth','husk','archer','hound','outrider','drake'],['knight','wisp','brute','moth','pike','archer','outrider','drake']];
 const TRI={sword:'axe',axe:'lance',lance:'sword',hammer:'lance'}; // key beats value
 const TILES={
  g:{n:'Meadow',c:1},p:{n:'Path',c:1},f:{n:'Thicket',c:2,av:20,df:1},r:{n:'Rubble',c:2,av:10,df:0},h:{n:'High ground',c:2,av:10,df:1,at:2},w:{n:'Ruined wall',c:99},v:{n:'Open sky',c:99},s:{n:'Old shrine',c:1,av:10,df:1,heal:5},b:{n:'Raised block',c:99},x:{n:'Embers',c:1,burn:3},
@@ -183,7 +201,8 @@ const TIPS={
  power:['Power','Every room draws power from the Ember Heart. Tap a room to move power around, as you would aboard a ship under fire.'],
  chart:['The chart','Tap a neighbouring hex to move. Each move costs a lumen and part of a day, and uncovers more of the chart. The dark edge is the Hush. If it catches you, it will raid the keep.'],
  battle:['Battle','Tap a fighter, then a blue tile to move or a red foe to attack. You will see the odds before you commit.'],
- tri:['Weapons','Sword beats axe, axe beats lance, lance beats sword. Arrows shred anything with wings.'],
+ tri:['Weapons','Sword beats axe, axe beats lance, lance beats sword. Arrows shred anything with wings, and lances punish anyone on horseback.'],
+ mount:['Riders','Horses race over open ground but cannot enter thickets or rubble. Stags run through both. Gryphons and dragons fly over everything, and fear arrows. Build the Stables to train more riders.'],
  jobs:['Jobs','Each person takes the open job with their best priority: 1 first, then 2, then 3. A blank means never. Skills grow with practice.'],
  craft:['Crafting','Place materials on the grid. If the pattern makes something, you learn it for good.'],
  bond:['Bonds','Fighters who end turns close together grow closer. Bonded pairs hit harder and dodge better near each other.'],

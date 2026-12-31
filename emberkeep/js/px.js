@@ -8,7 +8,14 @@ function rng(seed){let s=seed>>>0||1;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul
 const hash=(x,y=0,z=0)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(z|0,2147483647)|0;h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const mixHex=(a,b,t)=>{const A=hex(a),B=hex(b);return'#'+[0,1,2].map(i=>Math.round(lerp(A[i],B[i],t)).toString(16).padStart(2,'0')).join('')};
-const cv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w|0);c.height=Math.max(1,h|0);return c};
+// Everything is laid out in world units and painted at DEN pixels per unit.
+const DEN=2;
+const raw=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,w|0);c.height=Math.max(1,h|0);return c};
+const cv=(w,h)=>{const c=raw((w|0)*DEN,(h|0)*DEN),g=c.getContext('2d');g.scale(DEN,DEN);g.imageSmoothingEnabled=false;return c};
+const dr=(g,c,x,y)=>g.drawImage(c,x,y,c.width/DEN,c.height/DEN);                                  // draw at natural size
+const stand=(g,c,x,y,k=1)=>g.drawImage(c,x-c.ax*k,y-c.ay*k,c.width/DEN*k,c.height/DEN*k);          // draw a sprite by its feet
+const snap=v=>Math.round(v*DEN)/DEN;
+function pix(c,f){const g=c.getContext('2d'),w=c.width,h=c.height,im=g.createImageData(w,h),d=im.data;for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k+=4){const C=f((x+.5)/DEN,(y+.5)/DEN,x,y);if(C){d[k]=C[0];d[k+1]=C[1];d[k+2]=C[2];d[k+3]=255}}g.putImageData(im,0,0);return c}
 
 // Ramps run dark to light and drift in hue: cool shadows, warm lights.
 const RAMP={
@@ -53,50 +60,56 @@ const RAMP={
  copper:['#36182a','#64303a','#9c5038','#d0804a','#f0b070','#ffdfa8'],
  cloud:['#8a86b8','#aaa6cc','#cac6de','#e4e0ea','#f6f2f2','#ffffff'],
 };
-const RAMPC={};const RN=Object.keys(RAMP);RN.forEach((k,i)=>{RAMPC[k]={i,c:RAMP[k].map(hex)}});
+const RAMPC={};const RN=Object.keys(RAMP);// f is the same ramp with in-between tones, for smooth forms
+const FINE=13;RN.forEach((k,i)=>{const c=RAMP[k].map(hex);RAMPC[k]={i,c,f:Array.from({length:FINE},(_,j)=>{const q=j/(FINE-1)*5,a=Math.min(4,q|0);return[0,1,2].map(n=>lerp(c[a][n],c[a+1][n],q-a))}),shine:{steel:1,iron:.8,gold:1.1,copper:.7}[k]||0}});
 
 const LX=-.52,LY=-.62,LZ=.59; // light from the upper left
 class Buf{
- constructor(w,h){this.w=w;this.h=h;const n=w*h;this.z=new Float32Array(n).fill(-1e9);this.s=new Float32Array(n);this.m=new Int16Array(n).fill(-1);this.p=new Int16Array(n);this.part=1;this.ox=0;this.oy=0}
+ constructor(w,h,D=DEN){this.D=D;w=Math.ceil(w*D);h=Math.ceil(h*D);this.w=w;this.h=h;const n=w*h;this.z=new Float32Array(n).fill(-1e9);this.s=new Float32Array(n);this.m=new Int16Array(n).fill(-1);this.p=new Int16Array(n);this.part=1;this.ox=0;this.oy=0}
  put(x,y,z,m,s){if(x<0||y<0||x>=this.w||y>=this.h)return;const i=y*this.w+x;if(z<this.z[i])return;this.z[i]=z;this.s[i]=s;this.m[i]=m;this.p[i]=this.part}
  // tapered, lit capsule
- cap(x0,y0,r0,x1,y1,r1,mat,z=0,o={}){
-  x0+=this.ox;x1+=this.ox;y0+=this.oy;y1+=this.oy;if(!o.same)this.part++;
-  const m=RAMPC[mat].i,dx=x1-x0,dy=y1-y0,L=dx*dx+dy*dy||1e-6,R=Math.max(r0,r1)+1,b=o.b||0,fl=o.flat??1,tx=o.tex;
-  for(let y=Math.floor(Math.min(y0,y1)-R);y<=Math.max(y0,y1)+R;y++)for(let x=Math.floor(Math.min(x0,x1)-R);x<=Math.max(x0,x1)+R;x++){
+ cap(x0,y0,r0,x1,y1,r1,mat,z=0,o={}){const D=this.D,ox=this.ox,oy=this.oy;
+  x0=(x0+ox)*D;x1=(x1+ox)*D;y0=(y0+oy)*D;y1=(y1+oy)*D;r0*=D;r1*=D;if(!o.same)this.part++;
+  const m=RAMPC[mat].i,dx=x1-x0,dy=y1-y0,L=dx*dx+dy*dy||1e-6,R=Math.max(r0,r1)+1,b=o.b||0,fl=o.flat??1,tx=o.tex,X1=Math.min(this.w-1,Math.max(x0,x1)+R),Y1=Math.min(this.h-1,Math.max(y0,y1)+R);
+  for(let y=Math.max(0,Math.floor(Math.min(y0,y1)-R));y<=Y1;y++)for(let x=Math.max(0,Math.floor(Math.min(x0,x1)-R));x<=X1;x++){
    const px=x+.5,py=y+.5,t=clamp(((px-x0)*dx+(py-y0)*dy)/L,0,1),r=lerp(r0,r1,t),ex=px-x0-dx*t,ey=py-y0-dy*t,d=ex*ex+ey*ey;
    if(d>r*r)continue;const nx=ex/r,ny=ey/r,nz=Math.sqrt(Math.max(0,1-nx*nx-ny*ny));
-   let s=(nx*LX+ny*LY+nz*LZ)*.68*fl+(fl?.15:.5)+b;if(tx)s+=tx(px-this.ox,py-this.oy,t);this.put(x,y,z+nz*r*.35,m,s)}
+   let s=(nx*LX+ny*LY+nz*LZ)*.68*fl+(fl?.15:.5)+b;if(tx)s+=tx(px/D-ox,py/D-oy,t,nx,ny);this.put(x,y,z+nz*r*.35/D-(o.same&&(t===0||t===1)?.6:0),m,s)}
  }
  ball(x,y,r,mat,z=0,o){this.cap(x,y,r,x,y,r,mat,z,o)}
- ell(cx,cy,rx,ry,mat,z=0,o={}){cx+=this.ox;cy+=this.oy;if(!o.same)this.part++;const m=RAMPC[mat].i,b=o.b||0;
-  for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++){const nx=(x+.5-cx)/rx,ny=(y+.5-cy)/ry,d=nx*nx+ny*ny;if(d>1)continue;const nz=Math.sqrt(1-d);
-   let s=(nx*LX+ny*LY+nz*LZ)*.68+.15+b;if(o.tex)s+=o.tex(x+.5-this.ox,y+.5-this.oy);this.put(x,y,z+nz*2,m,s)}}
+ ell(cx,cy,rx,ry,mat,z=0,o={}){const D=this.D;cx=(cx+this.ox)*D;cy=(cy+this.oy)*D;rx*=D;ry*=D;if(!o.same)this.part++;const m=RAMPC[mat].i,b=o.b||0,a=(o.a||0)*D2R,ca=Math.cos(a),sa=Math.sin(a),R=a?Math.max(rx,ry):0,ex=R||rx,ey=R||ry;
+  for(let y=Math.floor(cy-ey);y<=cy+ey;y++)for(let x=Math.floor(cx-ex);x<=cx+ex;x++){const qx=x+.5-cx,qy=y+.5-cy,ux=(qx*ca+qy*sa)/rx,uy=(qy*ca-qx*sa)/ry,d=ux*ux+uy*uy;if(d>1)continue;const nx=ux*ca-uy*sa,ny=uy*ca+ux*sa,nz=Math.sqrt(1-d);
+   let s=(nx*LX+ny*LY+nz*LZ)*.68+.15+b;if(o.tex)s+=o.tex((x+.5)/D-this.ox,(y+.5)/D-this.oy,ux,uy);this.put(x,y,z+nz*2,m,s)}}
  // flat polygon; shade is a number or f(x,y)
- poly(pts,mat,shade=.5,z=0,o={}){if(!o.same)this.part++;const m=RAMPC[mat].i,f=typeof shade==='function';let y0=1e9,y1=-1e9;for(const p of pts){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
-  for(let y=Math.floor(y0+this.oy);y<=Math.ceil(y1+this.oy);y++){const yy=y+.5-this.oy,xs=[];
+ poly(pts,mat,shade=.5,z=0,o={}){if(!o.same)this.part++;const D=this.D,ox=this.ox,oy=this.oy,m=RAMPC[mat].i,f=typeof shade==='function';let y0=1e9,y1=-1e9;for(const p of pts){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
+  for(let y=Math.floor((y0+oy)*D);y<=Math.ceil((y1+oy)*D);y++){const yy=(y+.5)/D-oy,xs=[];
    for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[1]<=yy)!==(b[1]<=yy))xs.push(a[0]+(yy-a[1])/(b[1]-a[1])*(b[0]-a[0]))}
-   xs.sort((a,b)=>a-b);for(let k=0;k+1<xs.length;k+=2)for(let x=Math.round(xs[k]+this.ox);x<Math.round(xs[k+1]+this.ox);x++)this.put(x,y,z,m,f?shade(x+.5-this.ox,yy):shade)}}
- px(x,y,mat,lvl,z=50){this.put(Math.floor(x+this.ox),Math.floor(y+this.oy),z,RAMPC[mat].i,(lvl+.5)/6)}
- // snap to ramps, add contour shading and a coloured outline
- out(o={}){const{w,h}=this,c=cv(w,h),g=c.getContext('2d'),im=g.createImageData(w,h),d=im.data,ol=o.outline!==false,rim=o.rim?hex(o.rim):null,ao=o.ao??1.6;
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,k=i*4,m=this.m[i];
-   if(m<0){if(!ol)continue;let n=-1;for(const[a,b]of[[0,-1],[-1,0],[1,0],[0,1]]){const X=x+a,Y=y+b;if(X<0||Y<0||X>=w||Y>=h)continue;const q=this.m[Y*w+X];if(q>=0){n=q;if(b===-1)break}}
+   xs.sort((a,b)=>a-b);for(let k=0;k+1<xs.length;k+=2)for(let x=Math.round((xs[k]+ox)*D);x<Math.round((xs[k+1]+ox)*D);x++)this.put(x,y,z,m,f?shade((x+.5)/D-ox,yy):shade)}}
+ // smooth closed shape through the given points
+ blob(pts,mat,shade,z,o){const q=[],n=pts.length;for(let i=0;i<n;i++){const a=pts[(i+n-1)%n],b=pts[i],c=pts[(i+1)%n],d=pts[(i+2)%n];for(let k=0;k<6;k++){const t=k/6,t2=t*t,t3=t2*t;q.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t2+(3*b[j]-a[j]-3*c[j]+d[j])*t3)))}}this.poly(q,mat,shade,z,o)}
+ // hand-placed marks: px fills one world unit, dab an exact little rectangle of at least one pixel
+ px(x,y,mat,lvl,z=50){const D=this.D;x=Math.floor(x+this.ox)*D;y=Math.floor(y+this.oy)*D;for(let j=Math.floor(y);j<Math.floor(y+D);j++)for(let i=Math.floor(x);i<Math.floor(x+D);i++)this.put(i,j,z,RAMPC[mat].i,(lvl+.5)/6)}
+ dab(x,y,w,h,mat,lvl,z=90){const D=this.D,W=Math.max(1,Math.round(w*D)),H=Math.max(1,Math.round(h*D)),X=Math.round((x+this.ox)*D-W/2),Y=Math.round((y+this.oy)*D-H/2);for(let j=0;j<H;j++)for(let i=0;i<W;i++)this.put(X+i,Y+j,z,RAMPC[mat].i,(lvl+.5)/6)}
+ // snap to the fine ramps, polish metal, add contour shading and a coloured outline. o.crop trims the canvas and remembers where the origin was
+ out(o={}){const{w,h}=this;let x0=0,y0=0,x1=w,y1=h;
+  if(o.crop){x0=w;y0=h;x1=0;y1=0;for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++)if(this.m[i]>=0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(w,x1+2);y1=Math.min(h,y1+2);if(x1<=x0){x0=y0=0;x1=y1=1}}
+  const cw=x1-x0,ch=y1-y0,c=raw(cw,ch),g=c.getContext('2d'),im=g.createImageData(cw,ch),d=im.data,ol=o.outline!==false,rim=o.rim?hex(o.rim):null,ao=o.ao??1.6,M=this.m,N4=[-w,-1,1,w];
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=y*w+x,k=((y-y0)*cw+x-x0)*4,m=M[i];
+   if(m<0){if(!ol)continue;let n=-1;if(y+1<h&&M[i+w]>=0)n=M[i+w];else if(y>0&&M[i-w]>=0)n=M[i-w];else if(x>0&&M[i-1]>=0)n=M[i-1];else if(x+1<w&&M[i+1]>=0)n=M[i+1];
     if(n>=0){const c0=o.line?hex(o.line):RAMPC[RN[n]].c[0];d[k]=c0[0]*.62;d[k+1]=c0[1]*.62;d[k+2]=c0[2]*.7;d[k+3]=255}continue}
-   const R=RAMPC[RN[m]].c;let l=Math.floor(clamp(this.s[i],0,.999)*6);
-   if(ao<90){let edge=0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Y=y+b;if(X<0||Y<0||X>=w||Y>=h)continue;const j=Y*w+X;if(this.m[j]>=0&&this.p[j]!==this.p[i]&&this.z[j]>this.z[i]+ao)edge=1}
-    if(edge)l=Math.max(0,l-(l>2?2:1))}
-   let C=R[l];
-   if(rim){const X=x+1;if((X>=w||this.m[y*w+X]<0)&&this.s[i]<.62)C=[lerp(C[0],rim[0],.6),lerp(C[1],rim[1],.6),lerp(C[2],rim[2],.6)]}
+   const R=RAMPC[RN[m]];let s=this.s[i];if(R.shine)s+=Math.sin((s-.2)*11.5)*.12*R.shine;let l=Math.floor(clamp(s,0,.999)*FINE);
+   if(ao<90){let e=0;for(let q=0;q<4;q++){const st=N4[q],n1=i+st,n2=n1+st;if(q===1&&x<2||q===2&&x>w-3)continue;if(M[n1]>=0&&this.p[n1]!==this.p[i]&&this.z[n1]>this.z[i]+ao)e=Math.max(e,3);else if(M[n2]>=0&&this.p[n2]!==this.p[i]&&this.z[n2]>this.z[i]+ao)e=Math.max(e,1)}l=Math.max(0,l-e)}
+   let C=R.f[l];if(rim&&this.s[i]<.62){const a=x+1>=w||M[i+1]<0?.62:x+2>=w||M[i+2]<0?.36:0;if(a)C=[lerp(C[0],rim[0],a),lerp(C[1],rim[1],a),lerp(C[2],rim[2],a)]}
    d[k]=C[0];d[k+1]=C[1];d[k+2]=C[2];d[k+3]=255}
-  g.putImageData(im,0,0);return c}
+  g.putImageData(im,0,0);const f=this.D;c.ax=(this.ox*f-x0)/DEN;c.ay=(this.oy*f-y0)/DEN;return c}
 }
 // value noise
 function vnoise(x,y,s=0){const X=Math.floor(x),Y=Math.floor(y),u=smooth(x-X),v=smooth(y-Y);return lerp(lerp(hash(X,Y,s),hash(X+1,Y,s),u),lerp(hash(X,Y+1,s),hash(X+1,Y+1,s),u),v)}
 const fbm=(x,y,s=0)=>vnoise(x,y,s)*.55+vnoise(x*2.1,y*2.1,s+7)*.28+vnoise(x*4.3,y*4.3,s+13)*.17;
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bayer=(x,y)=>BAYER[(y&3)*4+(x&3)];
-const tinted=(c,col,a=1)=>{const o=cv(c.width,c.height),g=o.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=a;g.fillStyle=col;g.fillRect(0,0,o.width,o.height);return o};
-const memo=new Map();const once=(k,f)=>{let v=memo.get(k);if(v===undefined){if(memo.size>2600){let n=0;for(const q of memo.keys()){if(q[0]==='~'){memo.delete(q);if(++n>600)break}}}v=f();memo.set(k,v)}return v};
+const tinted=(c,col,a=1)=>{const o=raw(c.width,c.height),g=o.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=a;g.fillStyle=col;g.fillRect(0,0,o.width,o.height);o.ax=c.ax;o.ay=c.ay;return o};
+// Everything drawn is kept. Keys starting with ~ are many and cheap to redraw, so the least recently used go first once they fill about 90 MB.
+const memo=new Map();let memoPx=0;const once=(k,f)=>{const tmp=k[0]==='~';let v=memo.get(k);if(v!==undefined){if(tmp){memo.delete(k);memo.set(k,v)}return v}v=f();memo.set(k,v);if(tmp){memoPx+=v.width*v.height||0;if(memoPx>22e6)for(const[q,c]of memo)if(q[0]==='~'&&q!==k){memo.delete(q);memoPx-=c.width*c.height||0;if(memoPx<17e6)break}}return v};
 // soft round light sprite, cached by colour and radius
 const glow=(col,r)=>once('g'+col+(r|0),()=>{r|=0;const c=cv(r*2,r*2),g=c.getContext('2d'),q=g.createRadialGradient(r,r,0,r,r,r),[a,b,d]=hex(col);q.addColorStop(0,`rgba(${a},${b},${d},1)`);q.addColorStop(.25,`rgba(${a},${b},${d},.55)`);q.addColorStop(.6,`rgba(${a},${b},${d},.15)`);q.addColorStop(1,`rgba(${a},${b},${d},0)`);g.fillStyle=q;g.fillRect(0,0,r*2,r*2);return c});

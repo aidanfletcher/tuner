@@ -10,7 +10,7 @@ const CLASSK=Object.keys(CLASSES);
 function newLook(c){const h=pick(['hairblk','hairbrn','hairred','hairbld','haircop','hairblk','hairbrn','hairwht','hairteal']);const styles=c.g==='f'?[0,1,2,4,5,6]:c.g==='m'?[0,0,3,5,7,1,2]:[0,2,3,5,6,7];
  return{skin:pick(['skin1','skin2','skin3','skin4']),hair:h,style:pick(styles),cloth:Math.random()<.65?CLASSES[c.cls].cloth:pick(['blue','teal','crimson','green','purple','navy','rose']),trim:'gold',beard:c.g==='m'&&Math.random()<.45,cape:Math.random()<.4?pick(['red','navy','green','purple','teal']):null,scarf:Math.random()<.25?pick(['red','gold','teal']):null,eye:pick(['navy','green','leather','teal']),freck:Math.random()<.2,scar:Math.random()<.14,mood:ri(0,2),seed:ri(1,9999),g:c.g,age:Math.random()<.18?'old':'young'}}
 function newCrew(cls,lv=1){lv=Math.max(1,lv);const g=Math.random()<.46?'f':Math.random()<.86?'m':'n',used=new Set([...G.crew,...G.fallen].map(c=>c.name));const pool=NAMES[g].filter(n=>!used.has(n));
- if(!cls){const count=k=>G.crew.filter(c=>c.cls===k).length;cls=[...CLASSK].sort((a,b)=>count(a)-count(b)+Math.random()*1.4-.7)[0]}
+ if(!cls){const count=k=>G.crew.filter(c=>c.cls===k).length;cls=CLASSK.filter(k=>(CLASSES[k].from||0)<=G.region).sort((a,b)=>count(a)-count(b)+Math.random()*1.4-.7)[0]}
  const K=CLASSES[cls],c={id:'c'+(G.nid++),name:pool.length?pick(pool):pick(NAMES[g])+' II',g,cls,adv:null,lv:1,xp:0,wt:0,trait:pick(Object.keys(TRAITS)),past:pick(PAST),kills:0,charm:null,sk:{},pri:{},st:{},x:7,y:-1};
  STATS.forEach((s,i)=>c.st[s]=K.base[i]+ri(-1,1)*(s==='hp'?2:1));for(const k of['pow','def','res','spd','skl'])c.st[k]=Math.max(1,c.st[k]);
  const love=[...JOBK].filter(j=>j!=='train').sort(()=>Math.random()-.5);for(const j of JOBK)c.sk[j]={l:ri(1,3),x:0,p:0};c.sk[love[0]].p=2;c.sk[love[0]].l+=2;c.sk[love[1]].p=1;c.sk[love[1]].l+=1;
@@ -23,7 +23,11 @@ function addXp(c,n,quiet){n*=has('ancestry')?1.3:1;c.xp+=Math.round(n);const ups
  if(ups.length&&!quiet)HOOK.levelup(c,ups);return ups}
 const canPromote=c=>c.lv>=7&&!c.adv;
 function promote(c,k){c.adv=k;for(const s of STATS){const v=s==='hp'?4:2;c.st[s]+=v}c.hp=maxHp(c);relook(c);HOOK.dirty()}
-function statOf(c,s){let v=c.st[s];const it=c.charm&&ITEMS[c.charm];if(it&&it.st&&it.st[s])v+=it.st[s];if(s==='pow'&&won('swords')||s==='def'&&won('giant')||s==='spd'&&won('storm')||s==='res'&&won('choir'))v++;if(s==='def'&&FLAGOF(c)==='skyw')v+=3;return v}
+// learning to ride: level and weapon grade stay, the stats shift by the difference between the classes, and a promotion is chosen again
+const saddleCost=m=>{const k=best('stable')>2?.5:1;return Object.fromEntries(Object.entries(MOUNTS[m].cost).map(([r,n])=>[r,Math.ceil(n*k)]))};
+function retrained(c,cls){const A=CLASSES[c.cls],K=CLASSES[cls],st={};STATS.forEach((s,i)=>st[s]=Math.max(1,c.st[s]-(c.adv?s==='hp'?4:2:0)+Math.round(K.base[i]-A.base[i]+(K.gr[i]-A.gr[i])/100*(c.lv-1))));return st}
+function retrain(c,cls){const k=c.hp/maxHp(c);c.st=retrained(c,cls);c.cls=cls;c.adv=null;c.look.cloth=CLASSES[cls].cloth;c.hp=Math.max(1,Math.round(maxHp(c)*k));relook(c);HOOK.dirty()}
+function statOf(c,s){let v=c.st[s];const it=c.charm&&ITEMS[c.charm];if(it&&it.st&&it.st[s])v+=it.st[s];if(s==='pow'&&won('swords')||s==='def'&&won('giant')||s==='spd'&&won('storm')||s==='res'&&won('choir'))v++;if(s==='def')v+={skyw:3,barded:4}[FLAGOF(c)]||0;return v}
 const maxHp=c=>statOf(c,'hp');
 const movOf=c=>CLASSES[c.cls].mov+(c.trait==='Swift'?1:0)+(FLAGOF(c)==='vanguard'?1:0)+(c.charm==='boots'?1:0);
 const rngOf=c=>{const r=CLASSES[c.cls].rng,f=FLAGOF(c);return f==='far'?[2,3]:f==='gun'?[1,2]:r};
@@ -129,6 +133,6 @@ function newGame(mode){G={v:1,run:Date.now()%1e6,mode,nid:1,time:DAY*.02,day:0,r
  for(const k in ITEMS)if(ITEMS[k].know)G.know[k]=1;
  for(let y=0;y<6;y++)G.grid[y][7]={o:1};const put=(id,x,y,p)=>{const r={id,x,y,l:1,p,k:G.nid++};G.rooms.push(r);for(const[a,b]of roomCells(r))G.grid[b][a]={o:1,r:1}};
  put('quarters',4,1,0);put('garden',8,1,1);put('heart',4,4,0);put('library',8,4,1);put('quarters',1,1,0);
- for(const k of['Duelist','Warden','Emberseer','Mender'])G.crew.push(newCrew(k,1));
+ for(const k of['Lancer','Warden','Emberseer','Mender'])G.crew.push(newCrew(k,1));
  const want=['dig','dig','study','grow'];G.crew.forEach((c,i)=>{c.pri[want[i]]=1;c.sk[want[i]].l=Math.max(3,c.sk[want[i]].l);c.x=5+i*1.3;c.y=-1});
  G.map=newMap(0);gridChanged()}
