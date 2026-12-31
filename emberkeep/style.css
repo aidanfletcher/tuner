@@ -62,6 +62,7 @@ hr{border:0;height:1px;background:#ffffff16;margin:14px 0}h3+.col,h3+.g2,h3+.sta
 .pips{display:flex;gap:6px}.pips button{width:46px;height:44px;border-radius:13px;background:#0f0b26;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--line)}.pips .on{background:linear-gradient(#ffcf70,#ee8038)}.pips .ic{width:24px;height:24px}
 /* battle */
 .bt{position:absolute;left:calc(8px + var(--sl));right:calc(8px + var(--sr));top:calc(7px + var(--st));display:flex;gap:6px;align-items:center}.bt .pill{height:44px;display:flex;align-items:center;padding:4px 14px;gap:8px}.bt .obj{flex:1;font-size:15px;line-height:1.1}
+.b .ic{margin-right:5px}.support .b .ic,.acts .b[aria-label="Undo move"] .ic{margin:0}
 .acts{display:flex;gap:7px;flex-wrap:wrap}.acts .b{flex:1 1 auto;padding:10px 12px;min-height:46px;font-size:16px}.acts .b.on{background:var(--ember);color:#2b0f1c}
 .vs{display:grid;grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr);gap:4px;align-items:center;text-align:center;font-size:16px}.vs b{font-size:21px}.vs .l{color:var(--dim);font-size:14px}
 .support{position:absolute;right:calc(10px + var(--sr));display:grid;gap:7px;bottom:calc(92px + var(--sb))}.support .b{width:52px;height:52px;padding:0;border-radius:18px;display:grid;place-items:center;position:relative;background:#1b1538e8}.support .b.on{background:var(--ember)}.support .ic{width:28px;height:28px}.support .dot{right:-3px;top:-4px}

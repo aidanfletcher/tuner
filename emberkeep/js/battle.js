@@ -56,7 +56,7 @@ function startBattle(kind,ids,o={}){const reg=G.region,th=o.threat??threat();B={
  if(kind==='gate'){const S=BOSSES[reg],st={};const f=1+(G.plus||0)*.35;STATS.forEach((s,i)=>st[s]=Math.round(S.b[i]*(G.mode==='gentle'&&i<2?.88:1)*f));const spot=[3,1];const w=unitAt(...spot);if(w){const q=freeIn(0,4);w.x=q[0];w.y=q[1]}B.u.push({i:B.n++,side:1,boss:reg+1,lv:6+reg*5,x:3,y:1,st,hp:st.hp,mhp:st.hp,sh:0,cd:0,fc:-1,ag:0})}
  if(kind==='rescue'){const c=o.cast||newCrew(null,Math.max(1,avgLv()));B.cast=c;const[x,y]=freeIn(4,6,1,6);const u=unitFromCrew(c,x,y);u.cast=1;B.u.push(u)}
  return B}
-const objText=()=>({rout:'Defeat every foe',boss:`Defeat ${B.kind==='gate'?BOSSES[B.reg].n:'the captain'}`,cap:'Defeat the captain (red banner)',hold:`Hold out for ${B.obj.n} turns, or defeat every foe`,rescue:'Defeat every foe and keep the castaway alive'})[B.obj.k];
+const objText=()=>({rout:'Defeat every foe',boss:`Defeat ${B.kind==='gate'?BOSSES[B.reg].n.replace(/^The /,'the '):'the captain'}`,cap:'Defeat the captain (red banner)',hold:`Hold out for ${B.obj.n} turns, or defeat every foe`,rescue:'Defeat every foe and keep the castaway alive'})[B.obj.k];
 function judge(){ // 1 won, -1 lost, 0 still going
  if(!alive(0).length)return-1;const f=alive(1);if(!f.length)return 1;if(B.obj.k==='boss'&&!f.some(u=>u.boss))return 1;if(B.obj.k==='cap'&&!f.some(u=>u.cap))return 1;if(B.obj.k==='hold'&&B.turn>B.obj.n)return 1;return 0}
 function hurt(u,n){const ab=Math.min(u.sh,n);u.sh-=ab;n-=ab;u.hp=Math.max(0,u.hp-n);return n}

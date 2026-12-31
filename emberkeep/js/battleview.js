@@ -26,7 +26,7 @@ function paintBoard(){const W=BW*TS+24,H=BH*TS+60,c=cv(W,H),g=c.getContext('2d')
  for(let y=0;y<BH;y++)for(let x=0;x<BW;x++)if(tileAt(x,y)==='h'){const X=12+x*TS,Y=y*TS+8;g.drawImage(tileTex(B.reg,'g',x,y),X,Y-7);g.fillStyle='rgba(255,250,200,.24)';g.fillRect(X,Y-7,TS,TS);if(tileAt(x,y-1)!=='h'){g.fillStyle='rgba(255,255,230,.55)';g.fillRect(X,Y-7,TS,1)}if(tileAt(x-1,y)!=='h'){g.fillStyle='rgba(255,255,230,.35)';g.fillRect(X,Y-7,1,TS)}if(tileAt(x+1,y)!=='h'){g.fillStyle='rgba(10,5,30,.4)';g.fillRect(X+TS-1,Y-7,1,TS)}if(tileAt(x,y+1)!=='h')for(let i=0;i<TS;i++)for(let j=0;j<7;j++){g.fillStyle=C[clamp(3.6-j*.35+(fbm(i*.3+x*9,j*.4,3)-.5)*2|0,0,5)];g.fillRect(X+i,Y+TS-7+j,1,1)}}
  const o=cv(W,H),q=o.getContext('2d'),sh=tinted(c,'#0d0a1c',1);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])q.drawImage(sh,a,b);q.drawImage(c,0,0);return o}
 // ---- view state
-const V={sel:null,M:null,spots:null,mode:'idle',tgt:null,from:null,busy:0,fx:[],num:[],shake:0,duel:null,range:null,fast:0,ox:0,oy:0,key:'',art:null,item:null,lift:0,fh:80};
+const V={sel:null,M:null,spots:null,mode:'idle',tgt:null,from:null,busy:0,fx:[],num:[],shake:0,duel:null,range:null,fast:0,ox:0,oy:0,key:'',art:null,item:null,lift:0,pan:0};
 const wait=ms=>new Promise(r=>setTimeout(r,ms/(V.fast?3:1)));
 const tw=(ms,f)=>new Promise(r=>{ms/=V.fast?3:1;const t0=performance.now();(function st(){const k=clamp((performance.now()-t0)/ms,0,1);f(k);k<1?requestAnimationFrame(st):r()})()});
 const drift=(x,y,n,ramp,sp=1)=>{for(let i=0;i<n;i++)V.fx.push({x:x+rnd(-4,4),y:y+rnd(-4,4),vx:rnd(-30,30)*sp,vy:rnd(-55,5)*sp,l:rnd(.3,.8),t:0,ramp,s:Math.random()<.4?2:1})};
@@ -34,8 +34,8 @@ const pop=(u,s,col)=>V.num.push({u,s,col,t:0});
 const uX=u=>V.ox+12+(u.px??u.x)*TS+TS/2,uY=u=>V.oy+8+(u.py??u.y)*TS+TS-6-(tileAt(u.x,u.y)==='h'&&!info(u).fly?7:0)-(info(u).fly?5+Math.sin(NOW*3+u.i)*1.6:0);
 function drawBattle(g,W,H,t,dt){
  V.ox=Math.floor((W-BW*TS-24)/2);
- const low=V.sel?Math.max(V.sel.y,V.tgt?V.tgt.y:0,...(V.cells||[]).map(c=>c[1])):V.range&&V.look?V.look.y:-1,base=Math.max(INSET.t-24,Math.floor((H-BH*TS-INSET.b)/2)-34),need=low<0?0:Math.max(0,base+8+(low+1)*TS+8-(H-V.fh));
- V.lift+=(need-V.lift)*Math.min(1,dt*9);V.oy=Math.round(base-V.lift);
+ const low=V.sel?Math.max(V.sel.y,V.tgt?V.tgt.y:0,...(V.cells||[]).map(c=>c[1])):B.side===0&&!V.busy?Math.max(-1,...alive(0).filter(u=>!u.done).map(u=>u.y)):-1,base=Math.max(INSET.t-24,Math.floor((H-BH*TS-INSET.b)/2)-34),need=low<0?0:Math.max(0,base+8+(low+1)*TS+8-(H-UI.fh)),most=!V.sel&&V.range&&V.look?Math.max(0,base+8+V.look.y*TS-INSET.t+34):999; // a foe you are looking at stays in view too
+ V.lift+=(Math.min(need,most)-V.lift)*Math.min(1,dt*9);V.oy=Math.round(base-V.lift+V.pan);
  const cols=skyCols(B.reg,B.tod);const key='bs'+B.reg+B.tod.toFixed(2)+W+'x'+H;if(V.skyK!==key){V.skyK=key;V.sky=cv(W,H);paintSky(V.sky,cols.map(c=>mixHex(c,'#101436',.18)),1)}g.drawImage(V.sky,0,0);
  for(let i=0;i<8;i++){const s=i%2?1:.6,x=((i*97+t*(3+s*4))%(W+170))-160,y=30+i*H/8;g.drawImage(cloudTint(i%5,i%2===0,cols[1],.22),Math.round(x),Math.round(y))}
  const sx=V.shake>0?Math.round(rnd(-2,2)):0;g.save();g.translate(sx,sx?Math.round(rnd(-1,1)):0);
@@ -105,7 +105,7 @@ async function gainXp(c,n,u){const m=maxHp(c),ups=addXp(c,n,1);pop(u,`+${Math.ro
 async function splash(a,list,dmgOf){const dead=[];for(const d of list){const n=hurt(d,dmgOf(d));pop(d,String(n),'#ffcf58');d.flash=1;drift(uX(d),uY(d)-12,14,'ember');dead.push(d)}SFX('burst');V.shake=.2;await tw(260,k=>list.forEach(d=>d.flash=1-k));const kills=dead.filter(d=>d.hp<=0);await finishDeaths(dead);if(a){let n=0;for(const k of kills){n+=xpFor(a,k,true);crewOf(a).kills++}if(n&&a.hp>0)await gainXp(crewOf(a),Math.min(95,n),a)}}
 // ---- control flow
 const clearSel=()=>{V.sel=null;V.M=null;V.cells=null;V.mode='idle';V.tgt=null;V.from=null;V.art=null;V.item=null;V.range=null;V.who=null;UI.battle()};
-function selectUnit(u){SFX('tap');V.range=null;V.sel=u;V.M=reach(u,u.noact?3:undefined);V.mode=u.moved?'act':'move';V.from=null;V.tgt=null;V.art=null;refreshTargets();UI.battle()}
+function selectUnit(u){SFX('tap');V.pan=0;V.range=null;V.sel=u;V.M=reach(u,u.noact?3:undefined);V.mode=u.moved?'act':'move';V.from=null;V.tgt=null;V.art=null;refreshTargets();UI.battle()}
 function refreshTargets(){const u=V.sel;if(!u)return;const foes=alive(1);V.spots=attackSpots(u,V.mode==='move'?V.M:new Map([[bk(u.x,u.y),{stop:1,d:0}]]),foes);const seen=new Set();V.cells=[];for(const s of V.spots)if(!seen.has(s.f.i)){seen.add(s.f.i);V.cells.push([s.f.x,s.f.y])}
  if(info(u).wep==='light')for(const f of alive(0))if(f!==u&&f.hp<f.mhp&&healSpot(u,f))V.cells.push([f.x,f.y,'#6ae0a0'])}
 const healSpot=(u,f)=>{const M=V.mode==='move'?V.M:new Map([[bk(u.x,u.y),{stop:1,d:0}]]);let b=null;for(const[k,v]of M){if(!v.stop)continue;const d=Math.abs(k%BW-f.x)+Math.abs((k/BW|0)-f.y);if(d<1||d>2)continue;if(!b||v.d<b.d)b={k,d:v.d}}return b};
@@ -157,7 +157,7 @@ async function tapBoard(px,py){if(V.duel){V.fast=1;return}if(V.busy||!B||B.side!
   if(V.mode==='act'&&u===s)return;if(u&&u.side===0&&!u.done&&!s.moved)return selectUnit(u);if(s.moved&&V.from)return undoMove();if(s.moved)return;clearSel();if(!u)return}
  if(u&&u.side===0&&!u.done)return selectUnit(u);if(u){SFX('tap');V.range=u.side===1?foeRange([u]):null;V.look=u;return UI.unit(u)}UI.tile(x,y)}
 function foeRange(us){const mv=new Set(),atk=new Set();for(const u of us){const M=reach(u),r=info(u).rng;for(const[k,v]of M){if(!v.stop)continue;mv.add(k);const x=k%BW,y=k/BW|0;for(let a=0;a<BW;a++)for(let b=0;b<BH;b++){const d=Math.abs(a-x)+Math.abs(b-y);if(d>=r[0]&&d<=r[1]&&tileAt(a,b)!=='v')atk.add(bk(a,b))}}}for(const k of mv)atk.delete(k);return{mv,atk}}
-async function endTurn(){if(V.busy||!B||B.end||B.side!==0)return;clearSel();V.busy=1;endSide(0);await UI.banner('Enemy turn','foe');const show=l=>l.forEach(([u,s,c])=>pop(u,s,c));show(startSide(1));
+async function endTurn(){if(V.busy||!B||B.end||B.side!==0)return;clearSel();V.pan=0;V.busy=1;endSide(0);await UI.banner('Enemy turn','foe');const show=l=>l.forEach(([u,s,c])=>pop(u,s,c));show(startSide(1));
  for(const u of alive(1)){if(u.hp<=0||!B)continue;const p=aiPlan(u);if(!p)continue;if(p.move.length>1){await walk(u,p.move);await wait(60)}if(p.hit&&p.hit.hp>0){await wait(90);await fight(u,p.hit)}const j=judge();if(j){V.busy=0;return finishBattle(j)}}
  endSide(1);const j=judge();if(j){V.busy=0;return finishBattle(j)}V.fast=0;show(startSide(0));await UI.banner(`Turn ${B.turn}`,'you');V.busy=0;saveNow();UI.battle()}
 async function finishBattle(j){if(B.end)return;V.busy=1;V.sel=null;V.cells=null;V.range=null;V.fast=0;V.mode='idle';UI.battle();await wait(350);SFX(j>0?'win':'lost');await UI.banner(j>0?'Victory':'Driven back',j>0?'you':'foe');const kind=B.kind,res=settle(j);await UI.results(res,kind);V.busy=0}

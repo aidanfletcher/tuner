@@ -46,8 +46,9 @@ function siteSprite(s,reg){const k=s.k+(s.w||'')+reg+(s.done?'d':'');return once
  const c=b.out();return s.done?tinted(c,'#38405c',.55):c})}
 const fogPuff=k=>once('fp'+k,()=>{const b=new Buf(44,40),r=rng(k*7+2);for(let i=0;i<8;i++){const a=i/8*TAU;b.ball(22+Math.cos(a)*10,20+Math.sin(a)*8,8+r()*2.5,'cloud',r()*2,{same:1,tex:(x,y)=>(fbm(x*.16,y*.16,k)-.5)*.3})}b.ball(22,20,11,'cloud',1,{same:1});return b.out({outline:false,ao:99})});
 const keepIcon=()=>once('ki'+G.age+G.region,()=>{const b=new Buf(30,34);b.ox=15;b.oy=20;b.poly([[-11,0],[11,0],[8,5],[3,10],[-2,11],[-8,5]],'stone',(x,y)=>.55-y*.03+(hash(x|0,y|0)-.5)*.3,1);b.poly([[-11,-2],[11,-2],[11,1],[-11,1]],REG[G.region].top,.7,2);const m=['cream','cream','stone','white'][G.age],r=['red','red','blue','blue'][G.age];house(b,-8,-2,7,5+G.age,m,r,3,{door:0});tower(b,1,-2,6,7+G.age*3,m,r,4,{n:0});b.ball(0,5,2.4,'ember',6,{b:.25});return b.out()});
-const CH={px:0,py:0,sel:null,mv:null}; // chart view state: icon position and selection
-function drawChart(g,W,H,t,oy){const reg=G.region,M=G.map,ox=Math.floor((W-(MW*HXW+HXW/2))/2);
+const CH={px:0,py:0,sel:null,mv:null,lift:0,pan:0}; // chart view state: icon position and selection
+function drawChart(g,W,H,t,oy,dt){const reg=G.region,M=G.map;
+ if(!CH.mv)CH.lift+=(Math.max(0,oy+(M.y+1)*HXH+14-(H-UI.fh))-CH.lift)*Math.min(1,dt*8);oy=Math.round(oy-CH.lift+CH.pan);const ox=Math.floor((W-(MW*HXW+HXW/2))/2);
  const bg=once('~cb'+reg+W+'x'+H,()=>{const c=cv(W,H),S=REG[reg].sky.day.map(q=>mixHex(q,'#0c1236',.42));paintSky(c,[S[0],S[1],mixHex(S[2],S[1],.5)],1.2);const q=c.getContext('2d');for(let y=0;y<H;y+=1)for(let x=0;x<W;x++){const n=fbm(x*.022,y*.05,reg+4);if(n>.56&&(n-.56)*9>bayer(x,y)){q.fillStyle='rgba(255,255,255,.07)';q.fillRect(x,y,1,1)}}return c});
  g.drawImage(bg,0,0);const hr=hushRow();
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=mapCell(x,y);if(!c.v)continue;const[X,Y]=hexXY(x,y,ox,oy),near=canMove(x,y)&&!CH.mv,sel=CH.sel&&CH.sel[0]===x&&CH.sel[1]===y;
@@ -57,7 +58,7 @@ function drawChart(g,W,H,t,oy){const reg=G.region,M=G.map,ox=Math.floor((W-(MW*H
   if(c.t==='u'){g.fillStyle='rgba(220,255,240,.8)';for(let i=0;i<3;i++){const q=(t*14+i*9)%24;g.fillRect(X-7+i*7,Y+10-q,1,4)}}
   if(c.s&&!(c.s.done&&c.s.k==='rock')){const bob=Math.round(Math.sin(t*1.3+x*2+y));if(!c.s.done){g.globalCompositeOperation='lighter';g.globalAlpha=.4;const G1=glow({fight:'#9040d0',nest:'#c040e0',rescue:'#ff8830',event:'#ffc040',haven:'#ffb060',wonder:'#ffe080',gate:'#90a0ff',ruin:'#d0c0a0',rock:'#8098b0'}[c.s.k],16);g.drawImage(G1,X-16,Y-20+bob);g.globalAlpha=1;g.globalCompositeOperation='source-over'}g.drawImage(siteSprite(c.s,reg),X-15,Y-18+bob)}}
  // fog over the unseen
- for(let y=0;y<MH;y++)for(let x=-1;x<=MW;x++){if(x>=0&&x<MW&&mapCell(x,y).v)continue;if((x<0||x>=MW)&&hexNear(x,y).some(([a,b])=>mapCell(a,b).v))continue;const[X,Y]=hexXY(x,y,ox,oy);g.drawImage(tinted0(fogPuff((x*3+y*5+9)%6),mixHex(REG[reg].sky.day[1],'#39507f',.45),.5),X-22+Math.round(Math.sin(t*.5+x+y*2)),Y-20)}
+ for(let y=0;y<MH;y++)for(let x=-1;x<=MW;x++){if(x>=0&&x<MW&&mapCell(x,y).v)continue;if((x<0||x>=MW)&&hexNear(x,y).some(([a,b])=>mapCell(a,b).v))continue;const[X,Y]=hexXY(x,y,ox,oy);g.drawImage(tinted0(fogPuff((x*3+y*5+9)%6),mixHex(REG[reg].sky.day[1],'#2c3a70',.35+.5*(1-y/MH)),[.3,.42,.54,.66][clamp(Math.floor(fbm(x*.34+3,y*.3,reg+7)*7-1.4),0,3)]),X-22+Math.round(Math.sin(t*.5+x+y*2)),Y-20)}
  // the Hush
  const hy=oy+hr*HXH+4;for(let i=0;i<W+20;i+=9){const w=Math.sin(t*.9+i*.31)*4+Math.sin(t*.5+i*.13)*5;for(let k=0;k<3;k++){g.globalAlpha=[.35,.6,1][k];const s=once('hu'+k+(i/9%3|0),()=>{const b=new Buf(36,36);b.ball(18,18,15,'void',0,{tex:(x,y)=>(fbm(x*.2,y*.2,k)-.5)*.5});return b.out({outline:false})});g.drawImage(s,i-20,Math.round(hy+w+k*9-10))}}g.globalAlpha=1;g.fillStyle='#0f0c1d';if(hy+26<H)g.fillRect(0,hy+26,W,H-hy);for(let i=0;i<9;i++){const X=(i*53+Math.sin(t*.4+i)*9)%W,Y=hy+24+(i*17)%40;if(Math.sin(t*1.3+i*2)>-.3){g.fillStyle='#dc90f0';g.fillRect(X|0,Y|0,2,1);g.fillRect((X|0)+4,Y|0,2,1)}}
  // the keep
