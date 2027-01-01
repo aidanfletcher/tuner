@@ -109,8 +109,8 @@ const FLAGOF=c=>c.adv?CLASSES[c.cls].up[c.adv].f:null;
 const WTIER=[{n:'Iron',m:4},{n:'Steel',m:7,ore:10,lum:0},{n:'Lumensteel',m:10,ore:18,lum:6},{n:'Dawnforged',m:14,ore:28,lum:14}];
 const WNAME={sword:'sword',lance:'lance',axe:'axe',bow:'bow',ember:'ember staff',light:'light staff',hammer:'hammer'};
 const TRAITS={
- Burly:{d:'Digs 40% faster.',dig:1.4},Curious:{d:'+30% research.',library:1.3},'Green Thumb':{d:'+30% food grown.',garden:1.3},'Steady Hands':{d:'+30% in the infirmary and forge.',infirmary:1.3,forge:1.3},
- Tireless:{d:'+15% at every kind of work.',all:1.15},Warm:{d:'Bonds grow 50% faster.',bond:1.5},Stubborn:{d:'+3 Defense below half health.',b:'stub'},Swift:{d:'+1 movement in battle.',b:'swift'},
+ Burly:{d:'Digs 40% faster.',dig:1.4},Curious:{d:'+15% research while aboard.',library:.15},'Green Thumb':{d:'+15% food grown while aboard.',garden:.15},'Steady Hands':{d:'+15% healing and forging while aboard.',infirmary:.15,forge:.15},
+ Tireless:{d:'+6% to everything your rooms do while aboard.',all:.06},Warm:{d:'Bonds grow 50% faster.',bond:1.5},Stubborn:{d:'+3 Defense below half health.',b:'stub'},Swift:{d:'+1 movement in battle.',b:'swift'},
  'Keen Eye':{d:'+10 critical chance.',b:'keen'},Lucky:{d:'+12 avoid.',b:'luck'},Grim:{d:'+3 damage when no ally is near.',b:'grim'},Loyal:{d:'+2 damage beside a friend.',b:'loyal'},
 };
 // names are put together from real Roman and Greek parts, so there are hundreds: [stems, endings by gender]
@@ -118,25 +118,27 @@ const NAMES=[[['Val','Aur','Cass','Flav','Jul','Oct','Sev','Max','Luc','Corn','T
  [['Alex','Andr','Arist','Dem','Kall','Xen','Phil','Nik','Leon','Lys','Pol','Eur','Men','Hipp','Arch','Tel','Dam','Erat','Anax','Zen','Ther','Chrys'],{f:['andra','ippe','okleia','onike','odora','ione','aste','eia'],m:['andros','ippos','okles','okrates','omachos','odoros','eus','ides'],n:['is','yx','eon','ane']}]];
 const PAST=['was a bell-ringer before the ground fell','kept bees on a shelf no wider than a table','sailed tea between islands that no longer exist','was a schoolteacher with eleven students and one book','grew up in a lighthouse with no sea','carried letters between people who had stopped writing','mended roofs in a town that blew away','played the fiddle at other people’s weddings','was the last apprentice of the last clockmaker','drew maps, and then had to keep redrawing them','cooked for forty on a ship built for ten','guarded a gate long after the wall was gone','dug wells until there was no down','was a judge, briefly and badly','collected songs from dying villages','counted birds for a king who loved birds'];
 const PRON={f:['she','her','her'],m:['he','him','his'],n:['they','them','their']};
-// ---- rooms
+// ---- rooms. A powered room runs itself, day and night. spots: where people like to stand in it
+// what each makes in a day, by level
+const YIELD={garden:{food:[5.5,8.5,12.5]},library:{insight:[7,11,16]},drill:{stone:[3,5,8],ore:[1.5,2.6,4]},still:{lumen:[1.6,2.6,4]},barracks:{xp:[14,22,32]}},CARE=[7,11,16]; // CARE: health the Infirmary gives back
 const ROOMS={
- heart:{n:'Ember Heart',d:'The last ember of the sun. It holds the island up and powers every room.',cost:{},up:[{lumen:8,ore:8},{lumen:18,ore:20}],slots:1,job:'run',eff:l=>`${[6,9,13][l-1]} power. +1 while tended.`},
- quarters:{n:'Quarters',d:'Bunks and a shared lantern.',cost:{stone:10},up:[{stone:18,ore:4},{stone:30,ore:10}],slots:0,eff:l=>`Beds for ${[3,4,6][l-1]}.`},
- garden:{n:'Glow Garden',d:'Vegetables that think the lamps are summer.',cost:{stone:12},up:[{stone:20,lumen:4},{stone:34,lumen:9}],slots:2,power:1,job:'grow',eff:l=>`${[3,4.6,6.5][l-1]} food a day per gardener.`},
- library:{n:'Library',d:'Every book that anyone thought to save.',cost:{stone:14},up:[{stone:24,ore:6},{stone:40,ore:14}],slots:2,power:1,job:'study',eff:l=>`${[5,7.5,11][l-1]} insight a day per scholar.`},
- hearth:{n:'Hearth Hall',d:'Soup, songs and arguments. Bonds grow here in the evenings.',cost:{stone:14,ore:2},up:[{stone:24,ore:6},{stone:40,ore:12}],slots:0,power:1,tech:'masonry',eff:l=>`Bonds grow ${l*50}% faster. +${l*2} health in battle for all.`},
- stable:{n:'Stables',d:'Warm straw, a tall door, and something large breathing in the dark.',cost:{stone:16,ore:3},up:[{stone:24,ore:8,lumen:4},{stone:38,ore:16,lumen:8}],slots:0,power:1,tech:'husbandry',eff:l=>`${['Horse, stag, gryphon, bear and leopard','Adds dragon, sabre-tooth, elephant and mammoth','Every mount at half price'][l-1]}. Mounted fighters gain +${l*2} health in battle.`},
- sanctum:{n:'Sanctum',d:'Two candles, one white and one black. Neither has ever gone out.',cost:{stone:16,lumen:3},up:[{stone:24,lumen:8,ore:4},{stone:38,lumen:16,ore:8}],slots:0,power:1,tech:'arcana',eff:l=>`${['Teaches the Emberseer, Mender, Spellblade and Templar','Adds the Sage, who learns both kinds of magic','Every lesson at half price, and every spell can be cast once more per battle'][l-1]}.`},
- infirmary:{n:'Infirmary',d:'Clean sheets, sharp needles.',cost:{stone:14,ore:3},up:[{stone:24,lumen:5},{stone:38,lumen:10}],slots:1,power:1,tech:'herblore',job:'mend',eff:l=>`Heals ${[5,8,12][l-1]} a day, double with a healer. ${l} field medicine per battle.`},
- star:{n:'Star Room',d:'A brass telescope pointed at whatever comes next.',cost:{stone:12,ore:6},up:[{stone:20,lumen:6},{stone:32,lumen:12}],slots:1,power:1,tech:'windlore',job:'watch',eff:l=>`See ${l} hex${l>1?'es':''} further on the chart. +${l*4} hit in battle. With someone on watch: 1 more hex and +4 more hit.`},
- forge:{n:'Forge',d:'Where ore becomes an argument.',cost:{stone:16,ore:6},up:[{stone:26,ore:12},{stone:40,ore:20}],slots:1,power:1,tech:'smithing',job:'craft',eff:l=>`Upgrades weapons. A smith here works at ${[100,160,240][l-1]}% speed.`},
- drill:{n:'Drill',d:'Chews rock day and night so you don’t have to.',cost:{stone:16,ore:5},up:[{stone:26,ore:10},{stone:42,ore:18}],slots:1,power:1,tech:'drillcraft',job:'run',eff:l=>`${[3,5,8][l-1]} stone and ${[1.5,2.6,4][l-1]} ore a day while run.`},
- workshop:{n:'Workshop',d:'A bench, a grid, and a drawer of things that might be useful.',cost:{stone:12,ore:2},up:[{stone:22,ore:8},{stone:36,ore:16}],slots:1,power:1,job:'craft',eff:l=>`Crafts charms and supplies at ${[100,160,240][l-1]}% speed.`},
- barracks:{n:'Drill Yard',d:'A straw man who has forgiven everyone.',cost:{stone:18,ore:6},up:[{stone:28,ore:12},{stone:42,ore:20}],slots:2,power:1,tech:'discipline',job:'train',eff:l=>`${[14,22,32][l-1]} experience a day for each trainee.`},
- ballista:{n:'Ballista',d:'Fires from the keep into battles below.',cost:{stone:18,ore:10},up:[{stone:28,ore:18},{stone:40,ore:28}],slots:1,power:1,tech:'ballistics',job:'watch',eff:l=>`${l} shot${l>1?'s':''} per battle for ${8+l*4} damage. +4 when crewed.`},
- still:{n:'Lumen Still',d:'Drips light into jars.',cost:{stone:16,ore:8},up:[{stone:28,ore:14},{stone:40,ore:22}],slots:1,power:1,tech:'stills',job:'run',eff:l=>`${[1.6,2.6,4][l-1]} lumen a day while run.`},
- engine:{n:'Wind Engine',d:'Persuades the island to move with purpose.',cost:{stone:20,ore:12},up:[{stone:30,ore:18},{stone:44,ore:28}],slots:1,power:1,tech:'windengine',job:'run',eff:l=>`${l*25}% of moves cost no lumen, and the Hush gains ${l*12}% slower. With someone at the controls: 15% more free moves, and 8% slower still.`},
- ward:{n:'Ward Loom',d:'Weaves a skin of light around your people.',cost:{stone:20,ore:10,lumen:8},up:[{stone:32,lumen:16},{stone:44,lumen:26}],slots:1,power:1,tech:'wards',job:'watch',eff:l=>`Everyone starts battle with a ${3+l*3} point barrier. +3 with a weaver at the loom.`},
+ heart:{n:'Ember Heart',d:'The last ember of the sun. It holds the island up and powers every room.',cost:{},up:[{lumen:8,ore:8},{lumen:18,ore:20}],spots:1,eff:l=>`${[7,10,14][l-1]} power.`},
+ quarters:{n:'Quarters',d:'Bunks and a shared lantern.',cost:{stone:10},up:[{stone:18,ore:4},{stone:30,ore:10}],eff:l=>`Beds for ${[3,4,6][l-1]}.`},
+ garden:{n:'Glow Garden',d:'Vegetables that think the lamps are summer.',cost:{stone:12},up:[{stone:20,lumen:4},{stone:34,lumen:9}],spots:2,power:1,eff:l=>`${YIELD.garden.food[l-1]} food a day.`},
+ library:{n:'Library',d:'Every book that anyone thought to save.',cost:{stone:14},up:[{stone:24,ore:6},{stone:40,ore:14}],spots:2,power:1,eff:l=>`${YIELD.library.insight[l-1]} insight a day.`},
+ hearth:{n:'Hearth Hall',d:'Soup, songs and arguments. Bonds grow here in the evenings.',cost:{stone:14,ore:2},up:[{stone:24,ore:6},{stone:40,ore:12}],power:1,tech:'masonry',eff:l=>`Bonds grow ${l*50}% faster. +${l*2} health in battle for all.`},
+ stable:{n:'Stables',d:'Warm straw, a tall door, and something large breathing in the dark.',cost:{stone:16,ore:3},up:[{stone:24,ore:8,lumen:4},{stone:38,ore:16,lumen:8}],power:1,tech:'husbandry',eff:l=>`${['Horse, stag, gryphon, bear and leopard','Adds dragon, sabre-tooth, elephant and mammoth','Every mount at half price'][l-1]}. Mounted fighters gain +${l*2} health in battle.`},
+ sanctum:{n:'Sanctum',d:'Two candles, one white and one black. Neither has ever gone out.',cost:{stone:16,lumen:3},up:[{stone:24,lumen:8,ore:4},{stone:38,lumen:16,ore:8}],power:1,tech:'arcana',eff:l=>`${['Teaches the Emberseer, Mender, Spellblade and Templar','Adds the Sage, who learns both kinds of magic','Every lesson at half price, and every spell can be cast once more per battle'][l-1]}.`},
+ infirmary:{n:'Infirmary',d:'Clean sheets, sharp needles.',cost:{stone:14,ore:3},up:[{stone:24,lumen:5},{stone:38,lumen:10}],spots:1,power:1,tech:'herblore',eff:l=>`Heals ${CARE[l-1]} a day, shared among the wounded. ${l} field medicine per battle.`},
+ star:{n:'Star Room',d:'A brass telescope pointed at whatever comes next.',cost:{stone:12,ore:6},up:[{stone:20,lumen:6},{stone:32,lumen:12}],spots:1,power:1,tech:'windlore',eff:l=>`See ${l+1} hexes further on the chart. +${l*4} hit in battle.`},
+ forge:{n:'Forge',d:'Where ore becomes an argument.',cost:{stone:16,ore:6},up:[{stone:26,ore:12},{stone:40,ore:20}],spots:1,power:1,tech:'smithing',eff:l=>`Upgrades weapons at ${[100,160,250][l-1]}% speed.`},
+ drill:{n:'Drill',d:'Chews rock day and night so you don’t have to.',cost:{stone:16,ore:5},up:[{stone:26,ore:10},{stone:42,ore:18}],spots:1,power:1,tech:'drillcraft',eff:l=>`${YIELD.drill.stone[l-1]} stone and ${YIELD.drill.ore[l-1]} ore a day.`},
+ workshop:{n:'Workshop',d:'A bench, a grid, and a drawer of things that might be useful.',cost:{stone:12,ore:2},up:[{stone:22,ore:8},{stone:36,ore:16}],spots:1,power:1,eff:l=>`Crafts charms and supplies at ${[100,160,250][l-1]}% speed.`},
+ barracks:{n:'Drill Yard',d:'A straw man who has forgiven everyone.',cost:{stone:18,ore:6},up:[{stone:28,ore:12},{stone:42,ore:20}],spots:2,power:1,tech:'discipline',eff:l=>`${YIELD.barracks.xp[l-1]} experience a day for the two least experienced people aboard.`},
+ ballista:{n:'Ballista',d:'Fires from the keep into battles below.',cost:{stone:18,ore:10},up:[{stone:28,ore:18},{stone:40,ore:28}],spots:1,power:1,tech:'ballistics',eff:l=>`${l} shot${l>1?'s':''} per battle for ${8+l*4} damage.`},
+ still:{n:'Lumen Still',d:'Drips light into jars.',cost:{stone:16,ore:8},up:[{stone:28,ore:14},{stone:40,ore:22}],spots:1,power:1,tech:'stills',eff:l=>`${YIELD.still.lumen[l-1]} lumen a day.`},
+ engine:{n:'Wind Engine',d:'Persuades the island to move with purpose.',cost:{stone:20,ore:12},up:[{stone:30,ore:18},{stone:44,ore:28}],spots:1,power:1,tech:'windengine',eff:l=>`${l*30}% of moves cost no lumen, and the Hush gains ${l*14}% slower.`},
+ ward:{n:'Ward Loom',d:'Weaves a skin of light around your people.',cost:{stone:20,ore:10,lumen:8},up:[{stone:32,lumen:16},{stone:44,lumen:26}],spots:1,power:1,tech:'wards',eff:l=>`Everyone starts battle with a ${3+l*3} point barrier.`},
 };
 const ROOMORD=['quarters','garden','library','workshop','hearth','stable','sanctum','infirmary','star','forge','drill','barracks','ballista','still','engine','ward'];
 // ---- research
@@ -278,25 +280,19 @@ const EVENTS=[
 ];
 const RELICS=['a brass orrery with one planet too many','a child’s wooden sword, worn smooth','a clock that runs only when nobody is watching','a map of a river, labelled “home”','a jar of blue sand that is always warm','a crown made for a very small head','letters tied in red thread, never sent','a key the size of an arm','a painted sun, with a face, laughing'];
 const TIPS={
- dig:['Dig','Tap Dig, then drag across rock to mark it. Anyone without a post will go and dig it out.'],
+ dig:['Dig','Tap Dig, then drag across rock to mark it. Your crew goes and digs it out.'],
  build:['Build','Rooms are three blocks wide and two tall. Pick one and tap a dug-out space. If the rock is still there, your crew will clear it first.'],
- power:['Power','Every room draws power from the Ember Heart. Tap a room to move power around, as you would aboard a ship under fire.'],
+ power:['Power','A room with power runs itself, day and night. Without power it does nothing. Every room draws from the Ember Heart. Tap a room to move power around, as you would aboard a ship under fire.'],
  chart:['The chart','Tap a neighbouring hex to move. Each move costs a lumen and part of a day, and uncovers more of the chart. The dark edge is the Hush. If it catches you, it will raid the keep.'],
  battle:['Battle','Tap a fighter, then a blue tile to move or a red foe to attack. You will see the odds before you commit.'],
  tri:['Weapons','Sword beats axe, axe beats lance, lance beats sword. Arrows shred anything with wings, and lances punish horses, stags and sabre-tooths. Blades are stopped by Defense, magic by Resistance.'],
  mount:['Riders','Horses race over open ground but cannot enter thickets or rubble. Stags run through both. Gryphons and dragons fly over everything, and fear arrows. Every beast has its own gift and its own fear, so tap its name. Build the Stables to train more riders.'],
  magic:['Magic','Black magic hurts, white magic helps. Spells strike Resistance, while blades strike Defense. Each spell can be cast a few times per battle, and stronger ones come with experience. Everyone is born with their own list, and a flame beside a name means a passion for magic: a longer list, with greater spells in it.'],
- jobs:['Jobs','Each person takes the open job with their best priority: 1 first, then 2, then 3. A blank means never. Skills grow with practice.'],
  craft:['Crafting','Place materials on the grid. If the pattern makes something, you learn it for good.'],
  shop:['Shops','Pay in coin, which you win in battles, find in ruins, or get by selling what you can spare. Tap a picture to read about anything before you buy it. A shop stays open after you leave, until the Hush reaches it.'],
  bond:['Bonds','Fighters who end turns close together grow closer. Bonded pairs hit harder and dodge better near each other.'],
 };
 
-// ---- jobs, in the order of the priority table
-const JOBS={
- dig:{n:'Dig & build',d:'Digs marked rock and raises new rooms.'},grow:{n:'Grow',d:'Tends the Glow Gardens.'},study:{n:'Study',d:'Turns library hours into insight.'},craft:{n:'Craft',d:'Works the Workshop and the Forge.'},
- mend:{n:'Mend',d:'Nurses the wounded in the Infirmary.'},run:{n:'Machines',d:'Runs the Drill and Lumen Still, which make nothing on their own. Tending the Ember Heart gives +1 power, and steering the Wind Engine gives more free moves and slows the Hush.'},watch:{n:'Watch',d:'Someone in the Star Room sees 1 hex further and gives +4 hit in battle. At the Ballista, +4 damage a shot. At the Ward Loom, +3 barrier for everyone.'},train:{n:'Train',d:'Gains experience in the Drill Yard.'}};
-const JOBK=Object.keys(JOBS);
 const ADJ={garden:'hearth',library:'star',forge:'drill',infirmary:'garden',barracks:'forge',still:'engine',workshop:'forge',star:'library',drill:'forge',engine:'still'}; // +20% beside
 // ---- crafting. Patterns are 3x3; letters are materials
 const MATK={S:'stone',O:'ore',L:'lumen',F:'food',G:'gloam'};
@@ -315,8 +311,8 @@ const ITEMS={
  fang:{n:'Gloam Fang',k:'charm',pat:'.G.GOG.G.',d:'+4 Power, −2 Resistance.',st:{pow:4,res:-2},w:16,c:'purple'},
  boots:{n:'Feather Boots',k:'charm',pat:'G.GF.FO.O',d:'+1 movement.',mov:1,w:18,c:'white'},
  hook:{n:'Climber’s Hook',k:'charm',pat:'OO..O.OO.',d:'Rough ground never slows you.',climb:1,w:12,c:'iron'},
- lamp:{n:'Miner’s Lamp',k:'charm',pat:'.O.OLOSSS',d:'Digs 50% faster.',work:{dig:1.5},w:12,c:'gold'},
- lens:{n:'Scholar’s Lens',k:'charm',pat:'OL.LO...S',d:'Studies 40% faster.',work:{study:1.4},w:12,c:'blue'},
+ lamp:{n:'Miner’s Lamp',k:'charm',pat:'.O.OLOSSS',d:'While anyone wears it, the whole crew digs 30% faster.',w:12,c:'gold'},
+ lens:{n:'Scholar’s Lens',k:'charm',pat:'OL.LO...S',d:'While anyone wears it, research is 20% faster.',w:12,c:'blue'},
  mirror:{n:'Sunward Mirror',k:'charm',pat:'LOLOGOLOL',d:'+5 Resistance, +3 Defense.',st:{res:5,def:3},w:26,c:'gold'},
  crown:{n:'Ember Crown',k:'charm',pat:'LGLOLOOOO',d:'+2 to everything.',st:{hp:2,pow:2,skl:2,spd:2,def:2,res:2},w:34,c:'ember'},
 };

@@ -11,14 +11,14 @@ function newMap(reg){const c=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const
  const W=WONDK.filter(w=>!G.wonders.includes(w)).sort(()=>Math.random()-.5);put('wonder',3,6,{w:W[0]});put('wonder',7,11,{w:W[1]});
  put('shop',9,12,{sh:pick(['smith','hire','odd'])});put('haven',7,10);put('shop',4,7,{sh:pick(['smith','hire','odd','bazaar'])});put('haven',2,5);put('rescue',3,8);put('nest',2,5);put('nest',6,9);for(let i=0;i<3;i++){put('ruin',1+i*4,4+i*4);put('rock',1+i*3,4+i*3)}for(let i=0;i<6;i++)put('fight',1+i*2,3+i*2);for(let i=0;i<6;i++)put('event',1+i*2,3+i*2);
  at(4,0).v=1;return M}
-const sightRange=()=>1+best('star')+(staffed('star')?1:0);
+const sightRange=()=>best('star')?2+best('star'):1;
 const siteName=s=>s.k==='wonder'?WONDERS[s.w].n:s.sh?SHOPS[s.sh].n:SITES[s.k].n,siteText=s=>s.k==='wonder'?WONDERS[s.w].d:s.sh?`A trading ship, selling ${shopOf(s).c.map(c=>COUNTERS[c].d).join(', and ')}.`:SITES[s.k].d;
 function reveal(){const M=G.map,r=sightRange(),fresh=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const d=hexDist(x,y,M.x,M.y);if(d>r)continue;if(d>1&&hexNear(x,y).filter(([a,b])=>hexDist(a,b,M.x,M.y)<d).every(([a,b])=>mapCell(a,b).t==='c'))continue;const c=mapCell(x,y);if(!c.v){c.v=1;fresh.push(c);G.stat.hexes++}}
  for(const c of fresh)if(c.s&&c.s.k==='wonder'){addInsight(8);HOOK.toast(`You have sighted ${WONDERS[c.s.w].n}. +8 insight`,'star')}}
 function revealSites(n){const a=G.map.c.filter((c,i)=>c.s&&!c.v&&(i/MW|0)<hushRow());for(let i=0;i<n&&a.length;i++)a.splice(Math.random()*a.length|0,1)[0].v=1}
 const canMove=(x,y)=>hexNear(G.map.x,G.map.y).some(([a,b])=>a===x&&b===y)&&(y<hushRow()||y<=G.map.y); // you can always flee, only never backwards
 const shakeOff=()=>{G.hits=(G.hits||0)+1;G.hush=Math.min(G.hush,MH-.6-G.map.y);G.cd=3}; // after a raid the Hush falls a couple of rows behind
-const threat=()=>[0,5.2,10.1,14.6,18.4][G.region]+(1-G.map.y/(MH-1))*3.2+(G.mode==='gentle'&&!G.region?-.8:0)+(G.plus||0)*8;
+const threat=()=>[0,5.6,10.7,15.1,18.9][G.region]+(1-G.map.y/(MH-1))*3.2+(G.mode==='gentle'&&!G.region?-.8:0)+(G.plus||0)*8;
 // The move itself. Returns what happened so the screen can react.
 function arrive(x,y){const M=G.map,c=mapCell(x,y);M.x=x;M.y=y;M.moves++;reveal();
  if(c.t==='s'&&!c.done){c.done=1;const q=pick(G.crew);q.hp=Math.max(1,q.hp-ri(4,7));give({lumen:3});HOOK.toast(`Lightning finds ${q.name}, and leaves 3 lumen behind`,'storm')}

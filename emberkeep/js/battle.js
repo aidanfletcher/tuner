@@ -4,7 +4,7 @@ const BW=8,BH=12;let B=null;
 const bk=(x,y)=>y*BW+x,tileAt=(x,y)=>x<0||y<0||x>=BW||y>=BH?'v':B.tl[bk(x,y)],unitAt=(x,y)=>B.u.find(u=>u.hp>0&&u.x===x&&u.y===y),near4=(x,y)=>[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].filter(([a,b])=>a>=0&&b>=0&&a<BW&&b<BH);
 const md=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y),crewOf=u=>u.c?crew(u.c)||(B.cast&&B.cast.id===u.c?B.cast:null)||B.gone[u.c]:null;
 const alive=s=>B.u.filter(u=>u.side===s&&u.hp>0);
-function unitFromCrew(c,x,y){return{i:B.n++,side:0,c:c.id,x,y,hp:Math.max(1,Math.round(c.hp)),mhp:maxHp(c)+best('hearth')*2+(CLASSES[c.cls].mount?best('stable')*2:0),sh:best('ward')?3+best('ward')*3+(staffed('ward')?3:0)+(has('sunlens')?4:0):0,cd:0,fc:1}}
+function unitFromCrew(c,x,y){return{i:B.n++,side:0,c:c.id,x,y,hp:Math.max(1,Math.round(c.hp)),mhp:maxHp(c)+best('hearth')*2+(CLASSES[c.cls].mount?best('stable')*2:0),sh:best('ward')?3+best('ward')*3+(has('sunlens')?4:0):0,cd:0,fc:1}}
 function unitFromFoe(id,lv,x,y,o={}){const F=FOES[id],st={};lv=Math.max(0,lv);STATS.forEach((s,i)=>st[s]=Math.round(F.b[i]+F.g[i]*lv+(o.cap?[8+F.g[0]*lv*.3,2,2,1,2,1][i]:0)));return{i:B.n++,side:1,f:id,lv:Math.round(lv)+1,x,y,st,hp:st.hp,mhp:st.hp,sh:0,cd:0,fc:-1,ag:o.ag?1:0,cap:o.cap?1:0,...(F.mag&&lv>=2?{sp:foeBook(lv)}:{})}}
 // the Hushed learn at random too: two spells, stronger the longer the voyage has gone on
 function foeBook(lv){const top=clamp(1+Math.floor(lv/6),1,4),L=SPELLK.filter(k=>{const S=SPELLS[k];return S.s==='b'&&S.k==='foe'&&S.t<=top&&S.t>=top-1&&S.ail!=='stun'}).sort(()=>Math.random()-.5).slice(0,2);return L}
@@ -32,7 +32,7 @@ function odds(a,d,first,o={}){const A=info(a),D=info(d),T=TILES[tileAt(a.x,a.y)]
  let gd=D.st.def-(d.rend?5:0)+(auraOf(d,'glac',1)?4:0),rs=D.st.res-(d.hexed?5:0)+(D.f==='runek'?4:0)+(d.side===0&&auraOf(d,'archive',1)?4:0);if(A.mount==='sabre'&&!magic)gd=Math.round(gd*(A.f==='bone'?.34:.67));
  let df=magic?rs:o.rune?Math.min(gd,rs):gd;if(!D.fly&&E.df)df+=E.df;if(d.wall)df+=6;if(d.skin)df+=4;if(D.f==='bulwark')df+=3;if(D.tr==='Stubborn'&&d.hp<d.mhp/2)df+=3;if(auraOf(d,'matron',2))df+=3;
  const av=(D.fly?0:E.av||0)+(d.smoke?40:0)+(D.tr==='Lucky'?12:0)+(D.f==='trap'&&E.av?20:0)+(D.mount==='stag'&&E.av?10:0)+(D.f==='ghost'?15:0)-(d.shaken?15:0)+(B.u.some(v=>v.side!==a.side&&v.hp>0&&md(v,a)===1&&flagOf(v)==='dread')?20:0)+bd*5;
- const hit=clamp(Math.round(86+A.st.skl*2+tr*12+ba*5+(a.side===0?best('star')*4+(staffed('star')?4:0)+(won('bell')?5:0):0)+(S?S.hit||0:0)+(a.focus?20:0)-(a.shaken?15:0)-D.st.spd*2-av),10,100),crit=clamp(Math.round(A.st.skl*.6+(A.f==='saint'?20:0)+(A.f==='night'&&!allyNear(d)?25:0)+(A.tr==='Keen Eye'?10:0)+(S?S.crit||0:0)-3),0,80);
+ const hit=clamp(Math.round(86+A.st.skl*2+tr*12+ba*5+(a.side===0?best('star')*4+(won('bell')?5:0):0)+(S?S.hit||0:0)+(a.focus?20:0)-(a.shaken?15:0)-D.st.spd*2-av),10,100),crit=clamp(Math.round(A.st.skl*.6+(A.f==='saint'?20:0)+(A.f==='night'&&!allyNear(d)?25:0)+(A.tr==='Keen Eye'?10:0)+(S?S.crit||0:0)-3),0,80);
  return{dmg:Math.max(0,Math.round(atk-df)),hit,crit,tri:tr,eff,twice:!S&&A.st.spd-D.st.spd>=4}}
 const inRng=(u,d,r=info(u).rng)=>{const k=md(u,d);return k>=r[0]&&k<=r[1]};
 // play one exchange; returns the list of blows, already decided
