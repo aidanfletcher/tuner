@@ -77,8 +77,9 @@ class Buf{
    let s=(nx*LX+ny*LY+nz*LZ)*.68*fl+(fl?.15:.5)+b;if(tx)s+=tx(px/D-ox,py/D-oy,t,nx,ny);this.put(x,y,z+nz*r*.35/D-(o.same&&(t===0||t===1)?.6:0),m,s)}
  }
  ball(x,y,r,mat,z=0,o){this.cap(x,y,r,x,y,r,mat,z,o)}
+ // o.clip(x,y) keeps only part of it, such as a helmet's dome above the brow
  ell(cx,cy,rx,ry,mat,z=0,o={}){const D=this.D;cx=(cx+this.ox)*D;cy=(cy+this.oy)*D;rx*=D;ry*=D;if(!o.same)this.part++;const m=RAMPC[mat].i,b=o.b||0,a=(o.a||0)*D2R,ca=Math.cos(a),sa=Math.sin(a),R=a?Math.max(rx,ry):0,ex=R||rx,ey=R||ry;
-  for(let y=Math.floor(cy-ey);y<=cy+ey;y++)for(let x=Math.floor(cx-ex);x<=cx+ex;x++){const qx=x+.5-cx,qy=y+.5-cy,ux=(qx*ca+qy*sa)/rx,uy=(qy*ca-qx*sa)/ry,d=ux*ux+uy*uy;if(d>1)continue;const nx=ux*ca-uy*sa,ny=uy*ca+ux*sa,nz=Math.sqrt(1-d);
+  for(let y=Math.floor(cy-ey);y<=cy+ey;y++)for(let x=Math.floor(cx-ex);x<=cx+ex;x++){const qx=x+.5-cx,qy=y+.5-cy,ux=(qx*ca+qy*sa)/rx,uy=(qy*ca-qx*sa)/ry,d=ux*ux+uy*uy;if(d>1||o.clip&&!o.clip((x+.5)/D-this.ox,(y+.5)/D-this.oy))continue;const nx=ux*ca-uy*sa,ny=uy*ca+ux*sa,nz=Math.sqrt(1-d);
    let s=(nx*LX+ny*LY+nz*LZ)*.68+.15+b;if(o.tex)s+=o.tex((x+.5)/D-this.ox,(y+.5)/D-this.oy,ux,uy);this.put(x,y,z+nz*2,m,s)}}
  // flat polygon; shade is a number or f(x,y)
  poly(pts,mat,shade=.5,z=0,o={}){if(!o.same)this.part++;const D=this.D,ox=this.ox,oy=this.oy,m=RAMPC[mat].i,f=typeof shade==='function';let y0=1e9,y1=-1e9;for(const p of pts){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
