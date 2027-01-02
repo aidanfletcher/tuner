@@ -159,8 +159,8 @@ async function confirmAttack(){const u=V.sel,d=V.tgt,art=V.art,o=blowOf();V.tgt=
 // restore health with a number and a shimmer; returns how much
 function mendUnit(f,n){n=Math.min(f.mhp-f.hp,n);f.hp+=n;pop(f,'+'+n,'#a6e6c0');drift(uX(f),uY(f)-10,18,'teal',.6);return n}
 // step to where a friend can be reached
-async function stepTo(u,s){if(s&&s.k!==bk(u.x,u.y)&&!u.moved){const p=pathTo(V.M,s.k);V.sel=null;await walk(u,p);u.moved=1}V.cells=null;V.sel=null}
-async function healUnit(u,f){V.busy=1;await stepTo(u,allySpot(u,f));turn(u,f.x,f.y);u.pose='cast';SFX('heal');await wait(200);mendUnit(f,healAmt(u));await wait(420);u.pose=null;await gainXp(crewOf(u),14,u);await endUnit(u)}
+async function approach(u,s){if(s&&s.k!==bk(u.x,u.y)&&!u.moved){const p=pathTo(V.M,s.k);V.sel=null;await walk(u,p);u.moved=1}V.cells=null;V.sel=null}
+async function healUnit(u,f){V.busy=1;await approach(u,allySpot(u,f));turn(u,f.x,f.y);u.pose='cast';SFX('heal');await wait(200);mendUnit(f,healAmt(u));await wait(420);u.pose=null;await gainXp(crewOf(u),14,u);await endUnit(u)}
 async function useArt(){const u=V.sel,a=CLASSES[crewOf(u).cls].art,k=ARTS[a].t;SFX('tap');if(V.art===a){V.art=null;V.mode=u.moved?'act':'move';refreshTargets();return UI.battle()}V.art=a;V.tgt=null;V.sp=null;
  if(k==='self'){V.mode='art';V.cells=[[u.x,u.y,'#6ae0a0']];return UI.battle()}
  if(k==='foe'){V.mode=u.moved?'act':'move';refreshTargets();return UI.battle()}
@@ -191,7 +191,7 @@ function chooseSpell(k){const u=V.sel,S=SPELLS[k];if(!u||V.busy||castsLeft(u,k)<
  if(!V.cells.length){UI.toast(`${S.n}: nobody in reach`,S.s==='b'?'black':'white');return selectUnit(u)}UI.battle()}
 // every spell that is not a duel
 async function castSpell(x,y){const u=V.sel,k=V.sp,S=SPELLS[k],el=EL[S.el||'light'],f=unitAt(x,y),c=crewOf(u);V.busy=1;V.sp=null;UI.battle();
- if(S.k==='ally'&&f!==u&&!S.pull)await stepTo(u,allySpot(u,f,S.r));V.sel=null;V.cells=null;spend(u,k);turn(u,x,y);u.pose='cast0';rune(u,S.el||'light',18+S.t*2);pop(u,S.n,el.c);SFX(S.s==='b'?'cast':'heal');await wait(320);u.pose='cast';let xp=8+S.t*3;
+ if(S.k==='ally'&&f!==u&&!S.pull)await approach(u,allySpot(u,f,S.r));V.sel=null;V.cells=null;spend(u,k);turn(u,x,y);u.pose='cast0';rune(u,S.el||'light',18+S.t*2);pop(u,S.n,el.c);SFX(S.s==='b'?'cast':'heal');await wait(320);u.pose='cast';let xp=8+S.t*3;
  if(S.s==='b'){let L;if(S.k==='line'){const T=fireLine(u,Math.sign(x-u.x),Math.sign(y-u.y),S.r[1]);L=alive(1).filter(f=>T.some(q=>q[0]===f.x&&q[1]===f.y));SFX('burst');for(const[a,b]of T){for(let i=0;i<3;i++)drift(V.ox+28+a*TS,V.oy+20+b*TS,12,el.r,.5+i*.3);await wait(70)}}
   else{L=alive(1).filter(f=>md(f,u)<=S.rad);V.run.push({x:uX(u),y:uY(u),c:el.c,r:74,l:1,t:0});for(const f of L){streak(u,uX(f),uY(f),el.r);SFX('crit');await wait(90)}}
   await splash(u,L,f=>spellDmg(u,f,k,S.sp),el.r);xp=0}

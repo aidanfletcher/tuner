@@ -29,7 +29,7 @@ const ICON={
  storm:b=>{b.ball(5,6,3,'cloud',1);b.ball(10,5,3.8,'cloud',1);b.poly([[9,8],[6,12],[8,12],[7,16],[12,10],[9.5,10]],'gold',.9,4)},
  mend:b=>{b.box(3,2,10,12,'white',.7,1);b.box(7,4,2,8,'red',.6,2);b.box(4,7,8,2,'red',.6,2.1)},
  bird:b=>b.poly([[1,8],[7,6],[14,2],[10,8],[12,13],[7,10]],'white',(x,y)=>.95-y*.04,1),bell:b=>{b.cap(8,4,2,8,10,4.4,'gold',1);b.ball(8,14,1.4,'copper',0)},person:b=>{b.ball(8,5,3.2,'skin1',2);b.ell(8,13,5,4,'teal',1)},cloud:b=>{b.ball(5,9,3.6,'cloud',1);b.ball(10,7,4.4,'cloud',1);b.ball(12,10,3,'cloud',1)},
- pause:b=>{b.box(4,3,3,10,'cream',.8,1);b.box(9,3,3,10,'cream',.8,1)},play:b=>b.poly([[5,2],[13,8],[5,14]],'cream',.85,1),undo:b=>{b.cap(5,6,1.3,11,6,1.3,'cream',1);b.cap(11,6,1.3,12,12,1.3,'cream',1);b.poly([[6,2],[6,10],[1,6]],'cream',.8,2)},
+ undo:b=>{b.cap(5,6,1.3,11,6,1.3,'cream',1);b.cap(11,6,1.3,12,12,1.3,'cream',1);b.poly([[6,2],[6,10],[1,6]],'cream',.8,2)},
  ballista:b=>{b.cap(2,14,1.2,13,4,1.2,'wood',1);b.poly([[11,2],[15,1],[14,6]],'ember',.8,3);b.cap(5,4,1.1,13,12,1.1,'gold',2)},
  grow:b=>{b.cap(8,14,1,8,6,.9,'green',1);b.ell(5,7,3.4,2,'green',2);b.ell(11.5,5,3.4,2,'green',2);b.box(3,13,10,2,'soil',.5,3)},
  sword:b=>weapon(b,'sword',3,13,135,.46,1),lance:b=>weapon(b,'lance',6,10,135,.3,1),axe:b=>weapon(b,'axe',4,13,150,.46,1),bow:b=>weapon(b,'bow',7,8,90,.33,0,{bow:.3}),staff:b=>weapon(b,'staff',7,9,150,.3,0),hammer:b=>weapon(b,'hammer',4,13,145,.46,1),light:b=>weapon(b,'staff',7,9,150,.3,0,{orb:'frost'}),fang:b=>{b.poly([[4,2],[9,3],[6,14]],'bone',.8,1);b.poly([[9,3],[13,2],[11,12]],'bone',.6,1)},

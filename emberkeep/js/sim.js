@@ -1,10 +1,11 @@
 // sim.js: the saved state (G) and life inside the keep.
 'use strict';
 let G=null;
-const DAY=24,WORK=.62,SLEEP=.78; // seconds per day at 1x; share of the day spent working; bedtime
+// Time stands still until the keep moves: every jump is one day. Each stop has its own light
+const HAND=6,SHIFT=15,todNow=()=>G.over>0?.03:(G.day*.29+.12)%1; // HAND: digging one person does in a day; SHIFT: bench work in a day
 const cap=s=>s[0].toUpperCase()+s.slice(1),rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.random()*a.length|0];
 const has=t=>!!G.tech[t],won=w=>G.wonders.includes(w),crew=id=>G.crew.find(c=>c.id===id),avgLv=()=>Math.round(G.crew.reduce((s,c)=>s+c.lv,0)/Math.max(1,G.crew.length));
-const HOOK={toast(){},stop(){},dirty(){},fx(){},xp(){},levelup(){},newday(){},sfx(){}}; // the interface plugs itself in here
+const HOOK={toast(){},stop(){},dirty(){},fx(){},xp(){},levelup(){},sfx(){}}; // the interface plugs itself in here
 const CLASSK=Object.keys(CLASSES);
 // ---- people
 function newLook(c){const h=pick(['hairblk','hairbrn','hairred','hairbld','haircop','hairblk','hairbrn','hairwht','hairteal']);const styles=c.g==='f'?[0,1,2,4,5,6]:c.g==='m'?[0,0,3,5,7,1,2]:[0,2,3,5,6,7];
@@ -61,7 +62,10 @@ let pathVer=0;const gridChanged=()=>{pathVer++;HOOK.dirty('island')};
 const roomCells=r=>{const a=[];for(let j=0;j<2;j++)for(let i=0;i<3;i++)a.push([r.x+i,r.y+j]);return a};
 const roomAt=(x,y)=>G.rooms.find(r=>x>=r.x&&x<r.x+3&&y>=r.y&&y<r.y+2);
 function canPlace(x,y){if(x<0||x+2>=CW||y<1)return'Off the edge of the island.';for(let j=0;j<2;j++)for(let i=0;i<3;i++){if(!cellAt(x+i,y+j))return'Off the edge of the island.';if(x+i===7)return'Keep the main shaft clear.';if(roomAt(x+i,y+j))return'Another room is in the way.'}return null}
-function placeRoom(id,x,y){const R=ROOMS[id];pay(R.cost);const r={id,x,y,l:1,p:0,w:10,pend:1,k:G.nid++};G.rooms.push(r);for(const[a,b]of roomCells(r)){const c=cellAt(a,b);if(!c.o)c.d=1;c.r=1}gridChanged();return r}
+// rock between the main shaft and a spot nobody can walk to yet
+function wayTo(x,y){const near=(a,b)=>!(a>=x&&a<x+3&&b>=y&&b<y+2)&&isOpen(a,b)&&dist(a,b,7,-1)<1e8;for(let j=0;j<2;j++)for(let i=0;i<3;i++)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(near(x+i+a,y+j+b))return[];
+ const a=[];for(let j=0;j<=y+1;j++)a.push([7,j]);for(let i=7;i!==(x<7?x+2:x);i+=x<7?-1:1)if(i!==7)a.push([i,y+1]);return a.filter(([i,j])=>{const c=cellAt(i,j);return c&&!c.o&&!c.r})}
+function placeRoom(id,x,y){const R=ROOMS[id];pay(R.cost);for(const[a,b]of wayTo(x,y))cellAt(a,b).d=1;const r={id,x,y,l:1,p:0,w:10,pend:1,k:G.nid++};G.rooms.push(r);for(const[a,b]of roomCells(r)){const c=cellAt(a,b);if(!c.o)c.d=1;c.r=1}gridChanged();return r}
 function removeRoom(r){for(const[a,b]of roomCells(r)){const c=cellAt(a,b);delete c.r;if(r.pend&&!c.o)delete c.d}G.rooms=G.rooms.filter(q=>q!==r);const back={};for(const k in ROOMS[r.id].cost)back[k]=r.pend?ROOMS[r.id].cost[k]:Math.floor(ROOMS[r.id].cost[k]/2);give(back);gridChanged()}
 // ---- power, FTL style: every room holds pips up to its level
 const powerMax=()=>{const h=G.rooms.find(r=>r.id==='heart');return[7,10,14][h.l-1]+(has('overburn')?4:0)},powerUsed=()=>G.rooms.reduce((s,r)=>s+r.p,0),powerFree=()=>powerMax()-powerUsed();
@@ -89,7 +93,7 @@ function stepTo(c,tx,ty,dt){ // returns true on arrival
 // digging: rock cells marked d, next to somewhere you can stand
 function digTargets(){const a=[];for(let y=0;y<G.grid.length;y++)for(let x=0;x<CW;x++){const c=G.grid[y][x];if(c&&!c.o&&c.d){const st=[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(([X,Y])=>Y===-1||isOpen(X,Y));if(st.length)a.push({x,y,st})}}return a}
 const trainees=()=>G.crew.filter(c=>c.lv<25).sort((a,b)=>a.lv-b.lv).slice(0,2);
-// where everyone goes by day: new rooms first, then up to half the crew on marked rock, and the rest keep the rooms company
+// where people like to be seen: at new rooms first, then up to half of them at marked rock, and the rest keep the rooms company
 function assign(){
  const open=G.rooms.filter(r=>r.pend&&roomCells(r).every(([x,y])=>isOpen(x,y))&&dist(7,-1,r.x+1,r.y+1)<1e8).map(r=>({b:r.k}));
  for(let n=Math.min(digTargets().length,Math.ceil(G.crew.length/2));n>0;n--)open.push({dig:1});
@@ -100,46 +104,54 @@ function assign(){
  for(const c of[...free]){const o=c.job&&open.find(o=>is(c.job,o));if(o)take(c,o)}
  for(const o of[...open])take([...free].sort((a,b)=>o.r?0:digOf(b)-digOf(a))[0],o);
  for(const c of free)c.job=null}
-function finishDig(x,y,c){const q=cellAt(x,y),m=MAT[q.m];G.stat.dug++;for(const k in m.y)if(k==='relic'){const it=Object.keys(ITEMS).filter(i=>!G.know[i]);G.stat.relics++;let s=`${c.name} dug up ${pick(RELICS)}. +12 insight.`;addInsight(12);if(it.length&&Math.random()<.6){const i=pick(it);G.know[i]=1;s+=` There was a recipe with it: ${ITEMS[i].n}.`}HOOK.stop('relic',{s})}else give({[k]:m.y[k]});HOOK.fx('dig',x,y,m);const r=q.r;G.grid[y][x]={o:1};if(r)G.grid[y][x].r=1;gridChanged()}
+function finishDig(x,y,c){const q=cellAt(x,y),m=MAT[q.m];G.stat.dug++;for(const k in m.y)if(k==='relic'){const it=Object.keys(ITEMS).filter(i=>!G.know[i]);G.stat.relics++;let s=`${c.name} dug up ${pick(RELICS)}. +12 insight.`;addInsight(12);if(it.length&&Math.random()<.6){const i=pick(it);G.know[i]=1;s+=` There was a recipe with it: ${ITEMS[i].n}.`}HOOK.stop('relic',{s})}else give({[k]:m.y[k]});const r=q.r;G.grid[y][x]={o:1};if(r)G.grid[y][x].r=1;gridChanged()}
+// what is left to do, and how much of it gets done in a day.
+const labourOf=()=>digMul()*HAND*G.crew.reduce((n,c)=>n+digOf(c),0),hpOf=c=>c.h??MAT[c.m].hp,solid=L=>L.map(p=>cellAt(...p)).filter(c=>c&&!c.o).reduce((n,c)=>n+hpOf(c),0);
+// rooms are finished in the order they were placed, so one waits for those before it
+const siteOf=r=>[...roomCells(r),...wayTo(r.x,r.y)],roomWork=r=>{const S=new Set;let n=0;const add=q=>{for(const p of siteOf(q))S.add(p+'');n+=q.w??10};for(const q of G.rooms){if(q===r)break;if(q.pend)add(q)}add(r);return n+solid([...S].map(p=>p.split(',')))};
+const jumps=n=>Math.max(1,Math.ceil(n/labourOf()-1e-6)),inJumps=n=>`${n} jump${n>1?'s':''}`;
+function allWork(){let n=0;for(const row of G.grid)for(const c of row)if(c&&!c.o&&c.d)n+=hpOf(c);return n+G.rooms.reduce((s,r)=>s+(r.pend?r.w:0),0)}
+function labour(){let s=labourOf();while(s>1e-6){const r=G.rooms.find(r=>r.pend&&roomCells(r).every(c=>isOpen(...c))&&dist(r.x+1,r.y+1,7,-1)<1e8);
+  if(r){const n=Math.min(s,r.w);r.w-=n;s-=n;if(r.w<=1e-6){delete r.pend;if(ROOMS[r.id].power&&powerFree()>0)r.p=1;gridChanged();HOOK.sfx('build');HOOK.toast(`${ROOMS[r.id].n} finished`,'build');if(ROOMS[r.id].power&&!r.p)HOOK.toast('It has no power yet. Tap it to share some.','power')}continue}
+  const reach=(x,y)=>{const c=cellAt(x,y);return c&&!c.o?Math.min(...[[1,0],[-1,0],[0,1],[0,-1]].map(([i,j])=>dist(x+i,y+j,7,-1))):1e9};
+  let b=null,bd=1e8;const near=L=>{for(const[x,y]of L){const d=reach(x,y);if(d<bd){bd=d;b={x,y}}}};for(const r of G.rooms)if(r.pend&&!b)near(siteOf(r));if(!b)near(digTargets().map(t=>[t.x,t.y]));
+  if(!b)break;const c=cellAt(b.x,b.y),h=hpOf(c),n=Math.min(s,h);c.h=h-n;s-=n;if(c.h<=1e-6)finishDig(b.x,b.y,pick(G.crew))}}
+// one day, all at once. Returns what it brought
+function passDay(){const was={...G.res},hp0=G.crew.reduce((n,c)=>n+c.hp,0),dug=G.stat.dug;G.day++;labour();for(const r of G.rooms)if(lvl(r))runRoom(r);
+ G.res.food=Math.max(0,G.res.food-G.crew.length*.5+(won('falls')?2:0));if(won('moon'))G.res.lumen+=.6;
+ if(G.res.food>0){let heal=2;const n=Math.max(1,G.crew.filter(c=>c.hp<maxHp(c)).length)**.4;for(const r of G.rooms)if(r.id==='infirmary'&&lvl(r))heal+=CARE[lvl(r)-1]*roomMul(r)/n;healAll(heal)}
+ if(!G.over)G.hush+=hushRate();trimPower();
+ const hl=best('hearth');for(let i=0;i<G.crew.length;i++)for(let j=i+1;j<G.crew.length;j++)addBond(G.crew[i].id,G.crew[j].id,.35*(1+hl*.5)+hl*.25);
+ if(G.res.food<=0)HOOK.toast('The larder is empty. Rooms run slower and nobody heals.','food');else if(G.res.food<G.crew.length)HOOK.toast('Food is running low','food');
+ G.cd=Math.max(0,(G.cd||0)-1);HOOK.dirty();const res={};for(const k in G.res)res[k]=G.res[k]-was[k];return{res,insight:madeOf('insight'),hp:G.crew.reduce((n,c)=>n+c.hp,0)-hp0,dug:G.stat.dug-dug}}
+// ---- life in the keep while time stands still. Nothing here earns or spends anything: people go to what they are working on, take breaks and come back
 let assignT=0;
-function tick(dt){ // dt in game seconds
- G.time+=dt;const tod=(G.time/DAY)%1,day=Math.floor(G.time/DAY),phase=tod<WORK?0:tod<SLEEP?1:2,ddt=dt/DAY;
- if(day!==G.day){G.day=day;newDay()}
- assignT-=dt;if(assignT<=0||pathVer!==G._pv){G._pv=pathVer;assignT=1;assign()}
- G.crew.forEach((c,i)=>{c.pose='idle';
-  if(phase===0&&c.job&&c.hp>0){const j=c.job;
-   if(j.r){const r=G.rooms.find(q=>q.k===j.r);if(!r)return void(c.job=null);if(stepTo(c,r.x+[.55,1.5][j.i]+(ROOMS[r.id].spots===1?.35:0),r.y+1,dt)){c.fc=j.i?1:-1;c.pose=r.id==='library'?'read':billFor(r)?'build':r.id==='barracks'?'spar':'stand'}}
-   else if(j.b){const r=G.rooms.find(q=>q.k===j.b);if(!r||!r.pend)return void(c.job=null);if(stepTo(c,r.x+1,r.y+1,dt)){c.pose='build';r.w-=dt*digOf(c)*digMul();if(Math.random()<dt*2)HOOK.fx('dust',c.x,c.y);if(r.w<=0){delete r.pend;if(ROOMS[r.id].power&&powerFree()>0)r.p=1;c.job=null;assignT=0;gridChanged();HOOK.sfx('build');HOOK.toast(`${ROOMS[r.id].n} finished`,'build');if(ROOMS[r.id].power&&!r.p)HOOK.toast('It has no power yet. Tap it to share some.','power')}}}
-   else{if(!c.dg||!cellAt(c.dg.x,c.dg.y)||cellAt(c.dg.x,c.dg.y).o||!cellAt(c.dg.x,c.dg.y).d){c.dg=null;let bd=1e8;const taken=new Set(G.crew.filter(q=>q!==c&&q.dg).map(q=>q.dg.x+','+q.dg.y)),cx=Math.round(c.x),cy=Math.round(c.y);for(const t of digTargets()){const pen=taken.has(t.x+','+t.y)?7:0;for(const[X,Y]of t.st){const d=dist(cx,cy,X,Y)+pen+(cellAt(t.x,t.y).r?-3:0);if(d<bd){bd=d;c.dg={x:t.x,y:t.y,sx:X,sy:Y}}}}}
-    if(c.dg){if(stepTo(c,c.dg.sx,c.dg.sy,dt)){const q=cellAt(c.dg.x,c.dg.y);if(c.dg.x!==c.dg.sx)c.fc=c.dg.x>c.dg.sx?1:-1;c.pose='mine';q.h=(q.h??MAT[q.m].hp)-dt*digOf(c)*digMul();if(Math.random()<dt*3)HOOK.fx('chip',c.dg.x,c.dg.y,MAT[q.m]);if(q.h<=0){finishDig(c.dg.x,c.dg.y,c);c.dg=null}}}else c.job=null}
-  }else idle(c,i,phase,dt)});
- // the rooms run themselves
- for(const r of G.rooms)if(lvl(r))runRoom(r,ddt,dt*WORK);
- const inf=G.rooms.filter(r=>r.id==='infirmary'&&lvl(r));let heal=2;for(const r of inf)heal+=CARE[lvl(r)-1]*roomMul(r)/Math.max(1,G.crew.filter(c=>c.hp<maxHp(c)).length)**.4;
- const eat=G.crew.length*.5*ddt;G.res.food=Math.max(0,G.res.food-eat+(won('falls')?2*ddt:0));if(won('moon'))G.res.lumen+=.6*ddt;
- if(G.res.food>0)for(const c of G.crew)c.hp=Math.min(maxHp(c),c.hp+heal*ddt);
- if(!G.over)G.hush+=ddt*hushRate();
- trimPower()}
-const hushRate=()=>.5*(G.mode==='gentle'?.75:1)*(1-best('engine')*.14)*(has('charts')?.8:1);
+function stir(dt){const night=nightness(todNow())>.5;assignT-=dt;if(assignT<=0||pathVer!==G._pv){G._pv=pathVer;assignT=1;assign()}
+ G.crew.forEach((c,i)=>{c.pose='stand';c.bt=(c.bt||0)-dt;if(c.bt<=0||c.off&&!c.to){c.off=c.hp<maxHp(c)*.4||!c.off&&Math.random()<(night?.8:.6)?1:0;c.bt=c.off?rnd(6,night?24:13):rnd(9,22);c.dg=null;c.to=c.off?haunt(c,i,night):null}
+  const j=c.off?null:c.job,r=j&&G.rooms.find(r=>r.k===(j.r||j.b));
+  if(r&&j.r){if(stepTo(c,r.x+[.55,1.5][j.i]+(ROOMS[r.id].spots===1?.35:0),r.y+1,dt)){c.fc=j.i?1:-1;c.pose=r.id==='library'?'read':billFor(r)?'build':r.id==='barracks'?'spar':'stand'}}
+  else if(r&&r.pend){if(stepTo(c,r.x+1,r.y+1,dt)){c.pose='build';if(Math.random()<dt*2)HOOK.fx('dust',c.x,c.y)}}
+  else if(j&&j.dig){const at=c.dg&&cellAt(c.dg.x,c.dg.y);if(!at||at.o||!at.d){c.dg=null;let bd=1e8;const taken=new Set(G.crew.filter(q=>q!==c&&q.dg).map(q=>q.dg.x+','+q.dg.y)),cx=Math.round(c.x),cy=Math.round(c.y);for(const t of digTargets())for(const[X,Y]of t.st){const d=dist(cx,cy,X,Y)+(taken.has(t.x+','+t.y)?7:0)-(cellAt(t.x,t.y).r?3:0);if(d<bd){bd=d;c.dg={x:t.x,y:t.y,sx:X,sy:Y}}}}
+   if(!c.dg)c.job=null;else if(stepTo(c,c.dg.sx,c.dg.sy,dt)){if(c.dg.x!==c.dg.sx)c.fc=c.dg.x>c.dg.sx?1:-1;c.pose='mine';if(Math.random()<dt*3)HOOK.fx('chip',c.dg.x,c.dg.y,MAT[cellAt(c.dg.x,c.dg.y).m])}}
+  else{if(!c.to)c.to=haunt(c,i,night);if(stepTo(c,c.to.x,c.to.y,dt)){c.pose=c.to.k==='bed'?'sleep':'stand';if(c.to.fc)c.fc=c.to.fc;if(c.to.k==='walk'&&Math.random()<dt*.3)c.to=haunt(c,i,night)}}})}
+// where to spend a break: the grass, the fire, a bunk, or a look at what someone else is doing
+function haunt(c,i,night){const O=[{k:'walk',x:ri(1,CW-2),y:-1}],h=G.rooms.filter(r=>r.id==='hearth'&&lvl(r)),v=pick(G.rooms.filter(r=>lvl(r)&&r.id!=='hearth'&&ROOMS[r.id].spots)),q=G.rooms.filter(r=>r.id==='quarters'&&!r.pend);let bed,n=i;
+ for(const r of q){const b=[3,4,6][r.l-1];if(n<b){bed={k:'bed',x:r.x+[.4,2.1,1.2][n%3],y:r.y+1};break}n-=b}
+ if(bed&&c.hp<maxHp(c)*.4)return bed;if(!night)O.push({...O[0],x:ri(1,CW-2)});else if(bed)O.push(bed,bed);if(bed)O.push(bed);if(v)O.push({k:'visit',x:v.x+rnd(.3,2.3),y:v.y+1,r:v.id});
+ if(h.length){const r=h[i%h.length],x=[.35,2.3,.8,2,1.2,1.7][(i/h.length|0)%6],f={k:'fire',x:r.x+x,y:r.y+1,fc:x<1.4?1:-1};O.push(f,f)}return pick(O)}
+const hushRate=()=>.4*(G.mode==='gentle'?.75:1)*(1-best('engine')*.14)*(has('charts')?.8:1);
 // how well a room does: its neighbours, who is aboard, and whether anyone has eaten
 const roomMul=r=>adjMul(r)*hungry()*(1+G.crew.reduce((n,c)=>n+(TRAITS[c.trait][r.id]||0)+(TRAITS[c.trait].all||0),0))*(r.id==='garden'&&has('everbloom')?1.5:1)*(r.id==='library'?(won('tree')?1.15:1)*(worn('lens')?1.2:1):1);
 const yieldOf=r=>{if(r.id==='garden'&&G.res.food>=foodCap())return{};const m=roomMul(r);return Object.fromEntries(Object.entries(YIELD[r.id]||{}).map(([k,v])=>[k,v[lvl(r)-1]*m]))};
-const billFor=r=>G.bills.find(b=>b.k===({forge:'w',workshop:'i'})[r.id]),billRate=r=>roomMul(r)*[.8,1.3,2][lvl(r)-1];
-function runRoom(r,days,secs){for(const[k,n]of Object.entries(yieldOf(r)))if(k==='insight')addInsight(n*days);else if(k==='xp')for(const c of trainees()){c.xf=(c.xf||0)+n*days;if(c.xf>=1){const x=c.xf|0;c.xf-=x;addXp(c,x)}}else G.res[k]+=n*days;
- const b=billFor(r);if(b){b.w-=secs*billRate(r);if(b.w<=0)finishBill(b)}}
+const billFor=r=>G.bills.find(b=>b.k===({forge:'w',workshop:'i'})[r.id]),billRate=r=>SHIFT*roomMul(r)*[.8,1.3,2][lvl(r)-1];
+// what all the rooms together make in a day
+const madeOf=k=>G.rooms.reduce((n,r)=>n+(lvl(r)&&yieldOf(r)[k]||0),0)+(k==='food'&&won('falls')?2:k==='lumen'&&won('moon')?.6:0);
+function runRoom(r){for(const[k,n]of Object.entries(yieldOf(r)))if(k==='insight')addInsight(n);else if(k==='xp')for(const c of trainees()){const u=addXp(c,n,1);if(u.length)HOOK.levelup(c,u)}else G.res[k]+=n;
+ let s=1,b;while(s>1e-6&&(b=billFor(r))){const n=Math.min(s,b.w/billRate(r));b.w-=n*billRate(r);s-=n;if(b.w<=1e-6)finishBill(b)}}
 function finishBill(b){G.bills=G.bills.filter(q=>q!==b);HOOK.sfx('craft');if(b.k==='w'){const c=crew(b.c);if(!c)return;c.wt=b.t;relook(c);HOOK.toast(`${c.name}’s ${WTIER[b.t].n} ${WNAME[CLASSES[c.cls].wep]} is ready`,'forge')}
  else{const I=ITEMS[b.id];if(I.k==='keep'){healAll(6);allMorale(10);HOOK.toast('Hearth Bread for everyone. Bonds grow.','craft')}else{G.items[b.id]=(G.items[b.id]||0)+1;HOOK.toast(`${I.n} finished`,'craft')}}HOOK.dirty()}
-function idle(c,i,phase,dt){ // evenings by the fire, nights in bunks, otherwise wander on top
- const q=G.rooms.filter(r=>r.id==='quarters'&&!r.pend),h=G.rooms.filter(r=>r.id==='hearth'&&lvl(r));
- if(phase===2&&q.length){let n=i;for(const r of q){const b=[3,4,6][r.l-1];if(n<b){if(stepTo(c,r.x+[.4,2.1,1.2][n%3],r.y+1,dt))c.pose='sleep';return}n-=b}}
- if(phase===1&&h.length){const r=h[i%h.length];if(stepTo(c,r.x+[.35,2.3,.8,2,1.2,1.7][(i/h.length|0)%6],r.y+1,dt)){c.pose='stand';c.fc=c.x<r.x+1.4?1:-1}return}
- c.wt0=(c.wt0||0)-dt;if(c.wt0<=0){c.wt0=rnd(3,9);c.wx=rnd(1,CW-2)|0}
- if(stepTo(c,c.wx??7,-1,dt))c.pose='stand'}
-function newDay(){const hl=best('hearth');for(let i=0;i<G.crew.length;i++)for(let j=i+1;j<G.crew.length;j++){const a=G.crew[i],b=G.crew[j];addBond(a.id,b.id,.35*(1+hl*.5)+hl*.25)}
- if(G.res.food<=0)HOOK.toast('The larder is empty. Rooms run slower and nobody heals.','food');else if(G.res.food<G.crew.length)HOOK.toast('Food is running low','food');
- G.cd=Math.max(0,(G.cd||0)-1);HOOK.newday()}
 // ---- a new voyage
-function newGame(mode){G={v:1,named:1,run:Date.now()%1e6,mode,nid:1,time:DAY*.02,day:0,res:{food:16,stone:18,ore:8,lumen:12,gloam:0,coin:20},crew:[],fallen:[],rooms:[],grid:newGrid(9),bonds:{},talks:[],tech:{},prog:{},queue:[],research:'masonry',bank:0,age:0,region:0,hush:0,ember:5,items:{poultice:2},know:{},bills:[],wonders:[],seen:{},evs:[],stat:{dug:0,relics:0,wins:0,kills:0,hexes:0},cd:0,over:0};
+function newGame(mode){G={v:1,named:1,run:Date.now()%1e6,mode,nid:1,day:0,res:{food:16,stone:18,ore:8,lumen:12,gloam:0,coin:20},crew:[],fallen:[],rooms:[],grid:newGrid(9),bonds:{},talks:[],tech:{},prog:{},queue:[],research:'masonry',bank:0,age:0,region:0,hush:0,ember:5,items:{poultice:2},know:{},bills:[],wonders:[],seen:{},evs:[],stat:{dug:0,relics:0,wins:0,kills:0,hexes:0},cd:0,over:0};
  for(const k in ITEMS)if(ITEMS[k].know)G.know[k]=1;
  for(let y=0;y<6;y++)G.grid[y][7]={o:1};const put=(id,x,y,p)=>{const r={id,x,y,l:1,p,k:G.nid++};G.rooms.push(r);for(const[a,b]of roomCells(r))G.grid[b][a]={o:1,r:1}};
  put('quarters',4,1,0);put('garden',8,1,1);put('heart',4,4,0);put('library',8,4,1);put('quarters',1,1,0);

@@ -63,7 +63,7 @@ function makeField(reg,kind){const T=Array(BW*BH).fill('g'),S=(x,y,t)=>{if(x>=0&
 function connected(T){const s=bk(3,BH-2),seen=new Set([s]),q=[s];while(q.length){const k=q.pop();for(const[x,y]of near4(k%BW,k/BW|0)){const j=bk(x,y);if(!seen.has(j)&&!'vw'.includes(T[j])){seen.add(j);q.push(j)}}}let bad=0;T.forEach((t,i)=>{if(!'vw'.includes(t)&&!seen.has(i)){T[i]='v';bad++}});return bad<9}
 const deployMax=()=>has('council')?6:5;
 const canFight=c=>c.hp>=Math.max(1,maxHp(c)*.25);
-function startBattle(kind,ids,o={}){const reg=G.region,th=o.threat??threat()+(kind==='raid'&&!o.human?(G.hits||0)*1.2:0);B={kind,reg,n:1,tl:[],u:[],turn:1,side:0,sup:{shot:best('ballista'),med:best('infirmary')},save:has('radiant')?1:0,blk:[],kills:0,dead:[],gone:{},o,tod:(G.time/DAY)%1};
+function startBattle(kind,ids,o={}){const reg=G.region,th=o.threat??threat()+(kind==='raid'&&!o.human?(G.hits||0)*1.2:0);B={kind,reg,n:1,tl:[],u:[],turn:1,side:0,sup:{shot:best('ballista'),med:best('infirmary')},save:has('radiant')?1:0,blk:[],kills:0,dead:[],gone:{},o,tod:todNow()};
  for(let i=0;i<30;i++){const T=makeField(reg,kind);if(connected(T)&&T.filter(t=>t!=='v').length>66){B.tl=T;break}B.tl=T}
  const freeIn=(y0,y1,x0=0,x1=BW-1)=>{const a=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(TILES[tileAt(x,y)].c<9&&!unitAt(x,y))a.push([x,y]);return pick(a)||[3,BH-2]};
  const spots=[[3,10],[4,10],[2,10],[5,10],[3,11],[4,11]];ids.forEach((id,i)=>{B.u.push(unitFromCrew(crew(id),...spots[i]))});

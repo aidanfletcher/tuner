@@ -1,4 +1,4 @@
-// main.js: the screen, the clock, scene changes, touches and saving.
+// main.js: the screen, scene changes, touches and saving.
 'use strict';
 const ART={w:270,h:580,s:4},INSET={t:0,b:0},LIGHTS=[],TXT=[];let NOW=0;
 const screen_=$('screen'),sg=screen_.getContext('2d'),art=cv(1,1),ag=art.getContext('2d');
@@ -7,14 +7,14 @@ function resize(){const r=$('app').getBoundingClientRect(),d=Math.min(4,window.d
 function toScene(s){UI.scene=s;KV.mode=null;CH.sel=null;CH.pan=0;if(s!=='title')hud();if(s==='battle')UI.battle()}
 function beginBattle(){Object.assign(V,{sel:null,cells:null,mode:'idle',busy:1,duel:null,range:null,key:'',fx:[],num:[],all:0,look:null,tgt:null,art:null,item:null,sp:null,run:[],who:null,from:null});toScene('battle');G.fights=(G.fights||0)+1;(async()=>{await UI.banner(B.kind==='gate'?BOSSES[B.reg].n:'To battle','foe');if(!G.seen.battle){G.seen.battle=1;for(const k of['battle','tri'])await ask(TIPS[k][0],`<p>${TIPS[k][1]}</p>`,btn('ok','Got it','go'))}startSide(0);V.busy=0;UI.battle();saveNow()})()}
 // ---- travel
-async function travel(x,y){if(CH.mv||!canMove(x,y))return;const c=HEXT[mapCell(x,y).t].c,eng=best('engine')*.3,drift=G.res.lumen<c;if(!drift&&c&&Math.random()>=eng)give({lumen:-c});const days=drift?1:{c:.6,u:.25}[mapCell(x,y).t]||.4,a=hexXY(G.map.x,G.map.y,CH.ox,CH.oy),b=hexXY(x,y,CH.ox,CH.oy);CH.mv=1;CH.pan=0;CH.px=a[0];CH.py=a[1];CH.sel=null;SFX('move');setHud('');let done=0;const T=days*DAY;
- await tw(620,k=>{CH.px=lerp(a[0],b[0],smooth(k));CH.py=lerp(a[1],b[1],smooth(k));const to=T*k;while(done<to-1e-6){const s=Math.min(.12,to-done);tick(s);done+=s}});CH.mv=null;const r=arrive(x,y);saveSoon();if(UI.scene!=='chart')return;UI.chart();
+async function travel(x,y){if(CH.mv||!canMove(x,y))return;const c=HEXT[mapCell(x,y).t].c,eng=best('engine')*.3,drift=G.res.lumen<c;if(!drift&&c&&Math.random()>=eng)give({lumen:-c});const a=hexXY(G.map.x,G.map.y,CH.ox,CH.oy),b=hexXY(x,y,CH.ox,CH.oy);CH.mv=1;CH.pan=0;CH.px=a[0];CH.py=a[1];CH.sel=null;SFX('move');setHud('');
+ await tw(620,k=>{CH.px=lerp(a[0],b[0],smooth(k));CH.py=lerp(a[1],b[1],smooth(k))});UI.rep=passDay();if(drift){const q=passDay(),p=UI.rep;for(const k in q.res)p.res[k]+=q.res[k];for(const k of['insight','hp','dug'])p[k]+=q[k]}CH.mv=null;const r=arrive(x,y);saveSoon();if(UI.scene!=='chart')return;UI.chart();
  if(r&&r.k==='raid')UI.que.unshift(['raid']);else if(r&&r.k==='site')UI.que.push(['site',r.s]);pump()}
 // ---- frame
-let last=0,hudT=0,raidT=0;
+let last=0,hudT=0;
 function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,(ts-last)/1000||0);last=ts;NOW=ts/1000;if(document.hidden)return;const W=ART.w,H=ART.h;TXT.length=0;LIGHTS.length=0;
- if(UI.scene==='keep'){let s=UI.speed()*dt;while(s>0&&!UI.que.length){const q=Math.min(.1,s);tick(q);s-=q}if(UI.que.length)pump();else if(G.talks.length&&!UI.open()&&!UI.busy&&!KV.mode){UI.busy=0;UI.talks()}
-  raidT-=dt;if(raidT<0){raidT=1;if(UI.speed()&&G.map.y>=hushRow()&&!G.cd&&!UI.busy){G.cd=3;UI.que.push(['raid']);pump()}}hudT-=dt;if(hudT<0||UI.dirty){if(hudT<0||UI.dirty&&hudT<.7){hudT=1;UI.dirty=0;if(!KV.drag)hud()}}drawKeep(ag,W,H,NOW,dt)}
+ if(UI.scene==='keep'){stir(dt);if(UI.que.length)pump();else if(G.talks.length&&!UI.open()&&!UI.busy&&!KV.mode)UI.talks();
+  hudT-=dt;if(hudT<0||UI.dirty){if(hudT<0||UI.dirty&&hudT<.7){hudT=1;UI.dirty=0;if(!KV.drag)hud()}}drawKeep(ag,W,H,NOW,dt)}
  else if(UI.scene==='chart'){drawChart(ag,W,H,NOW,Math.max(INSET.t-20,Math.floor((H-MH*HXH-INSET.b)/2)-26),dt)}
  else if(UI.scene==='battle'&&B){duelStep(dt);drawBattle(ag,W,H,NOW,dt);if(!V.duel)lightPass(ag,W,H,mixHex('#ffffff','#7a7cc0',nightness(B.tod)*.75))}
  else drawTitle(ag,W,H,NOW);
@@ -43,7 +43,7 @@ function saveNow(){clearTimeout(saveT);saveT=0;if(!G||B&&!B.end&&(V.busy||B.side
 function saveSoon(){if(!saveT)saveT=setTimeout(saveNow,1200)}
 const saveSet=()=>{try{localStorage.setItem('emberkeep.set',JSON.stringify(SET))}catch(e){}};
 async function cloudSave(){if(!docRef||!dirtyCloud||cloudBusy)return;cloudBusy=1;dirtyCloud=0;try{await docRef.set({data:lastPack,t:Date.now()});UI.cloud=CLOUD_OK}catch(e){dirtyCloud=1;UI.cloud='Saved on this device. The cloud copy will catch up.'}cloudBusy=0;if(dirtyCloud)cloudT=setTimeout(cloudSave,15000)}
-function load(s){const d=typeof s==='string'?JSON.parse(s):s;if(!d||!d.g||d.g.v!==1)return 0;G=d.g;B=d.b||null;if(G.res.coin===undefined){G.res.coin=30;for(const{s}of G.map.c)if(s&&s.k==='haven'){s.done=0;delete s.stock;delete s.hire}}if(!G.named){G.named=1;for(const c of[...G.crew,...G.fallen,...(B&&B.cast?[B.cast]:[]),...G.map.c.flatMap(h=>h.s?.stock||[]).map(o=>o.who).filter(Boolean)])c.name=newName(c.g)}for(const c of[...G.crew,...(B&&B.cast?[B.cast]:[])]){delete c.sk;delete c.pri;if(!c.book){gift(c);relook(c)}}pathVer++;if(B)for(const u of B.u){u.px=u.py=undefined;u.pose=null}return d.t||1}
+function load(s){const d=typeof s==='string'?JSON.parse(s):s;if(!d||!d.g||d.g.v!==1)return 0;G=d.g;B=d.b||null;if(G.res.coin===undefined){G.res.coin=30;for(const{s}of G.map.c)if(s&&s.k==='haven'){s.done=0;delete s.stock;delete s.hire}}if(!G.named){G.named=1;for(const c of[...G.crew,...G.fallen,...(B&&B.cast?[B.cast]:[]),...G.map.c.flatMap(h=>h.s?.stock||[]).map(o=>o.who).filter(Boolean)])c.name=newName(c.g)}for(const c of[...G.crew,...(B&&B.cast?[B.cast]:[])]){delete c.sk;delete c.pri;delete c.xf;delete c.wt0;delete c.wx;if(!c.book){gift(c);relook(c)}}delete G.time;pathVer++;if(B)for(const u of B.u){u.px=u.py=undefined;u.pose=null}return d.t||1}
 const CLOUD_OK='Saved to your account, so it follows you between devices.';
 async function cloudInit(){if(!window.claude?.use)return;UI.cloudWait=1;UI.title();try{const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]),id=user&&await user.id();if(db&&id){const ref=db.doc(`data/users/${id}/game`),s=await ref.get();
   if(!(s.metadata?.fromCache&&!s.exists)){const join=()=>{docRef=ref;UI.cloud=CLOUD_OK;if(G){dirtyCloud=1;cloudSave()}};

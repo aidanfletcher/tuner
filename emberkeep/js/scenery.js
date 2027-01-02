@@ -23,7 +23,7 @@ function farIsle(seed,reg,col,a){return once('~fi'+seed+reg+col+a,()=>{const r=r
  for(let i=0;i<4+r()*4;i++){const x=8+r()*(w-16),s=3+r()*4;b.cap(x,y0,1,x,y0-s,1,'wood',3);b.ball(x,y0-s-2,s*.8,R.leaf[i&1],4)}
  if(r()<.6){const x=w*.3+r()*w*.4;b.box(x,y0-14,6,13,'stone',.5,5);b.poly([[x-1,y0-14],[x+7,y0-14],[x+3,y0-20]],R.leaf[0],.6,6)}return tinted(b.out(),col,a)})}
 // ---- ground materials
-const MAT={ // hp: seconds of digging; y: what it yields
+const MAT={ // hp: how much digging; y: what it yields
  soil:{ramp:'soil',hp:3,y:{stone:1},name:'Soil'},rock:{ramp:'stone',hp:5,y:{stone:2},name:'Rock'},deep:{ramp:'deep',hp:9,y:{stone:3},name:'Deepstone'},
  ore:{ramp:'stone',gem:'copper',hp:7,y:{ore:4},name:'Ore vein'},lumen:{ramp:'deep',gem:'frost',hp:7,y:{lumen:3},name:'Lumen crystal'},relic:{ramp:'deep',gem:'gold',hp:11,y:{relic:1},name:'Buried relic'}};
 const CW=15,CELL=16;
