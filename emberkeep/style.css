@@ -34,7 +34,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gold);outl
 .jump{position:absolute;right:calc(12px + var(--sr));bottom:calc(92px + var(--sb));display:flex}
 /* sheets: every corner is rounded so they sit inside a curved screen */
 #sheet,#modal,#pop{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;background:#0906188c;animation:fade .16s}
-#modal{background:#090618c0;align-items:center}#pop{background:#090618a0;align-items:center}#sheet[hidden],#modal[hidden],#pop[hidden],#banner[hidden]{display:none}
+#modal{background:#090618c0;align-items:center}#pop{background:#090618a0;align-items:center}#sheet[hidden],#modal[hidden],#pop[hidden],#banner[hidden],#xp[hidden]{display:none}
 .panel{position:relative;width:calc(100% - 14px - var(--sl) - var(--sr));margin-bottom:calc(7px + var(--sb));max-height:calc(100% - 66px - var(--st) - var(--sb));background:linear-gradient(#2a2150,var(--panel) 110px);border-radius:var(--r) var(--r) 34px 34px;box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 1px #ffffff18,0 12px 44px #000c;display:flex;flex-direction:column;overflow:hidden;animation:rise .22s cubic-bezier(.2,.9,.3,1)}
 #modal .panel,#pop .panel{margin:0;border-radius:30px;width:calc(100% - 30px);max-height:calc(100% - 60px - var(--st) - var(--sb));animation:popin .2s cubic-bezier(.2,1.2,.4,1)}#pop .panel{background:linear-gradient(#3a2f66,#2a2150);width:calc(100% - 46px)}
 .panel>header{display:flex;align-items:center;gap:10px;padding:15px 12px 8px 20px}.panel>header h2{flex:1}
@@ -72,5 +72,10 @@ hr{border:0;height:1px;background:#ffffff16;margin:14px 0}h3+.col,h3+.g2,h3+.sta
 .pop1{animation:pop1 .5s both}
 @keyframes fade{from{opacity:0}}@keyframes rise{from{transform:translateY(46px);opacity:.3}}@keyframes popin{from{transform:scale(.9);opacity:0}}@keyframes toast{0%{opacity:0;transform:translateY(-10px)}7%,85%{opacity:1;transform:none}100%{opacity:0}}@keyframes ban{0%{opacity:0;transform:scaleX(1.25)}18%,75%{opacity:1;transform:none}100%{opacity:0}}@keyframes pop1{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.12)}}
 @media(max-width:374px){.grid9{grid-template-columns:repeat(3,54px)}.slot{width:54px;height:54px}.dock button{font-size:12.5px}}
+/* experience: a card with a filling bar */
+#xp{position:absolute;inset:0;padding:calc(118px + var(--st)) 16px 0}#xp.low:not([hidden]){display:grid;align-items:end;padding:0 16px calc(150px + var(--sb))}
+#xp>div{display:flex;gap:12px;align-items:center;padding:12px 16px 12px 12px;border-radius:26px;background:linear-gradient(#3a2f66,#241b49);box-shadow:inset 0 0 0 1.5px #f8d36899,0 10px 30px #000a;animation:popin .18s cubic-bezier(.2,1.2,.4,1)}#xp .big{font-size:22px;line-height:1}
+.xpb{height:15px;border-radius:8px;background:#0d0a1f;overflow:hidden;position:relative;margin:6px 0 4px;box-shadow:inset 0 0 0 1px var(--line)}.xpb i{position:absolute;inset:2px auto 2px 0;border-radius:6px;background:linear-gradient(#fff6c8,#f8d368);box-shadow:0 0 10px #ffe28a}.xpb i+i{background:linear-gradient(#f0a548,#c9702a);box-shadow:none}
+.xpr .face{width:42px;height:42px;border-radius:12px}.xpr .xpb{height:10px;margin:4px 0 0}
 @media(prefers-reduced-motion:reduce){.panel,#sheet,#modal,#pop,.pop1{animation:none}}
 @media(max-height:620px){.scene.stall{aspect-ratio:184/62;background-position:50% 30%}}

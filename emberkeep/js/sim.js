@@ -4,7 +4,7 @@ let G=null;
 const DAY=24,WORK=.62,SLEEP=.78; // seconds per day at 1x; share of the day spent working; bedtime
 const cap=s=>s[0].toUpperCase()+s.slice(1),rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.random()*a.length|0];
 const has=t=>!!G.tech[t],won=w=>G.wonders.includes(w),crew=id=>G.crew.find(c=>c.id===id),avgLv=()=>Math.round(G.crew.reduce((s,c)=>s+c.lv,0)/Math.max(1,G.crew.length));
-const HOOK={toast(){},stop(){},dirty(){},fx(){},levelup(){},newday(){},sfx(){}}; // the interface plugs itself in here
+const HOOK={toast(){},stop(){},dirty(){},fx(){},xp(){},levelup(){},newday(){},sfx(){}}; // the interface plugs itself in here
 const CLASSK=Object.keys(CLASSES);
 // ---- people
 function newLook(c){const h=pick(['hairblk','hairbrn','hairred','hairbld','haircop','hairblk','hairbrn','hairwht','hairteal']);const styles=c.g==='f'?[0,1,2,4,5,6]:c.g==='m'?[0,0,3,5,7,1,2]:[0,2,3,5,6,7];
@@ -18,8 +18,8 @@ function newCrew(cls,lv=1){lv=Math.max(1,lv);const g=Math.random()<.46?'f':Math.
 function relook(c){c.look.cls=c.cls;c.look.tier=(c.adv?1:0)+(c.adv&&c.wt>2?1:0);c.look.wt=c.wt;c.look.id=c.id+'.'+c.look.tier+c.wt+c.cls+(G.run||0)}
 function levelStats(c){const K=CLASSES[c.cls],up={};let n=0;STATS.forEach((s,i)=>{const g=K.gr[i]+(c.adv?8:0);let v=Math.floor(g/100+Math.random());if(v){up[s]=v;c.st[s]+=v;n++}});if(n<2){const s=K.gr.indexOf(Math.max(...K.gr.slice(1)));const k=STATS[s];up[k]=(up[k]||0)+1;c.st[k]++}return up}
 const XPL=100;
-function addXp(c,n,quiet){n*=has('ancestry')?1.3:1;c.xp+=Math.round(n);const ups=[];while(c.xp>=XPL&&c.lv<25){c.xp-=XPL;c.lv++;const u=levelStats(c);if(u.hp)c.hp+=u.hp;ups.push(u)}if(c.lv>=25)c.xp=Math.min(c.xp,XPL-1);
- if(ups.length&&!quiet)HOOK.levelup(c,ups);return ups}
+function addXp(c,n,quiet){const{lv,xp}=c,ups=[];n*=has('ancestry')?1.3:1;c.xp+=Math.round(n);while(c.xp>=XPL&&c.lv<25){c.xp-=XPL;c.lv++;const u=levelStats(c);if(u.hp)c.hp+=u.hp;ups.push(u)}if(c.lv>=25)c.xp=Math.min(c.xp,XPL-1);
+ if(!quiet){if(n>=14)HOOK.xp(c,lv,xp);if(ups.length)HOOK.levelup(c,ups)}return ups}
 const canPromote=c=>c.lv>=7&&!c.adv;
 function promote(c,k){c.adv=k;for(const s of STATS){const v=s==='hp'?4:2;c.st[s]+=v}c.hp=maxHp(c);relook(c);HOOK.dirty()}
 // ---- magic. A person is born with a passion (0 to 2) and, for each school, a list of [spell, level learned].

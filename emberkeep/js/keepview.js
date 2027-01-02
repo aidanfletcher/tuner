@@ -29,7 +29,7 @@ function drawKeep(g,W,H,t,dt){const tod=(G.time/DAY)%1,cols=skyCols(G.region,tod
  // people
  for(const c of[...G.crew].sort((a,b)=>a.y-b.y)){const x=snap(ix+c.x*16+8),y=snap(oy+(c.y+1)*16-(c.y<0?1:4*clamp(isRoomFloor(c),0,1)));let p='stand';const f=t*(1+Math.min(2,UI.speed()*.5));if(c.mv===2)p=(f*4|0)%2?'climb1':'climb2';else if(c.mv===1)p='walk'+(1+(f*8|0)%4);else if(c.pose==='mine')p=(f*2.6+c.x|0)%2?'mine1':'mine2';else if(c.pose==='build')p=(f*2.6|0)%2?'build1':'build2';else if(c.pose==='spar')p=(f*1.8+c.x|0)%2?'wind':'strike';else if(c.pose==='read')p='read';
   if(c.pose==='sleep'&&!c.mv){if(Math.sin(t*1.6+c.x*3)>.2){g.fillStyle='#dfe8ff';const zy=y-16-((t*6+c.x*5)%8)|0;g.fillRect(x+3,zy,3,1);g.fillRect(x+4,zy+1,1,1);g.fillRect(x+3,zy+2,3,1)}continue}
-  const s=sprite(c.look,p,'keep',(t*.55+c.x)%1);g.save();g.translate(x,y);if((c.fc||1)<0)g.scale(-1,1);stand(g,s,0,0);g.restore();if(c.hp<maxHp(c)*.5){g.fillStyle='#0d0a1c';g.fillRect(x-6,y-27,12,3);g.fillStyle='#e85a6a';g.fillRect(x-5,y-26,10*c.hp/maxHp(c),1)}}
+  const s=sprite(c.look,p,'keep',(t*.55+c.x)%1,1,c.mv===2?-1:0);g.save();g.translate(x,y);if(c.mv!==2&&(c.fc||1)<0)g.scale(-1,1);stand(g,s,0,0);g.restore();if(c.hp<maxHp(c)*.5){g.fillStyle='#0d0a1c';g.fillRect(x-6,y-27,12,3);g.fillStyle='#e85a6a';g.fillRect(x-5,y-26,10*c.hp/maxHp(c),1)}}
  for(const f of KV.fx){g.globalAlpha=1-f.t/f.l;g.fillStyle=RAMP[f.r][3];g.fillRect(snap(ix+f.x),snap(oy+f.y),f.s,f.s)}g.globalAlpha=1;KV.fx=KV.fx.filter(f=>{f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=120*dt;return f.t<f.l});
  // night and depth
  for(const x of[98,142])LIGHTS.push([ix+x,oy-14,26,'#ffb050',.6*n]);if(G.age>0&&n>.1)for(let i=0;i<4;i++)LIGHTS.push([ix+[48,80,160,196][i],oy-14-G.age*6,30,'#ffb860',.5*n]);

@@ -65,11 +65,11 @@ const FINE=13;RN.forEach((k,i)=>{const c=RAMP[k].map(hex);RAMPC[k]={i,c,f:Array.
 
 const LX=-.52,LY=-.62,LZ=.59; // light from the upper left
 class Buf{
- constructor(w,h,D=DEN){this.D=D;w=Math.ceil(w*D);h=Math.ceil(h*D);this.w=w;this.h=h;const n=w*h;this.z=new Float32Array(n).fill(-1e9);this.s=new Float32Array(n);this.m=new Int16Array(n).fill(-1);this.p=new Int16Array(n);this.part=1;this.ox=0;this.oy=0}
+ constructor(w,h,D=DEN){this.D=D;w=Math.ceil(w*D);h=Math.ceil(h*D);this.w=w;this.h=h;const n=w*h;this.z=new Float32Array(n).fill(-1e9);this.s=new Float32Array(n);this.m=new Int16Array(n).fill(-1);this.p=new Int16Array(n);this.part=1;this.rmin=0;this.ox=0;this.oy=0}
  put(x,y,z,m,s){if(x<0||y<0||x>=this.w||y>=this.h)return;const i=y*this.w+x;if(z<this.z[i])return;this.z[i]=z;this.s[i]=s;this.m[i]=m;this.p[i]=this.part}
  // tapered, lit capsule
  cap(x0,y0,r0,x1,y1,r1,mat,z=0,o={}){const D=this.D,ox=this.ox,oy=this.oy;
-  x0=(x0+ox)*D;x1=(x1+ox)*D;y0=(y0+oy)*D;y1=(y1+oy)*D;r0*=D;r1*=D;if(!o.same)this.part++;
+  x0=(x0+ox)*D;x1=(x1+ox)*D;y0=(y0+oy)*D;y1=(y1+oy)*D;r0=Math.max(r0*D,this.rmin);r1=Math.max(r1*D,this.rmin);if(!o.same)this.part++;
   const m=RAMPC[mat].i,dx=x1-x0,dy=y1-y0,L=dx*dx+dy*dy||1e-6,R=Math.max(r0,r1)+1,b=o.b||0,fl=o.flat??1,tx=o.tex,X1=Math.min(this.w-1,Math.max(x0,x1)+R),Y1=Math.min(this.h-1,Math.max(y0,y1)+R);
   for(let y=Math.max(0,Math.floor(Math.min(y0,y1)-R));y<=Y1;y++)for(let x=Math.max(0,Math.floor(Math.min(x0,x1)-R));x<=X1;x++){
    const px=x+.5,py=y+.5,t=clamp(((px-x0)*dx+(py-y0)*dy)/L,0,1),r=lerp(r0,r1,t),ex=px-x0-dx*t,ey=py-y0-dy*t,d=ex*ex+ey*ey;

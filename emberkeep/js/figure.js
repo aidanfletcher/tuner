@@ -33,8 +33,6 @@ const POSE={
  cheer:{lean:-4,af:[150,172],ab:[-20,30],lf:[10,-3],lb:[-10,-12],w:178,dy:0},
  work1:{lean:18,af:[-100,-150],ab:[-80,-140],lf:[24,-4],lb:[-18,-26],w:200,dy:1},
  work2:{lean:36,af:[50,56],ab:[44,50],lf:[28,-4],lb:[-24,-34],w:80,dy:3},
- climb1:{lean:4,af:[150,170],ab:[70,150],lf:[40,-30],lb:[4,-16],w:0,dy:0,nw:1},
- climb2:{lean:4,af:[70,150],ab:[150,170],lf:[4,-16],lb:[40,-30],w:0,dy:-1,nw:1},
  sit:{lean:4,af:[40,84],ab:[36,80],lf:[84,4],lb:[80,0],w:0,dy:12,nw:1},
  read:{lean:14,af:[30,104],ab:[26,98],lf:[6,-2],lb:[-6,-8],w:0,dy:0,nw:1},
 };
@@ -215,7 +213,9 @@ function drawMoth(size,t,pose='idle',scale=1){const b=new Buf(150,118,DEN*small[
  {const x=12.6,y=-11.8;b.ell(x+L,y+Y,1.9,1.5,'voidlit',50,{b:.3});b.dab(x+L-.4,y+Y-.5,.8,.6,'white',5,90)}return b.out({crop:1,rim:'#b070ff'})}
 // ---- the cached lookup everything else uses. pose is a POSE name, or one of the few built from them
 const mountOf=(look,size)=>size==='keep'?null:look.mount||(CLASSES[look.cls]||{}).mount||null;
-function sprite(look,pose,size,t=0,scale=1){
+// way: 0 in profile, 1 coming towards us, -1 going away (the small sizes only)
+function sprite(look,pose,size,t=0,scale=1,way=0){
+ if(way){const q=!look.rig&&/\d$/.test(pose)?0:Math.round(t*8)%8/8;return once('~'+size+(look.id||JSON.stringify(look))+pose+q+'w'+way+(scale===1?'':scale),()=>look.rig==='hound'?houndFacing(q,pose,scale,way<0):look.rig==='moth'?mothFacing(q,pose,scale,way<0):drawFacing(look,size,pose,q,scale,mountOf(look,size),way<0))}
  const q=pose==='idle'?Math.round(t*8)%8/8:/\d$/.test(pose)?(pose.slice(-1)&3)/4:0,k='~'+size+(look.id||JSON.stringify(look))+pose+q+(scale===1?'':scale);
  return once(k,()=>{if(look.rig==='hound')return drawHound(size,q,/run|walk|strike|thrust|cast$/.test(pose)?(/run|walk/.test(pose)?'run':'strike'):'idle',scale);if(look.rig==='moth')return drawMoth(size,q,/strike|thrust|cast$/.test(pose)?'strike':'idle',scale);
   const P=pose==='idle'?mixPose(POSE.idle,POSE.idle2,.5+.5*Math.sin(q*TAU)):{...POSE[pose]},mt=mountOf(look,size);if(pose==='mine1'||pose==='mine2')Object.assign(P,POSE[pose==='mine1'?'work1':'work2'],{nw:1,tool:'pick'});if(pose==='build1'||pose==='build2')Object.assign(P,POSE[pose==='build1'?'work1':'work2'],{nw:1,tool:'hammer'});if(pose==='read')P.book=1;

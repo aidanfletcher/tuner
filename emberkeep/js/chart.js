@@ -18,7 +18,7 @@ function reveal(){const M=G.map,r=sightRange(),fresh=[];for(let y=0;y<MH;y++)for
 function revealSites(n){const a=G.map.c.filter((c,i)=>c.s&&!c.v&&(i/MW|0)<hushRow());for(let i=0;i<n&&a.length;i++)a.splice(Math.random()*a.length|0,1)[0].v=1}
 const canMove=(x,y)=>hexNear(G.map.x,G.map.y).some(([a,b])=>a===x&&b===y)&&(y<hushRow()||y<=G.map.y); // you can always flee, only never backwards
 const shakeOff=()=>{G.hits=(G.hits||0)+1;G.hush=Math.min(G.hush,MH-.6-G.map.y);G.cd=3}; // after a raid the Hush falls a couple of rows behind
-const threat=()=>[0,5.6,10.7,15.1,18.9][G.region]+(1-G.map.y/(MH-1))*3.2+(G.mode==='gentle'&&!G.region?-.8:0)+(G.plus||0)*8;
+const threat=()=>[0,5.2,10.1,14.3,18][G.region]+(1-G.map.y/(MH-1))*3.2+(G.mode==='gentle'&&!G.region?-.8:0)+(G.plus||0)*8;
 // The move itself. Returns what happened so the screen can react.
 function arrive(x,y){const M=G.map,c=mapCell(x,y);M.x=x;M.y=y;M.moves++;reveal();
  if(c.t==='s'&&!c.done){c.done=1;const q=pick(G.crew);q.hp=Math.max(1,q.hp-ri(4,7));give({lumen:3});HOOK.toast(`Lightning finds ${q.name}, and leaves 3 lumen behind`,'storm')}
